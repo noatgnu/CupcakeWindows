@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedLabGroup
+public sealed class CachedLabGroup : IServerKeyed
 {
     public required long ServerId { get; set; }
 

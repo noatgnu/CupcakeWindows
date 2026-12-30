@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Navigation;
+using Cupcake.Core.Notebooks;
 using Cupcake.Core.Storage;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
@@ -42,6 +43,26 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public bool HasNotebook(KnownAccount account) =>
         File.Exists(new LocalDataPaths(dataRoot).ServerNotebook(account.Instance.Id, account.User.Id).DatabaseFile);
+
+    public void ChangeOfflineNotebook(Func<NotebookContext, Task> change) =>
+        ChangeNotebook(new NotebookLibrary(new LocalDataPaths(dataRoot)).OpenStandalone(), change);
+
+    public void ChangeNotebook(KnownAccount account, Func<NotebookContext, Task> change) =>
+        ChangeNotebook(new NotebookLibrary(new LocalDataPaths(dataRoot)).OpenServer(account.Key), change);
+
+    public bool HasSentProject(KnownAccount account, string name)
+    {
+        var notebook = new NotebookLibrary(new LocalDataPaths(dataRoot)).OpenServer(account.Key);
+        try
+        {
+            using var context = notebook.CreateContext();
+            return context.Projects.Any(project => project.ProjectName == name && project.ServerId != null);
+        }
+        finally
+        {
+            notebook.Close();
+        }
+    }
 
     public void DamageOfflineNotebook()
     {
@@ -88,6 +109,15 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void Enter(string automationId, string text) => WaitFor(automationId).Patterns.Value.Pattern.SetValue(text);
 
+    public void SignIn(string server, string username)
+    {
+        Enter("ServerUrlField", server);
+        Enter("UsernameField", username);
+        Enter("PasswordField", "cupcake-test-password");
+        Press("SignInButton");
+        WaitFor("SectionTitle");
+    }
+
     public void ContinueOffline()
     {
         Press("ContinueOfflineButton");
@@ -106,6 +136,20 @@ public sealed class CupcakeAppDriver : IDisposable
         automation.Dispose();
         CredentialLocker.RemoveAll(Instances.Load().Accounts);
         Directory.Delete(dataRoot, recursive: true);
+    }
+
+    private static void ChangeNotebook(Notebook notebook, Func<NotebookContext, Task> change)
+    {
+        try
+        {
+            using var context = notebook.CreateContext();
+            change(context).GetAwaiter().GetResult();
+            context.SaveChanges();
+        }
+        finally
+        {
+            notebook.Close();
+        }
     }
 
     private AutomationElement? Find(string automationId) =>

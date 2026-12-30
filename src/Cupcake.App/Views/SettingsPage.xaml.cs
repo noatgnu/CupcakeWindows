@@ -1,4 +1,6 @@
+using Cupcake.App.Services;
 using Cupcake.App.ViewModels;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -18,5 +20,31 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         ViewModel = (SettingsViewModel)e.Parameter;
         Bindings.Update();
+    }
+
+    private async void OnRetry(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.RetryAsync(change));
+
+    private async void OnKeepMine(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.KeepMineAsync(change));
+
+    private async void OnUseServer(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.UseServerAsync(change));
+
+    private async void OnDiscard(object sender, RoutedEventArgs e) => await ActAsync(sender, async (sync, change) =>
+    {
+        if (await Dialogs.ConfirmAsync(
+            this,
+            "Discard this change?",
+            "The record stays on this device, but this change will not be sent to the server.",
+            "Discard"))
+        {
+            await sync.DiscardAsync(change);
+        }
+    });
+
+    private async Task ActAsync(object sender, Func<SyncViewModel, PendingChangeViewModel, Task> action)
+    {
+        if (sender is FrameworkElement { DataContext: PendingChangeViewModel change } && ViewModel is { } viewModel)
+        {
+            await action(viewModel.Sync, change);
+        }
     }
 }

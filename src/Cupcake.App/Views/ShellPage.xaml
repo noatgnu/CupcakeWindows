@@ -8,6 +8,25 @@
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="False"
         SelectionChanged="OnSelectionChanged">
-        <Frame x:Name="ContentFrame" />
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Frame x:Name="ContentFrame" />
+            <StackPanel
+                Grid.Row="1"
+                Padding="36,8"
+                Orientation="Horizontal"
+                Spacing="12"
+                Visibility="{x:Bind ViewModel.Sync.HasProgress, Mode=OneWay, FallbackValue=Collapsed}">
+                <ProgressRing Width="16" Height="16" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SyncProgressBanner"
+                    AutomationProperties.LiveSetting="Polite"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.Sync.Progress, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
     </NavigationView>
 </Page>

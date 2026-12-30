@@ -1519,6 +1519,16 @@ namespace Cupcake.Core.Notebooks.Migrations
                     b.ToTable("TranscriptionTerms");
                 });
 
+            modelBuilder.Entity("Cupcake.Core.Notebooks.Entities.ImportedRecord", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ClientId");
+
+                    b.ToTable("ImportedRecords");
+                });
+
             modelBuilder.Entity("Cupcake.Core.Notebooks.Entities.InstanceMetadata", b =>
                 {
                     b.Property<string>("SingletonKey")

@@ -1,6 +1,8 @@
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Sync;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Auth;
 
@@ -16,13 +18,20 @@ public sealed class AccountSession(
     private const string SaveFailure = "Cupcake couldn't save your sign-in on this computer.";
     private const string RemoveFailure = "Cupcake couldn't remove your sign-in from this computer. Try again.";
     private const string SwitchFailure = "Cupcake couldn't switch notebooks. Try again.";
+    private const string ForgetFailure = "Cupcake couldn't remove this notebook from this computer. Try again.";
+    private const string ImportFailure = "Cupcake couldn't import your offline work. Nothing was removed from your offline notebook.";
+    private const string OfflineFailure = "Cupcake couldn't save this setting.";
     private static readonly TimeSpan RevokeTimeout = TimeSpan.FromSeconds(10);
+
+    private Task stoppedSync = Task.CompletedTask;
 
     public KnownAccount? ActiveAccount { get; private set; }
 
     public ApiClient? Client { get; private set; }
 
     public Notebook? Notebook { get; private set; }
+
+    public NotebookSync? Sync { get; private set; }
 
     public IReadOnlyList<KnownAccount> LoadKnownAccounts() =>
         Guard(ReadFailure, () => registry.Load().Accounts.OrderByDescending(account => account.User.LastSignedInAt).ToList());
@@ -83,6 +92,91 @@ public sealed class AccountSession(
         return true;
     });
 
+    public void SetWorkOffline(bool worksOffline) => Guard(OfflineFailure, () =>
+    {
+        if (Client is { } client && Notebook is { } notebook)
+        {
+            using var context = notebook.CreateContext();
+            var metadata = context.InstanceMetadata.Single();
+            metadata.IsForceOffline = worksOffline;
+            context.SaveChanges();
+            client.ForceOffline = worksOffline;
+        }
+
+        return true;
+    });
+
+    public Task<int> CountOfflineItemsAsync(CancellationToken cancellationToken = default) =>
+        WithOfflineWorkAsync(import => import.CountAsync(cancellationToken));
+
+    public Task ImportOfflineItemsAsync(CancellationToken cancellationToken = default) =>
+        WithOfflineWorkAsync(async import =>
+        {
+            await import.ImportAsync(cancellationToken).ConfigureAwait(false);
+            return 0;
+        });
+
+    public async Task<bool> HasUnsyncedChangesAsync(KnownAccount account)
+    {
+        if (!notebooks.HasServerNotebook(account.Key))
+        {
+            return false;
+        }
+
+        await stoppedSync.ConfigureAwait(false);
+        try
+        {
+            var notebook = notebooks.OpenServer(account.Key);
+            try
+            {
+                using var context = notebook.CreateContext();
+                return await context.OutboxEntries.AnyAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                notebook.Close();
+            }
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
+
+    public async Task ForgetAsync(KnownAccount account)
+    {
+        if (ActiveAccount?.Key == account.Key)
+        {
+            Leave();
+        }
+
+        await stoppedSync.ConfigureAwait(false);
+        var token = Guard(ForgetFailure, () =>
+        {
+            var saved = credentials.Load(account.Key);
+            notebooks.DiscardServer(account.Key);
+            credentials.Delete(account.Key);
+            var list = registry.Load();
+            registry.Save(list with
+            {
+                Instances =
+                [
+                    .. list.Instances
+                        .Select(instance => instance.Id == account.Instance.Id
+                            ? instance with { Users = [.. instance.Users.Where(user => user.Id != account.User.Id)] }
+                            : instance)
+                        .Where(instance => instance.Users.Count > 0),
+                ],
+            });
+            return saved;
+        });
+        if (token is not null)
+        {
+            var client = new ApiClient(httpClient, account.Instance.BaseUrl, AuthService.DeviceAuthorization(token));
+            await RevokeQuietlyAsync(new AuthService(client), token).ConfigureAwait(false);
+        }
+    }
+
     public async Task SignInAsync(Uri baseUrl, string username, string password, CancellationToken cancellationToken = default)
     {
         var service = new AuthService(new ApiClient(httpClient, baseUrl));
@@ -104,6 +198,7 @@ public sealed class AccountSession(
             return;
         }
 
+        await (Sync?.StopAsync() ?? Task.CompletedTask).ConfigureAwait(false);
         var failures = new List<Exception>();
         string? token = null;
         Attempt(() => token = credentials.Load(account.Key), failures);
@@ -118,6 +213,7 @@ public sealed class AccountSession(
             failures);
         if (failures.Count > 0)
         {
+            Sync?.Resume();
             throw new AccountStorageException(RemoveFailure, failures[0]);
         }
 
@@ -187,6 +283,32 @@ public sealed class AccountSession(
     {
         var name = $"{user.FirstName} {user.LastName}".Trim();
         return name.Length == 0 ? user.Username : name;
+    }
+
+    private async Task<T> WithOfflineWorkAsync<T>(Func<NotebookImport, Task<T>> work)
+        where T : struct
+    {
+        if (ActiveAccount is null || Notebook is not { } target || !notebooks.HasStandaloneNotebook)
+        {
+            return default;
+        }
+
+        try
+        {
+            var source = notebooks.OpenStandalone();
+            try
+            {
+                return await Task.Run(() => work(new NotebookImport(source, target))).ConfigureAwait(false);
+            }
+            finally
+            {
+                source.Close();
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw StorageFailure(ImportFailure, exception);
+        }
     }
 
     private async Task CompleteAsync(AuthService service, Uri baseUrl, LoginResponse login, CancellationToken cancellationToken)
@@ -268,9 +390,16 @@ public sealed class AccountSession(
 
     private void Activate(KnownAccount account, string token, Notebook notebook)
     {
+        bool worksOffline;
+        using (var context = notebook.CreateContext())
+        {
+            worksOffline = context.InstanceMetadata.Any(metadata => metadata.IsForceOffline);
+        }
+
         ReplaceNotebook(notebook);
         ActiveAccount = account;
-        Client = new ApiClient(httpClient, account.Instance.BaseUrl, AuthService.DeviceAuthorization(token));
+        Client = new ApiClient(httpClient, account.Instance.BaseUrl, AuthService.DeviceAuthorization(token)) { ForceOffline = worksOffline };
+        Sync = new NotebookSync(Client, notebook);
     }
 
     private void ActivateStandalone(Notebook notebook)
@@ -291,9 +420,18 @@ public sealed class AccountSession(
     {
         var previous = Notebook;
         Notebook = next;
-        if (previous is not null && previous.Paths != next?.Paths)
+        stoppedSync = StopSyncAsync(Sync, stoppedSync, previous?.Paths == next?.Paths ? null : previous);
+        Sync = null;
+    }
+
+    private static async Task StopSyncAsync(NotebookSync? sync, Task earlier, Notebook? closing)
+    {
+        if (sync is not null)
         {
-            previous.Close();
+            await sync.StopAsync().ConfigureAwait(false);
         }
+
+        closing?.Close();
+        await earlier.ConfigureAwait(false);
     }
 }

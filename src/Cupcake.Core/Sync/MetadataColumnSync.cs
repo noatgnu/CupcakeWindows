@@ -1,0 +1,116 @@
+using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Notebooks.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Cupcake.Core.Sync;
+
+internal sealed class MetadataColumnSync(SyncConnection connection)
+{
+    public async Task SendValueAsync(Guid entryId, UpdateMetadataColumnValuePayload payload, CancellationToken cancellationToken)
+    {
+        RequireServerColumn(payload.ColumnServerId);
+        var response = await connection.PostAsync<UpdateColumnValueRequest, UpdateColumnValueResponse>(
+            $"metadata-columns/{payload.ColumnServerId}/update_column_value/",
+            new UpdateColumnValueRequest
+            {
+                Value = payload.Value,
+                SampleIndices = payload.SampleIndices,
+                ValueType = payload.ValueType,
+                ExpectedUpdatedAt = payload.ExpectedUpdatedAt,
+            },
+            cancellationToken).ConfigureAwait(false);
+        await StoreSentAsync(entryId, payload.ExpectedUpdatedAt, response.Column, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SendSampleValuesAsync(
+        Guid entryId, BulkUpdateMetadataColumnValuesPayload payload, CancellationToken cancellationToken)
+    {
+        RequireServerColumn(payload.ColumnServerId);
+        var response = await connection.PostAsync<BulkUpdateSampleValuesRequest, BulkUpdateSampleValuesResponse>(
+            $"metadata-columns/{payload.ColumnServerId}/bulk_update_sample_values/",
+            new BulkUpdateSampleValuesRequest
+            {
+                Updates = [.. payload.Updates.Select(update => new BulkUpdateSampleValueEntry { SampleIndex = update.SampleIndex, Value = update.Value })],
+                ExpectedUpdatedAt = payload.ExpectedUpdatedAt,
+            },
+            cancellationToken).ConfigureAwait(false);
+        await StoreSentAsync(entryId, payload.ExpectedUpdatedAt, response.Column, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SendColumnAsync(AddMetadataColumnPayload payload, CancellationToken cancellationToken)
+    {
+        using var context = connection.Notebook.CreateContext();
+        var local = payload.LocalColumnServerId is { } localId
+            ? await context.MetadataColumns.FindAsync([localId], cancellationToken).ConfigureAwait(false)
+            : null;
+        var response = await connection.PostAsync<AddColumnWithAutoReorderRequest, AddColumnWithAutoReorderResponse>(
+            $"metadata-tables/{payload.TableServerId}/add_column_with_auto_reorder/",
+            new AddColumnWithAutoReorderRequest
+            {
+                ColumnData = new AddColumnDataRequest
+                {
+                    Name = payload.Name,
+                    Type = payload.Type,
+                    OntologyType = payload.OntologyType,
+                    Value = local?.Value ?? payload.Value,
+                },
+            },
+            cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            async save =>
+            {
+                await MetadataRows.StoreColumnAsync(save, payload.TableServerId, response.Column, cancellationToken).ConfigureAwait(false);
+                if (payload.LocalColumnServerId is not { } replaced)
+                {
+                    return;
+                }
+
+                if (await save.MetadataColumns.FindAsync([replaced], cancellationToken).ConfigureAwait(false) is { } row)
+                {
+                    save.Remove(row);
+                }
+
+                await save.RemapMetadataColumnAsync(replaced, response.Column.Id, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RefreshAsync(long columnServerId, long? tableServerId, CancellationToken cancellationToken)
+    {
+        using var context = connection.Notebook.CreateContext();
+        var table = tableServerId ?? await context.MetadataColumns
+            .Where(column => column.ServerId == columnServerId)
+            .Select(column => (long?)column.MetadataTableServerId)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (table is not > 0)
+        {
+            return;
+        }
+
+        var dto = await connection.GetAsync<MetadataTableDto>($"metadata-tables/{table}/", cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            save => MetadataRows.StoreColumnsAsync(save, dto.Id, dto.Columns, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void RequireServerColumn(long columnServerId)
+    {
+        if (columnServerId < 0)
+        {
+            throw new ParentNotSyncedException();
+        }
+    }
+
+    private Task StoreSentAsync(Guid entryId, string? expectedUpdatedAt, MetadataColumnDto dto, CancellationToken cancellationToken) =>
+        connection.SaveAsync(
+            async context =>
+            {
+                if (await context.MetadataColumns.FindAsync([dto.Id], cancellationToken).ConfigureAwait(false) is { } row)
+                {
+                    MetadataRows.ApplyValue(row, dto);
+                }
+
+                await context.RestampMetadataAsync(entryId, dto.Id, expectedUpdatedAt, dto.UpdatedAt, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken);
+}

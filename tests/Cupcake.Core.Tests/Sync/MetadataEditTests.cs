@@ -1,0 +1,154 @@
+using System.Net;
+using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Sync;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace Cupcake.Core.Tests.Sync;
+
+public sealed class MetadataEditTests : IDisposable
+{
+    private readonly SyncHarness harness = new();
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public void Dispose() => harness.Dispose();
+
+    [Fact]
+    public async Task OfflineEditsToSamplesOfOneColumnBecomeOneChange()
+    {
+        await SampleAsync(3, "c", "t1");
+        var first = Assert.Single(await harness.EntriesAsync());
+        await SampleAsync(1, "a", "t2");
+        await BulkAsync("t3", new SampleValue(3, "C"), new SampleValue(2, "b"));
+        await BulkAsync("t4");
+        await ValueAsync("all", ColumnValueUpdateType.Default, "t5");
+
+        var entries = await harness.EntriesAsync();
+        Assert.Equal(2, entries.Count);
+        Assert.NotEqual(first.Id, entries[0].Id);
+        var merged = OutboxPayload.Read<BulkUpdateMetadataColumnValuesPayload>(entries[0]);
+        Assert.Equal([new SampleValue(1, "a"), new SampleValue(2, "b"), new SampleValue(3, "C")], merged.Updates);
+        Assert.Equal("t1", merged.ExpectedUpdatedAt);
+
+        await ValueAsync("final", ColumnValueUpdateType.ReplaceAll, "t6");
+        var replaced = OutboxPayload.Read<UpdateMetadataColumnValuePayload>(Assert.Single(await harness.EntriesAsync()));
+        Assert.Equal(("final", "t1"), (replaced.Value, replaced.ExpectedUpdatedAt));
+    }
+
+    [Fact]
+    public async Task ALaterEditIsCheckedAgainstTheVersionTheEarlierOneProduced()
+    {
+        await harness.SaveAsync(Column(5));
+        await BulkAsync("t1", new SampleValue(1, "a"));
+        await ValueAsync("all", ColumnValueUpdateType.Default, "t1");
+        harness.On(
+                "POST metadata-columns/5/bulk_update_sample_values/",
+                $$"""{"message": "ok", "updated_count": 1, "failed_count": 0, "column": {{ColumnJson(5, "x", "t2")}}}""")
+            .On("POST metadata-columns/5/update_column_value/", $$"""{"column": {{ColumnJson(5, "all", "t3")}}}""");
+
+        await harness.Sync.ReplayOutboxAsync();
+
+        Assert.Empty(await harness.EntriesAsync());
+        Assert.Contains("\"expected_updated_at\":\"t1\"", harness.Requests[0].Body, StringComparison.Ordinal);
+        Assert.Contains("\"expected_updated_at\":\"t2\"", harness.Requests[1].Body, StringComparison.Ordinal);
+        var column = await harness.ReadAsync(context => context.MetadataColumns.SingleAsync(Cancellation));
+        Assert.Equal(("all", "t3"), (column.Value, column.UpdatedAt));
+    }
+
+    [Fact]
+    public async Task KeepMineResendsAConflictingEditWithoutTheVersionCheck()
+    {
+        var entry = await ConflictAsync();
+        await harness.Sync.ReplayOutboxAsync();
+        await harness.Sync.Changes.RetryAsync(entry.Id, Cancellation);
+        Assert.Single(harness.Requests);
+        Assert.Equal(OutboxEntryStatus.Conflict, Assert.Single(await harness.EntriesAsync()).Status);
+        harness.On("POST metadata-columns/5/update_column_value/", $$"""{"column": {{ColumnJson(5, "mine", "t9")}}}""");
+
+        await harness.Sync.Changes.KeepMineAsync(entry.Id, Cancellation);
+        await harness.Sync.ReplayOutboxAsync();
+
+        Assert.Empty(await harness.EntriesAsync());
+        Assert.DoesNotContain("t1", harness.Requests[^1].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UseServerFetchesTheTableAndDropsTheLocalEdit()
+    {
+        var entry = await ConflictAsync();
+        await harness.SaveAsync(Column(-1), Column(6));
+        harness.On("GET metadata-tables/2/", TableJson(2, ColumnJson(5, "theirs", "t9")));
+
+        await harness.Sync.UseServerAsync(entry.Id);
+
+        Assert.Empty(await harness.EntriesAsync());
+        var columns = await harness.ReadAsync(context => context.MetadataColumns.OrderBy(column => column.ServerId).ToListAsync(Cancellation));
+        Assert.Equal([-1L, 5L], columns.Select(column => column.ServerId));
+        Assert.Equal("theirs", columns[1].Value);
+    }
+
+    [Fact]
+    public async Task UseServerKeepsTheEditWhenTheTableCannotBeFetched()
+    {
+        var entry = await ConflictAsync();
+        harness.On("GET metadata-tables/2/", (_, _) => SyncHarness.NoConnection());
+
+        await Assert.ThrowsAnyAsync<Exception>(() => harness.Sync.UseServerAsync(entry.Id));
+
+        Assert.Equal(OutboxEntryStatus.Conflict, Assert.Single(await harness.EntriesAsync()).Status);
+    }
+
+    [Fact]
+    public async Task AColumnAddedOfflineIsSentBeforeEditsToIt()
+    {
+        await harness.SaveAsync(Column(-1));
+        await harness.SaveAsync(async context =>
+        {
+            await context.EnqueueAsync(
+                new AddMetadataColumnPayload(2, "organism", "characteristics", LocalColumnServerId: -1), Guid.NewGuid(), Cancellation);
+            await context.EnqueueColumnValueAsync(new UpdateMetadataColumnValuePayload(-1, 2, "human"), Cancellation);
+        });
+        harness.On("POST metadata-tables/2/add_column_with_auto_reorder/", "{}", HttpStatusCode.BadGateway);
+        await harness.Sync.ReplayOutboxAsync();
+        Assert.Single(harness.Requests);
+
+        harness.On("POST metadata-tables/2/add_column_with_auto_reorder/", $$"""{"message": "ok", "column": {{ColumnJson(40, "", "t1")}}}""")
+            .On("POST metadata-columns/40/update_column_value/", $$"""{"column": {{ColumnJson(40, "human", "t2")}}}""");
+        await harness.Sync.ReplayOutboxAsync();
+
+        Assert.Empty(await harness.EntriesAsync());
+        var column = await harness.ReadAsync(context => context.MetadataColumns.SingleAsync(Cancellation));
+        Assert.Equal((40, "human"), (column.ServerId, column.Value));
+    }
+
+    private static CachedMetadataColumn Column(long id) =>
+        new() { ServerId = id, MetadataTableServerId = 2, Name = "organism", Type = "characteristics", UpdatedAt = "t1" };
+
+    private static string ColumnJson(long id, string value, string updatedAt) =>
+        $$"""{"id": {{id}}, "name": "organism", "type": "characteristics", "value": "{{value}}", "updated_at": "{{updatedAt}}", "not_applicable": false, "not_available": false, "mandatory": false, "hidden": false, "readonly": false, "staff_only": false}""";
+
+    private static string TableJson(long id, params string[] columns) =>
+        $$"""{"id": {{id}}, "name": "T", "sample_count": 2, "version": "1", "is_published": false, "can_edit": true, "columns": [{{string.Join(", ", columns)}}]}""";
+
+    private async Task<OutboxEntry> ConflictAsync()
+    {
+        await harness.SaveAsync(Column(5));
+        await ValueAsync("mine", ColumnValueUpdateType.Default, "t1");
+        harness.On("POST metadata-columns/5/update_column_value/", """{"error": "Changed"}""", HttpStatusCode.Conflict);
+        await harness.Sync.ReplayOutboxAsync();
+        var entry = Assert.Single(await harness.EntriesAsync());
+        Assert.Equal((OutboxEntryStatus.Conflict, OutboxMessages.MetadataConflict), (entry.Status, entry.LastError));
+        return entry;
+    }
+
+    private Task SampleAsync(int sample, string value, string expected) => harness.SaveAsync(context => context.EnqueueColumnValueAsync(
+        new UpdateMetadataColumnValuePayload(5, 2, value, [sample], ColumnValueUpdateType.SampleSpecific, expected), Cancellation));
+
+    private Task ValueAsync(string value, ColumnValueUpdateType type, string expected) => harness.SaveAsync(
+        context => context.EnqueueColumnValueAsync(new UpdateMetadataColumnValuePayload(5, 2, value, null, type, expected), Cancellation));
+
+    private Task BulkAsync(string expected, params SampleValue[] updates) => harness.SaveAsync(
+        context => context.EnqueueSampleValuesAsync(new BulkUpdateMetadataColumnValuesPayload(5, 2, updates, expected), Cancellation));
+}

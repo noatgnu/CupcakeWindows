@@ -5,8 +5,10 @@ using Cupcake.Core.Auth;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed partial class SettingsViewModel(AccountSession session, IAppNavigator navigator) : ObservableObject
+public sealed partial class SettingsViewModel(AccountSession session, IAppNavigator navigator, SyncViewModel sync) : ObservableObject
 {
+    public SyncViewModel Sync { get; } = sync;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; set; } = "";

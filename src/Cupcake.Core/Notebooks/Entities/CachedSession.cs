@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedSession
+public sealed class CachedSession : IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

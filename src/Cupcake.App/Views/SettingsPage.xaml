@@ -1,41 +1,150 @@
 <Page
     x:Class="Cupcake.App.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Padding="36,24" Spacing="24">
-        <TextBlock
-            AutomationProperties.AutomationId="SectionTitle"
-            AutomationProperties.HeadingLevel="Level1"
-            Style="{StaticResource TitleTextBlockStyle}"
-            Text="Settings" />
-        <StackPanel HorizontalAlignment="Left" Spacing="4">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:viewModels="using:Cupcake.App.ViewModels">
+    <ScrollViewer>
+        <StackPanel Padding="36,24" Spacing="24">
             <TextBlock
-                AutomationProperties.HeadingLevel="Level2"
-                Style="{StaticResource BodyStrongTextBlockStyle}"
-                Text="Account" />
-            <TextBlock AutomationProperties.AutomationId="AccountName" Text="{x:Bind ViewModel.AccountName, Mode=OneWay}" />
-            <TextBlock
-                AutomationProperties.AutomationId="AccountDetail"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind ViewModel.AccountDetail, Mode=OneWay}" />
-            <InfoBar
-                AutomationProperties.AutomationId="AccountError"
-                IsClosable="False"
-                IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
-                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                Severity="Error" />
-            <Button
-                Margin="0,8,0,0"
-                AutomationProperties.AutomationId="SignOutButton"
-                Command="{x:Bind ViewModel.SignOutCommand, Mode=OneWay}"
-                Content="Sign Out"
-                Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}" />
-            <Button
-                Margin="0,8,0,0"
-                AutomationProperties.AutomationId="LeaveNotebookButton"
-                Command="{x:Bind ViewModel.LeaveCommand, Mode=OneWay}"
-                Content="{x:Bind ViewModel.LeaveLabel, Mode=OneWay}" />
+                AutomationProperties.AutomationId="SectionTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="Settings" />
+            <StackPanel HorizontalAlignment="Left" Spacing="4">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Account" />
+                <TextBlock AutomationProperties.AutomationId="AccountName" Text="{x:Bind ViewModel.AccountName, Mode=OneWay}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="AccountDetail"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.AccountDetail, Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="AccountError"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                    Severity="Error" />
+                <Button
+                    Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="SignOutButton"
+                    Command="{x:Bind ViewModel.SignOutCommand, Mode=OneWay}"
+                    Content="Sign Out"
+                    Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}" />
+                <Button
+                    Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="LeaveNotebookButton"
+                    Command="{x:Bind ViewModel.LeaveCommand, Mode=OneWay}"
+                    Content="{x:Bind ViewModel.LeaveLabel, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel
+                MaxWidth="640"
+                HorizontalAlignment="Left"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.Sync.IsAvailable, Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Sync" />
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="WorkOfflineSwitch"
+                    Header="Work offline"
+                    IsOn="{x:Bind ViewModel.Sync.WorksOffline, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button
+                        AutomationProperties.AutomationId="SyncNowButton"
+                        Command="{x:Bind ViewModel.Sync.SyncNowCommand, Mode=OneWay}"
+                        Content="Sync Now" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="LastSynced"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.Sync.LastSynced, Mode=OneWay}" />
+                </StackPanel>
+                <InfoBar
+                    AutomationProperties.AutomationId="SyncError"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.Sync.HasError, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.Sync.ErrorMessage, Mode=OneWay}"
+                    Severity="Error" />
+            </StackPanel>
+            <StackPanel
+                MaxWidth="640"
+                HorizontalAlignment="Left"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.Sync.IsAvailable, Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Changes waiting to sync" />
+                <TextBlock
+                    AutomationProperties.AutomationId="NoPendingChanges"
+                    Text="Everything you've created has synced to the server."
+                    Visibility="{x:Bind ViewModel.Sync.HasNoChanges, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="RetryAllButton"
+                    Command="{x:Bind ViewModel.Sync.RetryAllCommand, Mode=OneWay}"
+                    Content="Retry All"
+                    Visibility="{x:Bind ViewModel.Sync.HasChanges, Mode=OneWay}" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Sync.Changes, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewModels:PendingChangeViewModel">
+                            <StackPanel
+                                Margin="0,0,0,8"
+                                Padding="16,12"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                Spacing="4">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="PendingChangeTitle"
+                                    MaxLines="2"
+                                    Text="{x:Bind Title}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="PendingChangeStatus"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Status}" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="PendingChangeError"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Error}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind HasError}" />
+                                <StackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        AutomationProperties.AutomationId="RetryChangeButton"
+                                        Click="OnRetry"
+                                        Content="Retry"
+                                        Visibility="{x:Bind CanRetry}" />
+                                    <Button
+                                        AutomationProperties.AutomationId="KeepMineButton"
+                                        Click="OnKeepMine"
+                                        Content="Keep Mine"
+                                        Visibility="{x:Bind IsConflict}" />
+                                    <Button
+                                        AutomationProperties.AutomationId="UseServerButton"
+                                        Click="OnUseServer"
+                                        Content="Use Server"
+                                        Visibility="{x:Bind IsConflict}" />
+                                    <Button
+                                        AutomationProperties.AutomationId="DiscardChangeButton"
+                                        Click="OnDiscard"
+                                        Content="Discard"
+                                        Visibility="{x:Bind CanRetry}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Page>

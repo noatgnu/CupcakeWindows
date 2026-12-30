@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Cupcake.Core.Networking;
 using Xunit;
 
 namespace Cupcake.Core.Tests.Backend;
@@ -45,5 +44,5 @@ public sealed class BackendTests
     }
 
     private static Task RunAsync(string scenario, HttpClient httpClient, Uri baseUrl) =>
-        BackendScenarios.All[scenario](new BackendContext(new ApiClient(httpClient, baseUrl), TestContext.Current.CancellationToken));
+        BackendScenarios.All[scenario](new BackendContext(httpClient, baseUrl, TestContext.Current.CancellationToken));
 }

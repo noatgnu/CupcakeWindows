@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedInstrument : ITrackedResource
+public sealed class CachedInstrument : ITrackedResource, IServerKeyed
 {
     public required long ServerId { get; set; }
 

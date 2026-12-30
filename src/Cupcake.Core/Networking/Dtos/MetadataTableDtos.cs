@@ -542,3 +542,21 @@ public sealed record SamplesRemovedResponse
 
     public required IReadOnlyList<int> Removed { get; init; }
 }
+
+public sealed record CreateMetadataTableRequest
+{
+    public required string Name { get; init; }
+
+    public required int SampleCount { get; init; }
+}
+
+public sealed record SdrfImportResponse
+{
+    public string? Message { get; init; }
+
+    public int? CreatedColumns { get; init; }
+
+    public int? CreatedPools { get; init; }
+
+    public int? SampleRows { get; init; }
+}

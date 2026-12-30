@@ -5,6 +5,7 @@ using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Storage;
+using Cupcake.Core.Sync;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -381,6 +382,105 @@ public sealed class AccountSessionTests : IDisposable
                 ? StubHandler.Json("""{"detail": "Token is expired"}""", HttpStatusCode.Unauthorized)
                 : StubHandler.Json(Token(7, "device-1"), HttpStatusCode.Created);
         });
+    }
+
+    [Fact]
+    public async Task ForgettingAnAccountRemovesItsNotebookSignInAndEntry()
+    {
+        var handler = Backend();
+        var session = Session(handler);
+        await session.SignInAsync(Server, "bob", "pw", Cancellation);
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var ada = session.ActiveAccount!;
+        var folder = session.Notebook!.Paths.Directory;
+        Assert.False(await session.HasUnsyncedChangesAsync(ada));
+        using (var context = session.Notebook.CreateContext())
+        {
+            await context.EnqueueAsync(OutboxOperationType.CreateProject, Guid.NewGuid(), Cancellation);
+            await context.SaveChangesAsync(Cancellation);
+        }
+
+        session.Leave();
+        Assert.True(await session.HasUnsyncedChangesAsync(ada));
+        handler.Requests.Clear();
+        await session.ForgetAsync(ada);
+
+        Assert.False(Directory.Exists(folder));
+        Assert.False(credentials.Tokens.ContainsKey(ada.Key));
+        Assert.Equal(["bob"], session.LoadKnownAccounts().Select(account => account.User.Username));
+        Assert.Contains("DELETE https://lab.example.org/api/v1/device-tokens/7/ DeviceToken device-1", handler.Requests);
+        await session.ForgetAsync(session.LoadKnownAccounts()[0]);
+        Assert.Empty(new InstanceRegistry(InstancesFile).Load().Instances);
+    }
+
+    [Fact]
+    public async Task ForgettingTheOpenAccountClosesItEvenWithoutAConnection()
+    {
+        await Session(Backend()).SignInAsync(Server, "ada", "pw", Cancellation);
+        var session = Session(new StubHandler((_, _) => throw new HttpRequestException("offline")));
+        Assert.True(session.Restore());
+
+        await session.ForgetAsync(session.ActiveAccount!);
+
+        Assert.Null(session.ActiveAccount);
+        Assert.Null(session.Sync);
+        Assert.Empty(credentials.Tokens);
+        Assert.False(Session(Backend()).Restore());
+    }
+
+    [Fact]
+    public async Task ADamagedNotebookCountsAsHavingUnsyncedChanges()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var account = session.ActiveAccount!;
+        var file = session.Notebook!.Paths.DatabaseFile;
+        session.Leave();
+        SqliteConnection.ClearAllPools();
+        File.Delete($"{file}-wal");
+        File.Delete($"{file}-shm");
+        await File.WriteAllTextAsync(file, new string('x', 5000), Cancellation);
+
+        Assert.True(await session.HasUnsyncedChangesAsync(account));
+        await session.ForgetAsync(account);
+        Assert.False(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task WorkingOfflineIsRememberedPerNotebook()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        session.SetWorkOffline(true);
+        Assert.True(session.Client!.ForceOffline);
+
+        var restarted = Session(Backend());
+        Assert.True(restarted.Restore());
+        Assert.True(restarted.Client!.ForceOffline);
+        restarted.SetWorkOffline(false);
+
+        Assert.False(restarted.Client.ForceOffline);
+        Assert.True(restarted.Restore());
+        Assert.False(restarted.Client.ForceOffline);
+    }
+
+    [Fact]
+    public async Task OfflineWorkIsOfferedOnceToASignedInAccount()
+    {
+        var session = Session(Backend());
+        session.ContinueOffline();
+        AddProject(session, "Kinases");
+        Assert.Equal(0, await session.CountOfflineItemsAsync(Cancellation));
+
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        Assert.Equal(1, await session.CountOfflineItemsAsync(Cancellation));
+        await session.ImportOfflineItemsAsync(Cancellation);
+
+        Assert.Equal(0, await session.CountOfflineItemsAsync(Cancellation));
+        Assert.Equal(["Kinases"], ProjectNames(session));
+        Assert.Equal(OutboxOperationType.CreateProject, Assert.Single(await session.Sync!.Changes.ListAsync(Cancellation)).OperationType);
+        session.ContinueOffline();
+        Assert.Equal(["Kinases"], ProjectNames(session));
     }
 
     private static void AddProject(AccountSession session, string name)

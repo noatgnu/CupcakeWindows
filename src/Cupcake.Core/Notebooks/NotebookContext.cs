@@ -81,9 +81,13 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
 
     public DbSet<CachedTranscriptionTerm> TranscriptionTerms => Set<CachedTranscriptionTerm>();
 
+    public DbSet<ImportedRecord> ImportedRecords => Set<ImportedRecord>();
+
     public DbSet<InstanceMetadata> InstanceMetadata => Set<InstanceMetadata>();
 
     public DbSet<OutboxEntry> OutboxEntries => Set<OutboxEntry>();
+
+    internal int? LastOutboxSequence { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -151,6 +155,11 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
         {
             job.HasKey(row => row.AnnotationClientId);
             job.Property(row => row.AnnotationClientId).ValueGeneratedNever();
+        });
+        modelBuilder.Entity<ImportedRecord>(record =>
+        {
+            record.HasKey(row => row.ClientId);
+            record.Property(row => row.ClientId).ValueGeneratedNever();
         });
         modelBuilder.Entity<InstanceMetadata>().HasKey(metadata => metadata.SingletonKey);
         modelBuilder.Entity<OutboxEntry>(entry =>

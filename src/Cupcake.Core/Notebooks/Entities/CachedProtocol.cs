@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedProtocol : ITrackedResource
+public sealed class CachedProtocol : ITrackedResource, IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

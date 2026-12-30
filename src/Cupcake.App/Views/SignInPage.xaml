@@ -77,22 +77,36 @@
                 <ItemsControl ItemsSource="{x:Bind ViewModel.KnownAccounts, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="auth:KnownAccount">
-                            <Button
-                                Margin="0,0,0,8"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left"
-                                AutomationProperties.AutomationId="KnownNotebookButton"
-                                AutomationProperties.Name="{x:Bind Title}"
-                                Click="OnOpenAccount">
-                                <StackPanel>
-                                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Instance.BaseUrl.AbsoluteUri}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                            </Button>
+                            <Grid Margin="0,0,0,8" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    AutomationProperties.AutomationId="KnownNotebookButton"
+                                    AutomationProperties.Name="{x:Bind Title}"
+                                    Click="OnOpenAccount">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind Instance.BaseUrl.AbsoluteUri}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    Grid.Column="1"
+                                    VerticalAlignment="Stretch"
+                                    AutomationProperties.AutomationId="ForgetNotebookButton"
+                                    AutomationProperties.Name="{x:Bind ForgetTitle}"
+                                    Click="OnForgetAccount"
+                                    ToolTipService.ToolTip="{x:Bind ForgetTitle}">
+                                    <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                                </Button>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

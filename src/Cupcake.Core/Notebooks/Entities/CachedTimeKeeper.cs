@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedTimeKeeper
+public sealed class CachedTimeKeeper : IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

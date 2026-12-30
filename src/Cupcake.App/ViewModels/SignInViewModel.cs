@@ -31,7 +31,9 @@ public sealed partial class SignInViewModel : ObservableObject
         Username = recent?.User.Username ?? "";
     }
 
-    public IReadOnlyList<KnownAccount> KnownAccounts { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasKnownAccounts))]
+    public partial IReadOnlyList<KnownAccount> KnownAccounts { get; private set; }
 
     public bool HasKnownAccounts => KnownAccounts.Count > 0;
 
@@ -84,7 +86,7 @@ public sealed partial class SignInViewModel : ObservableObject
         {
             await session.SignInAsync(url, Username, Password);
             Password = "";
-            navigator.ShowShell();
+            navigator.ShowShell(offersImport: true);
         }
         catch (ApiException exception)
         {
@@ -106,6 +108,26 @@ public sealed partial class SignInViewModel : ObservableObject
         session.ContinueOffline();
         return true;
     });
+
+    public async Task<string> ForgetWarningAsync(KnownAccount account) =>
+        await session.HasUnsyncedChangesAsync(account)
+            ? "This notebook has unsynced changes that haven't uploaded yet. Forgetting it deletes its local data and sign-in permanently."
+            : "This deletes its local data and sign-in permanently. You'll need to sign in again to use it.";
+
+    public async Task ForgetAsync(KnownAccount account)
+    {
+        ErrorMessage = "";
+        NeedsSignIn = false;
+        try
+        {
+            await session.ForgetAsync(account);
+            KnownAccounts = session.LoadKnownAccounts();
+        }
+        catch (AccountStorageException exception)
+        {
+            ErrorMessage = exception.Message;
+        }
+    }
 
     [RelayCommand]
     private void OpenAccount(KnownAccount account) => OpenNotebook(() =>
@@ -130,7 +152,7 @@ public sealed partial class SignInViewModel : ObservableObject
         {
             if (open())
             {
-                navigator.ShowShell();
+                navigator.ShowShell(offersImport: session.ActiveAccount is not null);
             }
         }
         catch (AccountStorageException exception)

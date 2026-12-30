@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedMetadataColumn
+public sealed class CachedMetadataColumn : IServerKeyed
 {
     public required long ServerId { get; set; }
 

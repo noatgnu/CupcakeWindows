@@ -26,6 +26,11 @@ public sealed record ProtocolSectionDto
     public required IReadOnlyList<ProtocolStepDto> Steps { get; init; }
 }
 
+public sealed record SavedProtocolSectionDto
+{
+    public required long Id { get; init; }
+}
+
 public sealed record ProtocolDto
 {
     public required long Id { get; init; }

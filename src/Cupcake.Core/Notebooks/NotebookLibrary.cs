@@ -7,6 +7,8 @@ public sealed class NotebookLibrary(LocalDataPaths paths)
 {
     public Notebook OpenStandalone() => Notebook.Open(paths.StandaloneNotebook);
 
+    public bool HasStandaloneNotebook => File.Exists(paths.StandaloneNotebook.DatabaseFile);
+
     public Notebook OpenServer(AccountKey account) => Notebook.Open(PathsFor(account));
 
     public bool HasServerNotebook(AccountKey account) => Directory.Exists(PathsFor(account).Directory);

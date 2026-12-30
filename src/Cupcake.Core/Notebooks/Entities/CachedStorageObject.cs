@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedStorageObject
+public sealed class CachedStorageObject : IServerKeyed
 {
     public required long ServerId { get; set; }
 

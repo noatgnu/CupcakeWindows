@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedTranscriptionTerm
+public sealed class CachedTranscriptionTerm : IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

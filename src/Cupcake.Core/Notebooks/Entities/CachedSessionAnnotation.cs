@@ -2,7 +2,7 @@ using Cupcake.Core.Networking;
 
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedSessionAnnotation
+public sealed class CachedSessionAnnotation : IAnnotation
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

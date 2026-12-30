@@ -4,16 +4,18 @@ using Cupcake.Core.Networking;
 
 namespace Cupcake.Core.Tests.Backend;
 
-public sealed class BackendContext(ApiClient client, CancellationToken cancellationToken)
+public sealed class BackendContext(HttpClient httpClient, Uri baseUrl, CancellationToken cancellationToken)
 {
     public const string Username = "recorder";
     public const string Password = "cupcake-test-password";
 
     private AuthenticationHeaderValue? authorization;
 
-    public ApiClient Client { get; } = client;
+    public ApiClient Client { get; } = new(httpClient, baseUrl);
 
-    public AuthService Auth { get; } = new(client);
+    public AuthService Auth => new(Client);
+
+    public ApiClient CreateSignedInClient() => new(httpClient, baseUrl, authorization);
 
     public CancellationToken CancellationToken { get; } = cancellationToken;
 

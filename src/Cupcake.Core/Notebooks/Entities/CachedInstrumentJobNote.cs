@@ -2,7 +2,7 @@ using Cupcake.Core.Networking;
 
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedInstrumentJobNote
+public sealed class CachedInstrumentJobNote : IAnnotation
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

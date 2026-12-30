@@ -22,7 +22,8 @@ public sealed partial class MainWindow : Window, IAppNavigator
     public void ShowSignIn(string errorMessage = "") =>
         Show(typeof(SignInPage), new SignInViewModel(session, this, errorMessage));
 
-    public void ShowShell() => Show(typeof(ShellPage), new ShellViewModel(session, this));
+    public void ShowShell(bool offersImport = false) =>
+        Show(typeof(ShellPage), new ShellViewModel(session, this, offersImport));
 
     private void OpenLastNotebook()
     {

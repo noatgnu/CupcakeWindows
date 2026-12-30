@@ -12,6 +12,7 @@ public static class BackendScenarios
     public static IReadOnlyDictionary<string, Func<BackendContext, Task>> All { get; } =
         new Dictionary<string, Func<BackendContext, Task>>
         {
+            ["sync"] = SyncScenario.RunAsync,
             ["account"] = AccountAsync,
             ["notebook"] = NotebookAsync,
             ["inventory"] = InventoryAsync,
@@ -69,7 +70,7 @@ public static class BackendScenarios
         var protocol = await backend.PostAsync<CreateProtocolRequest, ProtocolDto>(
             "protocols/", new CreateProtocolRequest { ProtocolTitle = "Sample prep", Enabled = true });
         Assert.Empty(protocol.Sections);
-        var section = await backend.PostAsync<CreateProtocolSectionRequest, ProtocolSectionCreated>(
+        var section = await backend.PostAsync<CreateProtocolSectionRequest, SavedProtocolSectionDto>(
             "sections/", new CreateProtocolSectionRequest { Protocol = protocol.Id, SectionDescription = "Setup", Order = 0 });
         var step = await backend.PostAsync<CreateProtocolStepRequest, ProtocolStepDto>(
             "steps/",
@@ -272,10 +273,5 @@ public static class BackendScenarios
         Assert.Contains(
             (await backend.GetAsync<MetadataTableDto>($"metadata-tables/{table.Id}/")).Columns,
             column => column.Name == "comment[instrument]");
-    }
-
-    public sealed record ProtocolSectionCreated
-    {
-        public required long Id { get; init; }
     }
 }

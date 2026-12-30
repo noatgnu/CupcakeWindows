@@ -25,9 +25,7 @@ public sealed class Notebook
         try
         {
             Directory.CreateDirectory(paths.Directory);
-            var notebook = new Notebook(paths);
-            notebook.Update();
-            return notebook;
+            return Updated(new Notebook(paths));
         }
         catch (Exception exception) when (exception is DbException or IOException or UnauthorizedAccessException)
         {
@@ -42,6 +40,20 @@ public sealed class Notebook
     {
         using var connection = new SqliteConnection(connectionString);
         SqliteConnection.ClearPool(connection);
+    }
+
+    private static Notebook Updated(Notebook notebook)
+    {
+        try
+        {
+            notebook.Update();
+            return notebook;
+        }
+        catch
+        {
+            notebook.Close();
+            throw;
+        }
     }
 
     private static string ConnectionString(string file) =>

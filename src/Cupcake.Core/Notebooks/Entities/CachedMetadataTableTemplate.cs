@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedMetadataTableTemplate
+public sealed class CachedMetadataTableTemplate : IServerKeyed
 {
     public required long ServerId { get; set; }
 

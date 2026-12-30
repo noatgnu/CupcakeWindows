@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedStepReagent
+public sealed class CachedStepReagent : IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 

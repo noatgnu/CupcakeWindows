@@ -34,7 +34,35 @@ public sealed class NotebookTests : IDisposable
         using var context = library.OpenStandalone().CreateContext();
 
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(37, context.Model.GetEntityTypes().Count());
+        Assert.Equal(38, context.Model.GetEntityTypes().Count());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AClosedNotebookCanBeDeleted(bool reopens)
+    {
+        var notebook = library.OpenStandalone();
+        AddProject(notebook);
+        if (reopens)
+        {
+            notebook.Close();
+            notebook = library.OpenStandalone();
+        }
+
+        using (var context = notebook.CreateContext())
+        {
+            Assert.Null(context.Projects.Single(project => project.ProjectName == "Kinases").ServerId);
+            context.SaveChanges();
+        }
+
+        notebook.Close();
+
+        using (File.Open(notebook.Paths.DatabaseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+        }
+
+        Directory.Delete(notebook.Paths.Directory, recursive: true);
     }
 
     [Fact]
@@ -252,5 +280,12 @@ public sealed class NotebookTests : IDisposable
             _ when type == typeof(MetadataColumnModifier) => new MetadataColumnModifier($"{number}", "α"),
             _ => throw new NotSupportedException(type.Name),
         };
+    }
+
+    private static void AddProject(Notebook notebook)
+    {
+        using var context = notebook.CreateContext();
+        context.Add(new CachedProject { ProjectName = "Kinases" });
+        context.SaveChanges();
     }
 }

@@ -131,3 +131,8 @@ public sealed record UpdateInstrumentJobDetailsRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Location { get; init; }
 }
+
+public sealed record AttachMetadataTableRequest
+{
+    public required long MetadataTable { get; init; }
+}

@@ -4,5 +4,5 @@ public interface IAppNavigator
 {
     void ShowSignIn(string errorMessage = "");
 
-    void ShowShell();
+    void ShowShell(bool offersImport = false);
 }

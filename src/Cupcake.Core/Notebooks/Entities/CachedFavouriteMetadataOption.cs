@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedFavouriteMetadataOption
+public sealed class CachedFavouriteMetadataOption : IServerLinked
 {
     public Guid ClientId { get; set; } = Guid.NewGuid();
 
