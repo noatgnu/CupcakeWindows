@@ -11,14 +11,29 @@ public sealed partial class SignInViewModel : ObservableObject
     private readonly AccountSession session;
     private readonly IAppNavigator navigator;
 
-    public SignInViewModel(AccountSession session, IAppNavigator navigator)
+    public SignInViewModel(AccountSession session, IAppNavigator navigator, string errorMessage)
     {
         this.session = session;
         this.navigator = navigator;
-        var recent = session.MostRecentInstance;
+        ErrorMessage = errorMessage;
+        try
+        {
+            KnownInstances = session.LoadKnownInstances();
+        }
+        catch (AccountStorageException exception)
+        {
+            KnownInstances = [];
+            ErrorMessage = exception.Message;
+        }
+
+        var recent = KnownInstances.FirstOrDefault();
         ServerUrl = recent?.BaseUrl.AbsoluteUri ?? ServerAddress.Default;
         Username = recent?.LastUsername ?? "";
     }
+
+    public IReadOnlyList<KnownInstance> KnownInstances { get; }
+
+    public bool HasKnownInstances => KnownInstances.Count > 0;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SignInCommand))]
@@ -35,7 +50,7 @@ public sealed partial class SignInViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string ErrorMessage { get; set; } = "";
+    public partial string ErrorMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
@@ -82,5 +97,22 @@ public sealed partial class SignInViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ContinueOffline() => navigator.ShowShell();
+    private void ContinueOffline() => OpenNotebook(session.ContinueOffline);
+
+    [RelayCommand]
+    private void OpenInstance(KnownInstance instance) => OpenNotebook(() => session.OpenInstance(instance));
+
+    private void OpenNotebook(Action open)
+    {
+        ErrorMessage = "";
+        try
+        {
+            open();
+            navigator.ShowShell();
+        }
+        catch (AccountStorageException exception)
+        {
+            ErrorMessage = exception.Message;
+        }
+    }
 }

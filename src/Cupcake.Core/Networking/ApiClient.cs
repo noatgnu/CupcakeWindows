@@ -10,9 +10,10 @@ public sealed class ApiClient
     private const int DefaultPageSize = 200;
     private const int MaximumErrorBodyLength = 64 * 1024;
     private readonly HttpClient httpClient;
+    private readonly AuthenticationHeaderValue? defaultAuthorization;
     private volatile bool forceOffline;
 
-    public ApiClient(HttpClient httpClient, Uri baseUrl)
+    public ApiClient(HttpClient httpClient, Uri baseUrl, AuthenticationHeaderValue? defaultAuthorization = null)
     {
         if (!baseUrl.IsAbsoluteUri || !baseUrl.AbsolutePath.EndsWith('/'))
         {
@@ -20,6 +21,7 @@ public sealed class ApiClient
         }
 
         this.httpClient = httpClient;
+        this.defaultAuthorization = defaultAuthorization;
         BaseUrl = baseUrl;
     }
 
@@ -241,9 +243,9 @@ public sealed class ApiClient
     {
         using var request = new HttpRequestMessage(method, MatchServerScheme(url)) { Content = content };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        if (authorization is not null && IsOnServer(request.RequestUri!))
+        if (IsOnServer(request.RequestUri!))
         {
-            request.Headers.Authorization = authorization;
+            request.Headers.Authorization = authorization ?? defaultAuthorization;
         }
 
         if (method == HttpMethod.Post && IdempotencyKey.Current is { } key)

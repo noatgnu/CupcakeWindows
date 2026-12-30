@@ -16,19 +16,32 @@ public sealed partial class MainWindow : Window, IAppNavigator
         this.session = session;
         InitializeComponent();
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
-        if (session.Restore())
-        {
-            ShowShell();
-        }
-        else
-        {
-            ShowSignIn();
-        }
+        OpenLastNotebook();
     }
 
-    public void ShowSignIn() => Show(typeof(SignInPage), new SignInViewModel(session, this));
+    public void ShowSignIn(string errorMessage = "") =>
+        Show(typeof(SignInPage), new SignInViewModel(session, this, errorMessage));
 
     public void ShowShell() => Show(typeof(ShellPage), new ShellViewModel(session, this));
+
+    private void OpenLastNotebook()
+    {
+        try
+        {
+            if (session.Restore())
+            {
+                ShowShell();
+            }
+            else
+            {
+                ShowSignIn();
+            }
+        }
+        catch (AccountStorageException exception)
+        {
+            ShowSignIn(exception.Message);
+        }
+    }
 
     private void Show(Type page, object viewModel)
     {

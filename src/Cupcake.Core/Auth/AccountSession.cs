@@ -1,4 +1,6 @@
 using Cupcake.Core.Networking;
+using Cupcake.Core.Notebooks;
+using Cupcake.Core.Notebooks.Entities;
 
 namespace Cupcake.Core.Auth;
 
@@ -6,28 +8,68 @@ public sealed class AccountSession(
     HttpClient httpClient,
     InstanceRegistry registry,
     ICredentialStore credentials,
+    NotebookLibrary notebooks,
     string deviceLabel,
     TimeProvider timeProvider)
 {
+    private const string ReadFailure = "Cupcake couldn't read your saved sign-in on this computer.";
+    private const string SaveFailure = "Cupcake couldn't save your sign-in on this computer.";
+    private const string RemoveFailure = "Cupcake couldn't remove your sign-in from this computer. Try again.";
+    private const string SwitchFailure = "Cupcake couldn't switch notebooks. Try again.";
     private static readonly TimeSpan RevokeTimeout = TimeSpan.FromSeconds(10);
 
     public KnownInstance? ActiveInstance { get; private set; }
 
     public ApiClient? Client { get; private set; }
 
-    public KnownInstance? MostRecentInstance =>
-        registry.Load().Instances.OrderByDescending(instance => instance.LastSignedInAt).FirstOrDefault();
+    public Notebook? Notebook { get; private set; }
 
-    public bool Restore()
+    public bool IsSignedIn { get; private set; }
+
+    public IReadOnlyList<KnownInstance> LoadKnownInstances() =>
+        Guard(ReadFailure, () => registry.Load().Instances.OrderByDescending(instance => instance.LastSignedInAt).ToList());
+
+    public bool Restore() => Guard(ReadFailure, () =>
     {
-        if (registry.Load().Active is not { } instance || credentials.Load(instance.Id) is null)
+        var list = registry.Load();
+        if (list.Active is { } instance)
         {
-            return false;
+            Activate(instance, credentials.Load(instance.Id), notebooks.OpenServer(instance.Id));
+            return true;
         }
 
-        Activate(instance);
+        if (list.WorksOffline)
+        {
+            Activate(null, null, notebooks.OpenStandalone());
+            return true;
+        }
+
+        return false;
+    });
+
+    public void ContinueOffline() => Guard(SwitchFailure, () =>
+    {
+        var notebook = notebooks.OpenStandalone();
+        registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = true });
+        Activate(null, null, notebook);
         return true;
-    }
+    });
+
+    public void OpenInstance(KnownInstance instance) => Guard(SwitchFailure, () =>
+    {
+        var token = credentials.Load(instance.Id);
+        var notebook = notebooks.OpenServer(instance.Id);
+        registry.Save(registry.Load() with { ActiveInstanceId = instance.Id, WorksOffline = false });
+        Activate(instance, token, notebook);
+        return true;
+    });
+
+    public void Leave() => Guard(SwitchFailure, () =>
+    {
+        registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = false });
+        Deactivate();
+        return true;
+    });
 
     public async Task SignInAsync(Uri baseUrl, string username, string password, CancellationToken cancellationToken = default)
     {
@@ -58,16 +100,31 @@ public sealed class AccountSession(
             await RevokeQuietlyAsync(new AuthService(client), token).ConfigureAwait(false);
         }
 
+        Attempt(() => SaveUser(Notebook, instance.BaseUrl, null), []);
         Attempt(() => credentials.Delete(instance.Id), failures);
-        Attempt(() => registry.Save(registry.Load() with { ActiveInstanceId = null }), failures);
+        Attempt(() => registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = false }), failures);
         if (failures.Count > 0)
         {
-            throw new AccountStorageException("Cupcake couldn't remove your sign-in from this computer. Try again.", failures[0]);
+            throw new AccountStorageException(RemoveFailure, failures[0]);
         }
 
-        ActiveInstance = null;
-        Client = null;
+        Deactivate();
     }
+
+    private static T Guard<T>(string message, Func<T> action)
+    {
+        try
+        {
+            return action();
+        }
+        catch (Exception exception)
+        {
+            throw StorageFailure(message, exception);
+        }
+    }
+
+    private static AccountStorageException StorageFailure(string message, Exception exception) =>
+        new(exception is NotebookUnavailableException ? exception.Message : message, exception);
 
     private static void Attempt(Action action, List<Exception> failures)
     {
@@ -93,24 +150,52 @@ public sealed class AccountSession(
         }
     }
 
+    private static void SaveUser(Notebook? notebook, Uri baseUrl, AuthUserDto? user)
+    {
+        if (notebook is null)
+        {
+            return;
+        }
+
+        using var context = notebook.CreateContext();
+        var metadata = context.InstanceMetadata.SingleOrDefault();
+        if (metadata is null)
+        {
+            metadata = new InstanceMetadata();
+            context.Add(metadata);
+        }
+
+        metadata.CurrentUserId = user?.Id;
+        metadata.IsStaff = user?.IsStaff ?? false;
+        metadata.BaseUrlString = baseUrl.AbsoluteUri;
+        metadata.Username = user?.Username;
+        metadata.Email = user?.Email;
+        metadata.FirstName = user?.FirstName;
+        metadata.LastName = user?.LastName;
+        context.SaveChanges();
+    }
+
     private async Task CompleteAsync(AuthService service, Uri baseUrl, LoginResponse login, CancellationToken cancellationToken)
     {
         var deviceToken = await service.CreateDeviceTokenAsync(login, deviceLabel, cancellationToken).ConfigureAwait(false);
-        KnownInstance instance;
+        string? replacedToken;
         try
         {
-            instance = Remember(baseUrl, login.User, deviceToken.Token);
+            replacedToken = Remember(baseUrl, login.User, deviceToken.Token);
         }
         catch (Exception exception)
         {
             await RevokeQuietlyAsync(service, deviceToken.Token).ConfigureAwait(false);
-            throw new AccountStorageException("Cupcake couldn't save your sign-in on this computer.", exception);
+            throw StorageFailure(SaveFailure, exception);
         }
 
-        Activate(instance);
+        if (replacedToken is not null && replacedToken != deviceToken.Token)
+        {
+            await RevokeQuietlyAsync(service, replacedToken).ConfigureAwait(false);
+        }
     }
 
-    private KnownInstance Remember(Uri baseUrl, AuthUserDto user, string token)
+    private string? Remember(Uri baseUrl, AuthUserDto user, string token)
     {
         var list = registry.Load();
         var known = list.Instances.FirstOrDefault(instance => instance.BaseUrl == baseUrl);
@@ -121,8 +206,11 @@ public sealed class AccountSession(
             User = user,
         };
         var previousToken = credentials.Load(instance.Id);
+        Notebook? notebook = null;
         try
         {
+            notebook = notebooks.OpenServer(instance.Id);
+            SaveUser(notebook, baseUrl, user);
             credentials.Save(instance.Id, token);
             registry.Save(new InstanceList
             {
@@ -133,10 +221,17 @@ public sealed class AccountSession(
         catch
         {
             Attempt(() => PutBack(instance.Id, previousToken), []);
+            if (known is null)
+            {
+                Attempt(() => notebook?.Close(), []);
+                Attempt(() => notebooks.DiscardServer(instance.Id), []);
+            }
+
             throw;
         }
 
-        return instance;
+        Activate(instance, token, notebook);
+        return previousToken;
     }
 
     private void PutBack(Guid instanceId, string? token)
@@ -151,9 +246,21 @@ public sealed class AccountSession(
         }
     }
 
-    private void Activate(KnownInstance instance)
+    private void Activate(KnownInstance? instance, string? token, Notebook notebook)
     {
         ActiveInstance = instance;
-        Client = new ApiClient(httpClient, instance.BaseUrl);
+        IsSignedIn = token is not null;
+        Client = instance is null
+            ? null
+            : new ApiClient(httpClient, instance.BaseUrl, token is null ? null : AuthService.DeviceAuthorization(token));
+        Notebook = notebook;
+    }
+
+    private void Deactivate()
+    {
+        ActiveInstance = null;
+        IsSignedIn = false;
+        Client = null;
+        Notebook = null;
     }
 }

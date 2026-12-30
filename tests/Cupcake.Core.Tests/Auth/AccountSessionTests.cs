@@ -2,6 +2,9 @@ using System.Net;
 using System.Runtime.InteropServices;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Networking;
+using Cupcake.Core.Notebooks;
+using Cupcake.Core.Storage;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Cupcake.Core.Tests.Auth;
@@ -17,9 +20,15 @@ public sealed class AccountSessionTests : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    private LocalDataPaths NotebookRoot => new(Path.Combine(directory, "notebooks"));
+
     private string InstancesFile => Path.Combine(directory, "data", "instances.json");
 
-    public void Dispose() => Directory.Delete(directory, recursive: true);
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(directory, recursive: true);
+    }
 
     [Fact]
     public async Task SignInIsRememberedPerServerAndSignOutRevokesTheToken()
@@ -119,6 +128,7 @@ public sealed class AccountSessionTests : IDisposable
 
         Assert.Empty(credentials.Tokens);
         Assert.Null(session.ActiveInstance);
+        Assert.Empty(Directory.GetFiles(NotebookRoot.RootDirectory, "*", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -151,6 +161,91 @@ public sealed class AccountSessionTests : IDisposable
         await session.SignOutAsync();
         Assert.Empty(credentials.Tokens);
         Assert.Null(session.ActiveInstance);
+    }
+
+    [Fact]
+    public async Task TheActiveClientCarriesTheDeviceTokenAndTheReplacedTokenIsRevoked()
+    {
+        var handler = Backend();
+        var session = Session(handler);
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        credentials.Tokens[session.ActiveInstance!.Id] = "other";
+        handler.Requests.Clear();
+
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        await session.Client!.GetBytesAsync("projects/", cancellationToken: Cancellation);
+
+        Assert.Equal(
+            [
+                "POST https://lab.example.org/api/v1/auth/login/ none",
+                "POST https://lab.example.org/api/v1/device-tokens/ Bearer access-1",
+                "GET https://lab.example.org/api/v1/device-tokens/?offset=0&limit=100 DeviceToken other",
+                "DELETE https://lab.example.org/api/v1/device-tokens/6/ DeviceToken other",
+                "GET https://lab.example.org/api/v1/projects/ DeviceToken device-1",
+            ],
+            handler.Requests);
+    }
+
+    [Fact]
+    public async Task TheLastUsedNotebookIsReopened()
+    {
+        var session = Session(Backend());
+        Assert.False(session.Restore());
+        session.ContinueOffline();
+        Assert.Equal(NotebookRoot.StandaloneNotebook, Restarted().Notebook!.Paths);
+
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var instance = session.ActiveInstance!;
+        Assert.Equal(NotebookRoot.ServerNotebook(instance.Id), Restarted().Notebook!.Paths);
+        using (var context = session.Notebook!.CreateContext())
+        {
+            Assert.Equal((1L, "ada"), (context.InstanceMetadata.Single().CurrentUserId, context.InstanceMetadata.Single().Username));
+        }
+
+        await session.SignOutAsync();
+        Assert.False(Session(Backend()).Restore());
+        session.OpenInstance(instance);
+        var signedOut = Restarted();
+        Assert.Equal(instance.Id, signedOut.ActiveInstance?.Id);
+        Assert.False(signedOut.IsSignedIn);
+        using (var context = signedOut.Notebook!.CreateContext())
+        {
+            Assert.Null(context.InstanceMetadata.Single().CurrentUserId);
+        }
+
+        session.Leave();
+        Assert.Null(session.Notebook);
+        Assert.False(Session(Backend()).Restore());
+
+        AccountSession Restarted()
+        {
+            var restarted = Session(Backend());
+            Assert.True(restarted.Restore());
+            return restarted;
+        }
+    }
+
+    [Fact]
+    public async Task FailuresWhileReopeningAreReported()
+    {
+        await Session(Backend()).SignInAsync(Server, "ada", "pw", Cancellation);
+        credentials.BeforeLoad = () => throw new COMException("vault");
+        Assert.Equal(
+            "Cupcake couldn't read your saved sign-in on this computer.",
+            Assert.Throws<AccountStorageException>(() => Session(Backend()).Restore()).Message);
+
+        credentials.BeforeLoad = null;
+        var id = new InstanceRegistry(InstancesFile).Load().ActiveInstanceId!.Value;
+        SqliteConnection.ClearAllPools();
+        await File.WriteAllTextAsync(NotebookRoot.ServerNotebook(id).DatabaseFile, new string('x', 5000), Cancellation);
+        Assert.StartsWith(
+            "Cupcake couldn't open this notebook.",
+            Assert.Throws<AccountStorageException>(() => Session(Backend()).Restore()).Message,
+            StringComparison.Ordinal);
+
+        File.Delete(InstancesFile);
+        Directory.CreateDirectory(InstancesFile);
+        Assert.Empty(Session(Backend()).LoadKnownInstances());
     }
 
     [Fact]
@@ -211,7 +306,7 @@ public sealed class AccountSessionTests : IDisposable
     }
 
     private AccountSession Session(HttpMessageHandler handler) =>
-        new(new HttpClient(handler), new InstanceRegistry(InstancesFile), credentials, "Cupcake Windows (TESTS)", TimeProvider.System);
+        new(new HttpClient(handler), new InstanceRegistry(InstancesFile), credentials, new NotebookLibrary(NotebookRoot), "Cupcake Windows (TESTS)", TimeProvider.System);
 
     private sealed class MemoryCredentials : ICredentialStore
     {
@@ -221,7 +316,13 @@ public sealed class AccountSessionTests : IDisposable
 
         public Action? BeforeDelete { get; set; }
 
-        public string? Load(Guid instanceId) => Tokens.GetValueOrDefault(instanceId);
+        public Action? BeforeLoad { get; set; }
+
+        public string? Load(Guid instanceId)
+        {
+            BeforeLoad?.Invoke();
+            return Tokens.GetValueOrDefault(instanceId);
+        }
 
         public void Save(Guid instanceId, string token)
         {

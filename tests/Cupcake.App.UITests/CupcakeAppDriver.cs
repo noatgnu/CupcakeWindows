@@ -40,9 +40,18 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void BlockSavingInstances() => Directory.CreateDirectory(new LocalDataPaths(dataRoot).InstancesFile);
 
-    public void Restart()
+    public void DamageOfflineNotebook()
+    {
+        var file = new LocalDataPaths(dataRoot).StandaloneNotebook.DatabaseFile;
+        File.Delete($"{file}-wal");
+        File.Delete($"{file}-shm");
+        File.WriteAllText(file, new string('x', 5000));
+    }
+
+    public void Restart(Action? whileClosed = null)
     {
         Stop();
+        whileClosed?.Invoke();
         Window = Launch();
     }
 

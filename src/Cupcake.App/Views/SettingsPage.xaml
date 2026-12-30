@@ -33,10 +33,9 @@
                 Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}" />
             <Button
                 Margin="0,8,0,0"
-                AutomationProperties.AutomationId="OpenSignInButton"
-                Command="{x:Bind ViewModel.SignInCommand, Mode=OneWay}"
-                Content="Sign In"
-                Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay}" />
+                AutomationProperties.AutomationId="LeaveNotebookButton"
+                Command="{x:Bind ViewModel.LeaveCommand, Mode=OneWay}"
+                Content="{x:Bind ViewModel.LeaveLabel, Mode=OneWay}" />
         </StackPanel>
     </StackPanel>
 </Page>

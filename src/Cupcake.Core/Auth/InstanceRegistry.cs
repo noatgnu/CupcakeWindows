@@ -52,6 +52,8 @@ public sealed record InstanceList
 
     public Guid? ActiveInstanceId { get; init; }
 
+    public bool WorksOffline { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public KnownInstance? Active => Instances.FirstOrDefault(instance => instance.Id == ActiveInstanceId);
 }

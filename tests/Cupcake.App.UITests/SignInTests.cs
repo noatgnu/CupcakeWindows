@@ -27,6 +27,35 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public void ReopensTheOfflineNotebookAndReportsADamagedOne()
+    {
+        using var app = new CupcakeAppDriver();
+        app.ContinueOffline();
+        app.Restart();
+        app.WaitFor("SectionTitle");
+
+        app.Restart(app.DamageOfflineNotebook);
+
+        app.WaitForText("Cupcake couldn't open this notebook. Nothing in it was changed or deleted.");
+        app.Press("ContinueOfflineButton");
+        Assert.True(app.WaitFor("SignInButton").IsOffscreen is false);
+    }
+
+    [Fact]
+    public void LeavingTheOfflineNotebookIsRemembered()
+    {
+        using var app = new CupcakeAppDriver();
+        app.ContinueOffline();
+        app.Open(AppSection.Settings);
+        app.Press("LeaveNotebookButton");
+        app.WaitFor("SignInButton");
+
+        app.Restart();
+
+        app.WaitFor("SignInButton");
+    }
+
+    [Fact]
     public void ReportsASignInThatCannotBeSaved()
     {
         var server = Environment.GetEnvironmentVariable(ServerVariable);
@@ -72,5 +101,9 @@ public sealed class SignInTests
         Retry.WhileTrue(() => CredentialLocker.HasToken(instance), Timeout, throwOnTimeout: true);
         app.Restart();
         app.WaitFor("SignInButton");
+
+        app.Press("KnownNotebookButton");
+        app.Open(AppSection.Settings);
+        Assert.Equal($"Signed out on {server}", app.WaitFor("AccountDetail").Name);
     }
 }

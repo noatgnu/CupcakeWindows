@@ -13,14 +13,14 @@ public sealed partial class SettingsViewModel(AccountSession session, IAppNaviga
 
     public bool HasError => ErrorMessage.Length > 0;
 
-    public bool IsSignedIn { get; } = session.ActiveInstance is not null;
+    public bool IsSignedIn { get; } = session.IsSignedIn;
 
-    public bool IsOffline => !IsSignedIn;
+    public string LeaveLabel => IsSignedIn ? "Switch Notebook" : "Sign In";
 
     public string AccountName { get; } = session.ActiveInstance?.User is { } user ? FullName(user) : "Working offline";
 
     public string AccountDetail { get; } = session.ActiveInstance is { } instance
-        ? $"{instance.LastUsername} on {instance.BaseUrl.AbsoluteUri}"
+        ? $"{(session.IsSignedIn ? instance.LastUsername : "Signed out")} on {instance.BaseUrl.AbsoluteUri}"
         : "Your notebook stays on this computer.";
 
     private static string FullName(AuthUserDto user)
@@ -45,5 +45,17 @@ public sealed partial class SettingsViewModel(AccountSession session, IAppNaviga
     }
 
     [RelayCommand]
-    private void SignIn() => navigator.ShowSignIn();
+    private void Leave()
+    {
+        ErrorMessage = "";
+        try
+        {
+            session.Leave();
+            navigator.ShowSignIn();
+        }
+        catch (AccountStorageException exception)
+        {
+            ErrorMessage = exception.Message;
+        }
+    }
 }
