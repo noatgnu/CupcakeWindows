@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
+using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Storage;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -36,17 +37,17 @@ public sealed class AccountSessionTests : IDisposable
         var handler = Backend();
         var session = Session(handler);
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
-        var id = session.ActiveInstance!.Id;
+        var id = session.ActiveAccount!.Key;
         await session.SignInAsync(new Uri("https://other.example.org/api/v1/"), "ada", "pw", Cancellation);
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
 
-        Assert.Equal(id, session.ActiveInstance.Id);
+        Assert.Equal(id, session.ActiveAccount.Key);
         Assert.Equal(2, new InstanceRegistry(InstancesFile).Load().Instances.Count);
         Assert.DoesNotContain("device-1", await File.ReadAllTextAsync(InstancesFile, Cancellation), StringComparison.Ordinal);
 
         var restarted = Session(handler);
         Assert.True(restarted.Restore());
-        Assert.Equal("ada", restarted.ActiveInstance?.User?.Username);
+        Assert.Equal("ada", restarted.ActiveAccount?.User.Username);
         handler.Requests.Clear();
         await restarted.SignOutAsync();
 
@@ -84,7 +85,7 @@ public sealed class AccountSessionTests : IDisposable
 
         await Assert.ThrowsAsync<ApiHttpException>(() => session.SignInAsync(Server, "ada", "bad", Cancellation));
 
-        Assert.Null(session.ActiveInstance);
+        Assert.Null(session.ActiveAccount);
         Assert.Empty(credentials.Tokens);
         Assert.False(File.Exists(InstancesFile));
     }
@@ -113,7 +114,7 @@ public sealed class AccountSessionTests : IDisposable
 
         Assert.Equal("Cupcake couldn't save your sign-in on this computer.", failure.Message);
         Assert.IsType<COMException>(failure.InnerException);
-        Assert.Null(session.ActiveInstance);
+        Assert.Null(session.ActiveAccount);
         Assert.False(File.Exists(InstancesFile));
         Assert.Equal("DELETE https://lab.example.org/api/v1/device-tokens/7/ DeviceToken device-1", handler.Requests[^1]);
     }
@@ -127,7 +128,7 @@ public sealed class AccountSessionTests : IDisposable
         await Assert.ThrowsAsync<AccountStorageException>(() => session.SignInAsync(Server, "ada", "pw", Cancellation));
 
         Assert.Empty(credentials.Tokens);
-        Assert.Null(session.ActiveInstance);
+        Assert.Null(session.ActiveAccount);
         Assert.Empty(Directory.GetFiles(NotebookRoot.RootDirectory, "*", SearchOption.AllDirectories));
     }
 
@@ -136,14 +137,14 @@ public sealed class AccountSessionTests : IDisposable
     {
         var session = Session(Backend());
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
-        var id = session.ActiveInstance!.Id;
+        var id = session.ActiveAccount!.Key;
         credentials.Tokens[id] = "earlier";
         credentials.BeforeSave = BlockServerList;
 
         await Assert.ThrowsAsync<AccountStorageException>(() => session.SignInAsync(Server, "ada", "pw", Cancellation));
 
         Assert.Equal("earlier", credentials.Tokens[id]);
-        Assert.Equal(id, session.ActiveInstance?.Id);
+        Assert.Equal(id, session.ActiveAccount?.Key);
     }
 
     [Fact]
@@ -155,12 +156,12 @@ public sealed class AccountSessionTests : IDisposable
 
         await Assert.ThrowsAsync<AccountStorageException>(session.SignOutAsync);
 
-        Assert.NotNull(session.ActiveInstance);
+        Assert.NotNull(session.ActiveAccount);
         Assert.False(Session(Backend()).Restore());
         credentials.BeforeDelete = null;
         await session.SignOutAsync();
         Assert.Empty(credentials.Tokens);
-        Assert.Null(session.ActiveInstance);
+        Assert.Null(session.ActiveAccount);
     }
 
     [Fact]
@@ -169,7 +170,7 @@ public sealed class AccountSessionTests : IDisposable
         var handler = Backend();
         var session = Session(handler);
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
-        credentials.Tokens[session.ActiveInstance!.Id] = "other";
+        credentials.Tokens[session.ActiveAccount!.Key] = "other";
         handler.Requests.Clear();
 
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
@@ -195,8 +196,8 @@ public sealed class AccountSessionTests : IDisposable
         Assert.Equal(NotebookRoot.StandaloneNotebook, Restarted().Notebook!.Paths);
 
         await session.SignInAsync(Server, "ada", "pw", Cancellation);
-        var instance = session.ActiveInstance!;
-        Assert.Equal(NotebookRoot.ServerNotebook(instance.Id), Restarted().Notebook!.Paths);
+        var account = session.ActiveAccount!;
+        Assert.Equal(NotebookRoot.ServerNotebook(account.Instance.Id, 1), Restarted().Notebook!.Paths);
         using (var context = session.Notebook!.CreateContext())
         {
             Assert.Equal((1L, "ada"), (context.InstanceMetadata.Single().CurrentUserId, context.InstanceMetadata.Single().Username));
@@ -204,15 +205,8 @@ public sealed class AccountSessionTests : IDisposable
 
         await session.SignOutAsync();
         Assert.False(Session(Backend()).Restore());
-        session.OpenInstance(instance);
-        var signedOut = Restarted();
-        Assert.Equal(instance.Id, signedOut.ActiveInstance?.Id);
-        Assert.False(signedOut.IsSignedIn);
-        using (var context = signedOut.Notebook!.CreateContext())
-        {
-            Assert.Null(context.InstanceMetadata.Single().CurrentUserId);
-        }
 
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
         session.Leave();
         Assert.Null(session.Notebook);
         Assert.False(Session(Backend()).Restore());
@@ -226,6 +220,90 @@ public sealed class AccountSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task EachUserOfAServerHasTheirOwnNotebookAndToken()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var ada = session.ActiveAccount!;
+        AddProject(session, "Ada's");
+
+        await session.SignInAsync(Server, "bob", "pw", Cancellation);
+        var bob = session.ActiveAccount!;
+
+        Assert.Equal(ada.Instance.Id, bob.Instance.Id);
+        Assert.Equal((1L, 2L), (ada.User.Id, bob.User.Id));
+        Assert.Empty(ProjectNames(session));
+        AddProject(session, "Bob's");
+        Assert.Equal("device-1", credentials.Tokens[ada.Key]);
+        Assert.Equal("device-bob", credentials.Tokens[bob.Key]);
+        Assert.Equal(["ada on lab.example.org", "bob on lab.example.org"], session.LoadKnownAccounts().Select(account => account.Title).Order());
+
+        Assert.True(session.TryOpenAccount(ada));
+        Assert.Equal(["Ada's"], ProjectNames(session));
+        Assert.True(session.TryOpenAccount(bob));
+        Assert.Equal(["Bob's"], ProjectNames(session));
+    }
+
+    [Fact]
+    public async Task ASignedOutUsersNotebookStaysClosedUntilTheySignIn()
+    {
+        var handler = Backend();
+        var session = Session(handler);
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var ada = session.ActiveAccount!;
+        AddProject(session, "Ada's");
+        await session.SignInAsync(Server, "bob", "pw", Cancellation);
+        Assert.DoesNotContain(handler.Requests, request => request.StartsWith("DELETE", StringComparison.Ordinal));
+        var bob = session.ActiveAccount!;
+        Assert.True(session.TryOpenAccount(ada));
+
+        await session.SignOutAsync();
+
+        Assert.False(session.TryOpenAccount(ada));
+        Assert.Null(session.Notebook);
+        Assert.False(Session(Backend()).Restore());
+        Assert.Equal("device-bob", credentials.Tokens[bob.Key]);
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        Assert.Equal(["Ada's"], ProjectNames(session));
+    }
+
+    [Fact]
+    public async Task ANotebookIsClosedWhenAnotherIsOpenedOrItIsLeft()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var library = new NotebookLibrary(NotebookRoot);
+        AddProject(session, "Ada's");
+        var ada = session.ActiveAccount!;
+
+        session.ContinueOffline();
+        library.DiscardServer(ada.Key);
+        Assert.False(library.HasServerNotebook(ada.Key));
+
+        AddProject(session, "Offline");
+        session.Leave();
+        Directory.Delete(NotebookRoot.StandaloneNotebook.Directory, recursive: true);
+        Assert.False(File.Exists(NotebookRoot.StandaloneNotebook.DatabaseFile));
+    }
+
+    [Fact]
+    public async Task ServersSavedWithoutUsersAreStillRead()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(InstancesFile)!);
+        var id = Guid.NewGuid();
+        await File.WriteAllTextAsync(
+            InstancesFile,
+            $$"""{"instances": [{"id": "{{id}}", "label": "lab", "baseUrl": "{{Server}}", "lastUsername": "ada"}], "activeInstanceId": "{{id}}"}""",
+            Cancellation);
+        var session = Session(Backend());
+
+        Assert.False(session.Restore());
+        Assert.Empty(session.LoadKnownAccounts());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        Assert.Equal(id, session.ActiveAccount?.Instance.Id);
+    }
+
+    [Fact]
     public async Task FailuresWhileReopeningAreReported()
     {
         await Session(Backend()).SignInAsync(Server, "ada", "pw", Cancellation);
@@ -235,9 +313,9 @@ public sealed class AccountSessionTests : IDisposable
             Assert.Throws<AccountStorageException>(() => Session(Backend()).Restore()).Message);
 
         credentials.BeforeLoad = null;
-        var id = new InstanceRegistry(InstancesFile).Load().ActiveInstanceId!.Value;
+        var id = new InstanceRegistry(InstancesFile).Load().Active!.Instance.Id;
         SqliteConnection.ClearAllPools();
-        await File.WriteAllTextAsync(NotebookRoot.ServerNotebook(id).DatabaseFile, new string('x', 5000), Cancellation);
+        await File.WriteAllTextAsync(NotebookRoot.ServerNotebook(id, 1).DatabaseFile, new string('x', 5000), Cancellation);
         Assert.StartsWith(
             "Cupcake couldn't open this notebook.",
             Assert.Throws<AccountStorageException>(() => Session(Backend()).Restore()).Message,
@@ -245,7 +323,7 @@ public sealed class AccountSessionTests : IDisposable
 
         File.Delete(InstancesFile);
         Directory.CreateDirectory(InstancesFile);
-        Assert.Empty(Session(Backend()).LoadKnownInstances());
+        Assert.Empty(Session(Backend()).LoadKnownAccounts());
     }
 
     [Fact]
@@ -263,7 +341,7 @@ public sealed class AccountSessionTests : IDisposable
         static string Token(int id, string token) =>
             $$"""{"id": {{id}}, "token": "{{token}}", "label": "x", "description": "", "permission": "write", "enabled": true, "user": 1, "username": "ada", "created_at": "2026-12-30T10:00:00Z", "is_expired": false}""";
 
-        return new StubHandler((request, _) =>
+        return new StubHandler((request, body) =>
         {
             var path = request.RequestUri!.AbsolutePath;
             if (request.Method == HttpMethod.Delete)
@@ -278,6 +356,12 @@ public sealed class AccountSessionTests : IDisposable
                     : $$"""{"count": 2, "next": null, "results": [{{Token(7, "device-1")}}]}""");
             }
 
+            if (path.EndsWith("/login/", StringComparison.Ordinal) && body.Contains("\"bob\"", StringComparison.Ordinal))
+            {
+                var bob = User.Replace("\"id\": 1", "\"id\": 2", StringComparison.Ordinal).Replace("\"ada\"", "\"bob\"", StringComparison.Ordinal);
+                return StubHandler.Json($$"""{"access_token": "access-bob", "refresh_token": "refresh-bob", "user": {{bob}}}""");
+            }
+
             if (path.EndsWith("/login/", StringComparison.Ordinal))
             {
                 return StubHandler.Json($$"""{"access_token": "access-1", "refresh_token": "refresh-1", "user": {{User}}}""");
@@ -288,10 +372,28 @@ public sealed class AccountSessionTests : IDisposable
                 return StubHandler.Json("""{"access": "access-2", "refresh": "refresh-2"}""");
             }
 
+            if (request.Headers.Authorization?.Parameter == "access-bob")
+            {
+                return StubHandler.Json(Token(8, "device-bob"), HttpStatusCode.Created);
+            }
+
             return request.Headers.Authorization?.Parameter == expiredAccessToken
                 ? StubHandler.Json("""{"detail": "Token is expired"}""", HttpStatusCode.Unauthorized)
                 : StubHandler.Json(Token(7, "device-1"), HttpStatusCode.Created);
         });
+    }
+
+    private static void AddProject(AccountSession session, string name)
+    {
+        using var context = session.Notebook!.CreateContext();
+        context.Add(new CachedProject { ProjectName = name });
+        context.SaveChanges();
+    }
+
+    private static List<string> ProjectNames(AccountSession session)
+    {
+        using var context = session.Notebook!.CreateContext();
+        return [.. context.Projects.Select(project => project.ProjectName)];
     }
 
     private void BlockServerList()
@@ -310,7 +412,7 @@ public sealed class AccountSessionTests : IDisposable
 
     private sealed class MemoryCredentials : ICredentialStore
     {
-        public Dictionary<Guid, string> Tokens { get; } = [];
+        public Dictionary<AccountKey, string> Tokens { get; } = [];
 
         public Action? BeforeSave { get; set; }
 
@@ -318,24 +420,24 @@ public sealed class AccountSessionTests : IDisposable
 
         public Action? BeforeLoad { get; set; }
 
-        public string? Load(Guid instanceId)
+        public string? Load(AccountKey account)
         {
             BeforeLoad?.Invoke();
-            return Tokens.GetValueOrDefault(instanceId);
+            return Tokens.GetValueOrDefault(account);
         }
 
-        public void Save(Guid instanceId, string token)
+        public void Save(AccountKey account, string token)
         {
             var beforeSave = BeforeSave;
             BeforeSave = null;
             beforeSave?.Invoke();
-            Tokens[instanceId] = token;
+            Tokens[account] = token;
         }
 
-        public void Delete(Guid instanceId)
+        public void Delete(AccountKey account)
         {
             BeforeDelete?.Invoke();
-            Tokens.Remove(instanceId);
+            Tokens.Remove(account);
         }
     }
 }

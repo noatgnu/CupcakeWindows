@@ -40,6 +40,9 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void BlockSavingInstances() => Directory.CreateDirectory(new LocalDataPaths(dataRoot).InstancesFile);
 
+    public bool HasNotebook(KnownAccount account) =>
+        File.Exists(new LocalDataPaths(dataRoot).ServerNotebook(account.Instance.Id, account.User.Id).DatabaseFile);
+
     public void DamageOfflineNotebook()
     {
         var file = new LocalDataPaths(dataRoot).StandaloneNotebook.DatabaseFile;
@@ -76,6 +79,13 @@ public sealed class CupcakeAppDriver : IDisposable
         button.Patterns.Invoke.Pattern.Invoke();
     }
 
+    public void OpenKnownNotebook(string title) =>
+        Retry.WhileNull(
+            () => Window.FindFirstDescendant(condition => condition.ByAutomationId("KnownNotebookButton").And(condition.ByName(title))),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"\"{title}\" is not listed.").Result!.Patterns.Invoke.Pattern.Invoke();
+
     public void Enter(string automationId, string text) => WaitFor(automationId).Patterns.Value.Pattern.SetValue(text);
 
     public void ContinueOffline()
@@ -94,7 +104,7 @@ public sealed class CupcakeAppDriver : IDisposable
     {
         Stop();
         automation.Dispose();
-        CredentialLocker.RemoveAll(Instances.Load().Instances);
+        CredentialLocker.RemoveAll(Instances.Load().Accounts);
         Directory.Delete(dataRoot, recursive: true);
     }
 

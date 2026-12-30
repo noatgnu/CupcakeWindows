@@ -32,7 +32,8 @@ public sealed class LocalDataPathsTests
             paths.StagingDirectory,
             paths.StandaloneNotebook.Directory,
             paths.TutorialNotebook.Directory,
-            paths.ServerNotebook(id).Directory,
+            paths.ServerNotebook(id, 1).Directory,
+            paths.ServerNotebook(id, 2).Directory,
             paths.RestoredNotebook(id).Directory,
         ];
 
@@ -43,8 +44,8 @@ public sealed class LocalDataPathsTests
     [Fact]
     public void ServersNeverShareADatabaseOrAttachments()
     {
-        var first = paths.ServerNotebook(Guid.NewGuid());
-        var second = paths.ServerNotebook(Guid.NewGuid());
+        var first = paths.ServerNotebook(Guid.NewGuid(), 1);
+        var second = paths.ServerNotebook(Guid.NewGuid(), 1);
 
         Assert.NotEqual(first.DatabaseFile, second.DatabaseFile);
         Assert.NotEqual(first.AttachmentsDirectory, second.AttachmentsDirectory);
@@ -62,7 +63,8 @@ public sealed class LocalDataPathsTests
     [Fact]
     public void EmptyIdentifiersAreRejected()
     {
-        Assert.Throws<ArgumentException>(() => paths.ServerNotebook(Guid.Empty));
+        Assert.Throws<ArgumentException>(() => paths.ServerNotebook(Guid.Empty, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => paths.ServerNotebook(Guid.NewGuid(), 0));
         Assert.Throws<ArgumentException>(() => paths.RestoredNotebook(Guid.Empty));
     }
 

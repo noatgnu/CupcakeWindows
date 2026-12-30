@@ -35,10 +35,17 @@
                 IsSpellCheckEnabled="False"
                 Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <PasswordBox
+                x:Name="PasswordInput"
                 AutomationProperties.AutomationId="PasswordField"
                 Header="Password"
                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                 Password="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <InfoBar
+                AutomationProperties.AutomationId="NeedsSignInNotice"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.NeedsSignIn, Mode=OneWay}"
+                Message="You signed out of this notebook. Enter your password to open it."
+                Severity="Informational" />
             <InfoBar
                 AutomationProperties.AutomationId="SignInError"
                 IsClosable="False"
@@ -62,27 +69,27 @@
                 Command="{x:Bind ViewModel.ContinueOfflineCommand, Mode=OneWay}"
                 Content="Continue Offline"
                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
-            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasKnownInstances, Mode=OneWay}">
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasKnownAccounts, Mode=OneWay}">
                 <TextBlock
                     AutomationProperties.HeadingLevel="Level2"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="Notebooks on this computer" />
-                <ItemsControl ItemsSource="{x:Bind ViewModel.KnownInstances, Mode=OneWay}">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.KnownAccounts, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="auth:KnownInstance">
+                        <DataTemplate x:DataType="auth:KnownAccount">
                             <Button
                                 Margin="0,0,0,8"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left"
                                 AutomationProperties.AutomationId="KnownNotebookButton"
-                                AutomationProperties.Name="{x:Bind Label}"
-                                Click="OnOpenInstance">
+                                AutomationProperties.Name="{x:Bind Title}"
+                                Click="OnOpenAccount">
                                 <StackPanel>
-                                    <TextBlock Text="{x:Bind Label}" />
+                                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind BaseUrl.AbsoluteUri}"
+                                        Text="{x:Bind Instance.BaseUrl.AbsoluteUri}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>

@@ -18,29 +18,32 @@ public sealed class AccountSession(
     private const string SwitchFailure = "Cupcake couldn't switch notebooks. Try again.";
     private static readonly TimeSpan RevokeTimeout = TimeSpan.FromSeconds(10);
 
-    public KnownInstance? ActiveInstance { get; private set; }
+    public KnownAccount? ActiveAccount { get; private set; }
 
     public ApiClient? Client { get; private set; }
 
     public Notebook? Notebook { get; private set; }
 
-    public bool IsSignedIn { get; private set; }
-
-    public IReadOnlyList<KnownInstance> LoadKnownInstances() =>
-        Guard(ReadFailure, () => registry.Load().Instances.OrderByDescending(instance => instance.LastSignedInAt).ToList());
+    public IReadOnlyList<KnownAccount> LoadKnownAccounts() =>
+        Guard(ReadFailure, () => registry.Load().Accounts.OrderByDescending(account => account.User.LastSignedInAt).ToList());
 
     public bool Restore() => Guard(ReadFailure, () =>
     {
         var list = registry.Load();
-        if (list.Active is { } instance)
+        if (list.Active is { } account)
         {
-            Activate(instance, credentials.Load(instance.Id), notebooks.OpenServer(instance.Id));
+            if (credentials.Load(account.Key) is not { } token)
+            {
+                return false;
+            }
+
+            Activate(account, token, notebooks.OpenServer(account.Key));
             return true;
         }
 
         if (list.WorksOffline)
         {
-            Activate(null, null, notebooks.OpenStandalone());
+            ActivateStandalone(notebooks.OpenStandalone());
             return true;
         }
 
@@ -50,23 +53,32 @@ public sealed class AccountSession(
     public void ContinueOffline() => Guard(SwitchFailure, () =>
     {
         var notebook = notebooks.OpenStandalone();
-        registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = true });
-        Activate(null, null, notebook);
+        registry.Save(registry.Load() with { ActiveInstanceId = null, ActiveUserId = null, WorksOffline = true });
+        ActivateStandalone(notebook);
         return true;
     });
 
-    public void OpenInstance(KnownInstance instance) => Guard(SwitchFailure, () =>
+    public bool TryOpenAccount(KnownAccount account) => Guard(SwitchFailure, () =>
     {
-        var token = credentials.Load(instance.Id);
-        var notebook = notebooks.OpenServer(instance.Id);
-        registry.Save(registry.Load() with { ActiveInstanceId = instance.Id, WorksOffline = false });
-        Activate(instance, token, notebook);
+        if (credentials.Load(account.Key) is not { } token)
+        {
+            return false;
+        }
+
+        var notebook = notebooks.OpenServer(account.Key);
+        registry.Save(registry.Load() with
+        {
+            ActiveInstanceId = account.Instance.Id,
+            ActiveUserId = account.User.Id,
+            WorksOffline = false,
+        });
+        Activate(account, token, notebook);
         return true;
     });
 
     public void Leave() => Guard(SwitchFailure, () =>
     {
-        registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = false });
+        registry.Save(registry.Load() with { ActiveInstanceId = null, ActiveUserId = null, WorksOffline = false });
         Deactivate();
         return true;
     });
@@ -87,22 +99,23 @@ public sealed class AccountSession(
 
     public async Task SignOutAsync()
     {
-        if (ActiveInstance is not { } instance || Client is not { } client)
+        if (ActiveAccount is not { } account || Client is not { } client)
         {
             return;
         }
 
         var failures = new List<Exception>();
         string? token = null;
-        Attempt(() => token = credentials.Load(instance.Id), failures);
+        Attempt(() => token = credentials.Load(account.Key), failures);
         if (token is not null)
         {
             await RevokeQuietlyAsync(new AuthService(client), token).ConfigureAwait(false);
         }
 
-        Attempt(() => SaveUser(Notebook, instance.BaseUrl, null), []);
-        Attempt(() => credentials.Delete(instance.Id), failures);
-        Attempt(() => registry.Save(registry.Load() with { ActiveInstanceId = null, WorksOffline = false }), failures);
+        Attempt(() => credentials.Delete(account.Key), failures);
+        Attempt(
+            () => registry.Save(registry.Load() with { ActiveInstanceId = null, ActiveUserId = null, WorksOffline = false }),
+            failures);
         if (failures.Count > 0)
         {
             throw new AccountStorageException(RemoveFailure, failures[0]);
@@ -150,13 +163,8 @@ public sealed class AccountSession(
         }
     }
 
-    private static void SaveUser(Notebook? notebook, Uri baseUrl, AuthUserDto? user)
+    private static void SaveUser(Notebook notebook, Uri baseUrl, AuthUserDto user)
     {
-        if (notebook is null)
-        {
-            return;
-        }
-
         using var context = notebook.CreateContext();
         var metadata = context.InstanceMetadata.SingleOrDefault();
         if (metadata is null)
@@ -165,14 +173,20 @@ public sealed class AccountSession(
             context.Add(metadata);
         }
 
-        metadata.CurrentUserId = user?.Id;
-        metadata.IsStaff = user?.IsStaff ?? false;
+        metadata.CurrentUserId = user.Id;
+        metadata.IsStaff = user.IsStaff;
         metadata.BaseUrlString = baseUrl.AbsoluteUri;
-        metadata.Username = user?.Username;
-        metadata.Email = user?.Email;
-        metadata.FirstName = user?.FirstName;
-        metadata.LastName = user?.LastName;
+        metadata.Username = user.Username;
+        metadata.Email = user.Email;
+        metadata.FirstName = user.FirstName;
+        metadata.LastName = user.LastName;
         context.SaveChanges();
+    }
+
+    private static string DisplayName(AuthUserDto user)
+    {
+        var name = $"{user.FirstName} {user.LastName}".Trim();
+        return name.Length == 0 ? user.Username : name;
     }
 
     private async Task CompleteAsync(AuthService service, Uri baseUrl, LoginResponse login, CancellationToken cancellationToken)
@@ -198,69 +212,88 @@ public sealed class AccountSession(
     private string? Remember(Uri baseUrl, AuthUserDto user, string token)
     {
         var list = registry.Load();
-        var known = list.Instances.FirstOrDefault(instance => instance.BaseUrl == baseUrl);
-        var instance = (known ?? new KnownInstance { Id = Guid.NewGuid(), Label = baseUrl.Host, BaseUrl = baseUrl }) with
+        var known = list.Instances.FirstOrDefault(instance => instance.BaseUrl == baseUrl)
+            ?? new KnownInstance { Id = Guid.NewGuid(), Label = baseUrl.Host, BaseUrl = baseUrl };
+        var knownUser = new KnownUser
         {
-            LastUsername = user.Username,
+            Id = user.Id,
+            Username = user.Username,
+            DisplayName = DisplayName(user),
             LastSignedInAt = timeProvider.GetUtcNow(),
-            User = user,
         };
-        var previousToken = credentials.Load(instance.Id);
+        var instance = known with { Users = [.. known.Users.Where(other => other.Id != user.Id), knownUser] };
+        var account = new KnownAccount(instance, knownUser);
+        var previousToken = credentials.Load(account.Key);
+        var hadNotebook = notebooks.HasServerNotebook(account.Key);
         Notebook? notebook = null;
         try
         {
-            notebook = notebooks.OpenServer(instance.Id);
+            notebook = notebooks.OpenServer(account.Key);
             SaveUser(notebook, baseUrl, user);
-            credentials.Save(instance.Id, token);
+            credentials.Save(account.Key, token);
             registry.Save(new InstanceList
             {
                 Instances = [.. list.Instances.Where(other => other.Id != instance.Id), instance],
                 ActiveInstanceId = instance.Id,
+                ActiveUserId = user.Id,
             });
         }
         catch
         {
-            Attempt(() => PutBack(instance.Id, previousToken), []);
-            if (known is null)
+            Attempt(() => PutBack(account.Key, previousToken), []);
+            if (!hadNotebook)
             {
                 Attempt(() => notebook?.Close(), []);
-                Attempt(() => notebooks.DiscardServer(instance.Id), []);
+                Attempt(() => notebooks.DiscardServer(account.Key), []);
             }
 
             throw;
         }
 
-        Activate(instance, token, notebook);
+        Activate(account, token, notebook);
         return previousToken;
     }
 
-    private void PutBack(Guid instanceId, string? token)
+    private void PutBack(AccountKey account, string? token)
     {
         if (token is null)
         {
-            credentials.Delete(instanceId);
+            credentials.Delete(account);
         }
         else
         {
-            credentials.Save(instanceId, token);
+            credentials.Save(account, token);
         }
     }
 
-    private void Activate(KnownInstance? instance, string? token, Notebook notebook)
+    private void Activate(KnownAccount account, string token, Notebook notebook)
     {
-        ActiveInstance = instance;
-        IsSignedIn = token is not null;
-        Client = instance is null
-            ? null
-            : new ApiClient(httpClient, instance.BaseUrl, token is null ? null : AuthService.DeviceAuthorization(token));
-        Notebook = notebook;
+        ReplaceNotebook(notebook);
+        ActiveAccount = account;
+        Client = new ApiClient(httpClient, account.Instance.BaseUrl, AuthService.DeviceAuthorization(token));
+    }
+
+    private void ActivateStandalone(Notebook notebook)
+    {
+        ReplaceNotebook(notebook);
+        ActiveAccount = null;
+        Client = null;
     }
 
     private void Deactivate()
     {
-        ActiveInstance = null;
-        IsSignedIn = false;
+        ReplaceNotebook(null);
+        ActiveAccount = null;
         Client = null;
-        Notebook = null;
+    }
+
+    private void ReplaceNotebook(Notebook? next)
+    {
+        var previous = Notebook;
+        Notebook = next;
+        if (previous is not null && previous.Paths != next?.Paths)
+        {
+            previous.Close();
+        }
     }
 }

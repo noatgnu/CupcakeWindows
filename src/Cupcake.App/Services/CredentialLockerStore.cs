@@ -9,9 +9,9 @@ public sealed class CredentialLockerStore : ICredentialStore
     private const int ElementNotFound = unchecked((int)0x80070490);
     private readonly PasswordVault vault = new();
 
-    public string? Load(Guid instanceId)
+    public string? Load(AccountKey account)
     {
-        if (Find(instanceId) is not { } credential)
+        if (Find(account) is not { } credential)
         {
             return null;
         }
@@ -20,24 +20,24 @@ public sealed class CredentialLockerStore : ICredentialStore
         return credential.Password;
     }
 
-    public void Save(Guid instanceId, string token) =>
-        vault.Add(new PasswordCredential(ResourceFor(instanceId), UserName, token));
+    public void Save(AccountKey account, string token) =>
+        vault.Add(new PasswordCredential(ResourceFor(account), UserName, token));
 
-    public void Delete(Guid instanceId)
+    public void Delete(AccountKey account)
     {
-        if (Find(instanceId) is { } credential)
+        if (Find(account) is { } credential)
         {
             vault.Remove(credential);
         }
     }
 
-    private static string ResourceFor(Guid instanceId) => $"Cupcake/{instanceId:D}";
+    private static string ResourceFor(AccountKey account) => $"Cupcake/{account.InstanceId:D}/{account.UserId}";
 
-    private PasswordCredential? Find(Guid instanceId)
+    private PasswordCredential? Find(AccountKey account)
     {
         try
         {
-            return vault.Retrieve(ResourceFor(instanceId), UserName);
+            return vault.Retrieve(ResourceFor(account), UserName);
         }
         catch (Exception exception) when (exception.HResult == ElementNotFound)
         {

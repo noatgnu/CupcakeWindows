@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Cupcake.Core.Storage;
 
 public sealed class LocalDataPaths
@@ -47,12 +49,18 @@ public sealed class LocalDataPaths
         return new LocalDataPaths(Path.Combine(localApplicationData, ApplicationDirectoryName));
     }
 
-    public NotebookPaths ServerNotebook(Guid instanceId) => Notebook("Servers", RequireId(instanceId));
+    public NotebookPaths ServerNotebook(Guid instanceId, long userId) =>
+        Notebook("Servers", RequireId(instanceId), "Users", RequireUserId(userId));
 
     public NotebookPaths RestoredNotebook(Guid notebookId) => Notebook("Restored", RequireId(notebookId));
 
     private static string RequireId(Guid id) =>
         id == Guid.Empty ? throw new ArgumentException("A notebook needs a non-empty identifier.", nameof(id)) : id.ToString("D");
+
+    private static string RequireUserId(long id) =>
+        id <= 0
+            ? throw new ArgumentOutOfRangeException(nameof(id), "A server notebook needs a positive user identifier.")
+            : id.ToString(CultureInfo.InvariantCulture);
 
     private NotebookPaths Notebook(params string[] segments) =>
         new(Path.Combine([NotebooksDirectory, .. segments]));

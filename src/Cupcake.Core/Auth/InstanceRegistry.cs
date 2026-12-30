@@ -52,8 +52,15 @@ public sealed record InstanceList
 
     public Guid? ActiveInstanceId { get; init; }
 
+    public long? ActiveUserId { get; init; }
+
     public bool WorksOffline { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public KnownInstance? Active => Instances.FirstOrDefault(instance => instance.Id == ActiveInstanceId);
+    public IEnumerable<KnownAccount> Accounts =>
+        Instances.SelectMany(instance => instance.Users.Select(user => new KnownAccount(instance, user)));
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public KnownAccount? Active =>
+        Accounts.FirstOrDefault(account => account.Instance.Id == ActiveInstanceId && account.User.Id == ActiveUserId);
 }

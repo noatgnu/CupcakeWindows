@@ -8,9 +8,5 @@ public sealed record KnownInstance
 
     public required Uri BaseUrl { get; init; }
 
-    public string? LastUsername { get; init; }
-
-    public DateTimeOffset? LastSignedInAt { get; init; }
-
-    public AuthUserDto? User { get; init; }
+    public IReadOnlyList<KnownUser> Users { get; init; } = [];
 }

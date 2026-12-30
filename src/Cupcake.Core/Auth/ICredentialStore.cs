@@ -2,9 +2,9 @@ namespace Cupcake.Core.Auth;
 
 public interface ICredentialStore
 {
-    string? Load(Guid instanceId);
+    string? Load(AccountKey account);
 
-    void Save(Guid instanceId, string token);
+    void Save(AccountKey account, string token);
 
-    void Delete(Guid instanceId);
+    void Delete(AccountKey account);
 }

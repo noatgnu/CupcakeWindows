@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text.Json;
+using Cupcake.Core.Auth;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Storage;
@@ -116,13 +117,16 @@ public sealed class NotebookTests : IDisposable
     }
 
     [Fact]
-    public void EachServerAndTheOfflineNotebookAreSeparate()
+    public void EachServerEachUserAndTheOfflineNotebookAreSeparate()
     {
-        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var server = Guid.NewGuid();
+        var (first, second, colleague) = (new AccountKey(server, 1), new AccountKey(Guid.NewGuid(), 1), new AccountKey(server, 2));
         AddProject(library.OpenServer(first), "First server");
         AddProject(library.OpenServer(second), "Second server");
+        AddProject(library.OpenServer(colleague), "Colleague");
         AddProject(library.OpenStandalone(), "Offline");
 
+        Assert.Equal(["Colleague"], ProjectNames(library.OpenServer(colleague)));
         Assert.Equal(["First server"], ProjectNames(library.OpenServer(first)));
         Assert.Equal(["Second server"], ProjectNames(library.OpenServer(second)));
         Assert.Equal(["Offline"], ProjectNames(library.OpenStandalone()));

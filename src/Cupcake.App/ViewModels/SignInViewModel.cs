@@ -18,22 +18,22 @@ public sealed partial class SignInViewModel : ObservableObject
         ErrorMessage = errorMessage;
         try
         {
-            KnownInstances = session.LoadKnownInstances();
+            KnownAccounts = session.LoadKnownAccounts();
         }
         catch (AccountStorageException exception)
         {
-            KnownInstances = [];
+            KnownAccounts = [];
             ErrorMessage = exception.Message;
         }
 
-        var recent = KnownInstances.FirstOrDefault();
-        ServerUrl = recent?.BaseUrl.AbsoluteUri ?? ServerAddress.Default;
-        Username = recent?.LastUsername ?? "";
+        var recent = KnownAccounts.FirstOrDefault();
+        ServerUrl = recent?.Instance.BaseUrl.AbsoluteUri ?? ServerAddress.Default;
+        Username = recent?.User.Username ?? "";
     }
 
-    public IReadOnlyList<KnownInstance> KnownInstances { get; }
+    public IReadOnlyList<KnownAccount> KnownAccounts { get; }
 
-    public bool HasKnownInstances => KnownInstances.Count > 0;
+    public bool HasKnownAccounts => KnownAccounts.Count > 0;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SignInCommand))]
@@ -53,6 +53,9 @@ public sealed partial class SignInViewModel : ObservableObject
     public partial string ErrorMessage { get; set; }
 
     [ObservableProperty]
+    public partial bool NeedsSignIn { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     public partial bool IsSigningIn { get; set; }
 
@@ -69,6 +72,7 @@ public sealed partial class SignInViewModel : ObservableObject
     private async Task SignInAsync()
     {
         ErrorMessage = "";
+        NeedsSignIn = false;
         if (ServerAddress.Parse(ServerUrl) is not { } url)
         {
             ErrorMessage = "That server URL doesn't look valid.";
@@ -97,18 +101,37 @@ public sealed partial class SignInViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ContinueOffline() => OpenNotebook(session.ContinueOffline);
+    private void ContinueOffline() => OpenNotebook(() =>
+    {
+        session.ContinueOffline();
+        return true;
+    });
 
     [RelayCommand]
-    private void OpenInstance(KnownInstance instance) => OpenNotebook(() => session.OpenInstance(instance));
+    private void OpenAccount(KnownAccount account) => OpenNotebook(() =>
+    {
+        if (session.TryOpenAccount(account))
+        {
+            return true;
+        }
 
-    private void OpenNotebook(Action open)
+        ServerUrl = account.Instance.BaseUrl.AbsoluteUri;
+        Username = account.User.Username;
+        Password = "";
+        NeedsSignIn = true;
+        return false;
+    });
+
+    private void OpenNotebook(Func<bool> open)
     {
         ErrorMessage = "";
+        NeedsSignIn = false;
         try
         {
-            open();
-            navigator.ShowShell();
+            if (open())
+            {
+                navigator.ShowShell();
+            }
         }
         catch (AccountStorageException exception)
         {

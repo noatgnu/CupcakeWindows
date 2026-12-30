@@ -89,8 +89,8 @@ public sealed class SignInTests
         app.Enter("PasswordField", "cupcake-test-password");
         app.Press("SignInButton");
         app.WaitFor("SectionTitle");
-        var instance = Assert.Single(app.Instances.Load().Instances);
-        Assert.True(CredentialLocker.HasToken(instance));
+        var account = Assert.Single(app.Instances.Load().Accounts);
+        Assert.True(CredentialLocker.HasToken(account));
 
         app.Restart();
         app.Open(AppSection.Settings);
@@ -98,12 +98,51 @@ public sealed class SignInTests
 
         app.Press("SignOutButton");
         app.WaitFor("SignInButton");
-        Retry.WhileTrue(() => CredentialLocker.HasToken(instance), Timeout, throwOnTimeout: true);
+        Retry.WhileTrue(() => CredentialLocker.HasToken(account), Timeout, throwOnTimeout: true);
         app.Restart();
         app.WaitFor("SignInButton");
 
-        app.Press("KnownNotebookButton");
+        app.OpenKnownNotebook(account.Title);
+        app.WaitForText("You signed out of this notebook. Enter your password to open it.");
+        Assert.Equal("recorder", app.WaitFor("UsernameField").Patterns.Value.Pattern.Value.Value);
+        Assert.Null(app.SectionTitle);
+    }
+
+    [Fact]
+    public void TwoPeopleOnOneServerKeepSeparateNotebooks()
+    {
+        var server = Environment.GetEnvironmentVariable(ServerVariable);
+        Assert.SkipWhen(string.IsNullOrEmpty(server), $"{ServerVariable} is not set.");
+        Assert.True(new Uri(server!).IsLoopback, "This test signs in, so it only runs against a backend on this computer.");
+        using var app = new CupcakeAppDriver();
+        foreach (var username in new[] { "recorder", "colleague" })
+        {
+            app.Enter("ServerUrlField", server!);
+            app.Enter("UsernameField", username);
+            app.Enter("PasswordField", "cupcake-test-password");
+            app.Press("SignInButton");
+            app.WaitFor("SectionTitle");
+            app.Open(AppSection.Settings);
+            app.Press("LeaveNotebookButton");
+            app.WaitFor("SignInButton");
+        }
+
+        var accounts = app.Instances.Load().Accounts.ToList();
+        Assert.Equal(["recorder", "colleague"], accounts.Select(account => account.User.Username));
+        Assert.All(accounts, account => Assert.True(CredentialLocker.HasToken(account)));
+        Assert.All(accounts, account => Assert.True(app.HasNotebook(account)));
+
+        app.OpenKnownNotebook(accounts[0].Title);
         app.Open(AppSection.Settings);
-        Assert.Equal($"Signed out on {server}", app.WaitFor("AccountDetail").Name);
+        Assert.Equal("Rec Order", app.WaitFor("AccountName").Name);
+        app.Press("SignOutButton");
+        app.WaitFor("SignInButton");
+        Assert.False(CredentialLocker.HasToken(accounts[0]));
+
+        app.OpenKnownNotebook(accounts[1].Title);
+        app.Open(AppSection.Settings);
+        Assert.Equal($"colleague on {server}", app.WaitFor("AccountDetail").Name);
+        app.Press("SignOutButton");
+        app.WaitFor("SignInButton");
     }
 }

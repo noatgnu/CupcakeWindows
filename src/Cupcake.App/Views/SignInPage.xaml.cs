@@ -15,11 +15,15 @@ public sealed partial class SignInPage : Page
 
     public SignInViewModel? ViewModel { get; private set; }
 
-    private void OnOpenInstance(object sender, RoutedEventArgs e)
+    private void OnOpenAccount(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: KnownInstance instance })
+        if (sender is FrameworkElement { DataContext: KnownAccount account })
         {
-            ViewModel?.OpenInstanceCommand.Execute(instance);
+            ViewModel?.OpenAccountCommand.Execute(account);
+            if (ViewModel is { NeedsSignIn: true })
+            {
+                PasswordInput.Focus(FocusState.Programmatic);
+            }
         }
     }
 

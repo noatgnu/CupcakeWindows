@@ -1,3 +1,4 @@
+using Cupcake.Core.Auth;
 using Cupcake.Core.Storage;
 
 namespace Cupcake.Core.Notebooks;
@@ -6,14 +7,18 @@ public sealed class NotebookLibrary(LocalDataPaths paths)
 {
     public Notebook OpenStandalone() => Notebook.Open(paths.StandaloneNotebook);
 
-    public Notebook OpenServer(Guid instanceId) => Notebook.Open(paths.ServerNotebook(instanceId));
+    public Notebook OpenServer(AccountKey account) => Notebook.Open(PathsFor(account));
 
-    public void DiscardServer(Guid instanceId)
+    public bool HasServerNotebook(AccountKey account) => Directory.Exists(PathsFor(account).Directory);
+
+    public void DiscardServer(AccountKey account)
     {
-        var directory = paths.ServerNotebook(instanceId).Directory;
+        var directory = PathsFor(account).Directory;
         if (Directory.Exists(directory))
         {
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    private NotebookPaths PathsFor(AccountKey account) => paths.ServerNotebook(account.InstanceId, account.UserId);
 }
