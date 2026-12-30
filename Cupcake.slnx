@@ -11,6 +11,7 @@
     <Project Path="src/Cupcake.Core/Cupcake.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Cupcake.App.UITests/Cupcake.App.UITests.csproj" />
     <Project Path="tests/Cupcake.Core.Tests/Cupcake.Core.Tests.csproj" />
   </Folder>
 </Solution>

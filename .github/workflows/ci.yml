@@ -18,3 +18,4 @@ jobs:
       - run: dotnet restore Cupcake.slnx -p:Platform=x64
       - run: dotnet build Cupcake.slnx --no-restore -c Release -p:Platform=x64
       - run: dotnet test --project tests/Cupcake.Core.Tests/Cupcake.Core.Tests.csproj -c Release
+      - run: dotnet build src/Cupcake.App/Cupcake.App.csproj -c Release -p:Platform=ARM64

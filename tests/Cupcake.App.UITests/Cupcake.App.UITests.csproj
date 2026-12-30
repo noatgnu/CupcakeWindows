@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CupcakeExecutable>$(MSBuildThisFileDirectory)..\..\src\Cupcake.App\bin\x64\$(Configuration)\net10.0-windows10.0.26100.0\win-x64\Cupcake.exe</CupcakeExecutable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Cupcake.Core\Cupcake.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="CupcakeExecutable" Value="$([System.IO.Path]::GetFullPath('$(CupcakeExecutable)'))" />
+  </ItemGroup>
+</Project>
