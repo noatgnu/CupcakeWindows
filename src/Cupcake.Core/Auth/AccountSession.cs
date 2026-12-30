@@ -50,42 +50,105 @@ public sealed class AccountSession(
             return;
         }
 
-        if (credentials.Load(instance.Id) is { } token)
+        var failures = new List<Exception>();
+        string? token = null;
+        Attempt(() => token = credentials.Load(instance.Id), failures);
+        if (token is not null)
         {
-            using var timeout = new CancellationTokenSource(RevokeTimeout);
-            try
-            {
-                await new AuthService(client).RevokeDeviceTokenAsync(token, timeout.Token).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is ApiException or OperationCanceledException)
-            {
-            }
+            await RevokeQuietlyAsync(new AuthService(client), token).ConfigureAwait(false);
         }
 
-        credentials.Delete(instance.Id);
-        registry.Save(registry.Load() with { ActiveInstanceId = null });
+        Attempt(() => credentials.Delete(instance.Id), failures);
+        Attempt(() => registry.Save(registry.Load() with { ActiveInstanceId = null }), failures);
+        if (failures.Count > 0)
+        {
+            throw new AccountStorageException("Cupcake couldn't remove your sign-in from this computer. Try again.", failures[0]);
+        }
+
         ActiveInstance = null;
         Client = null;
+    }
+
+    private static void Attempt(Action action, List<Exception> failures)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+        }
+    }
+
+    private static async Task RevokeQuietlyAsync(AuthService service, string token)
+    {
+        using var timeout = new CancellationTokenSource(RevokeTimeout);
+        try
+        {
+            await service.RevokeDeviceTokenAsync(token, timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+        {
+        }
     }
 
     private async Task CompleteAsync(AuthService service, Uri baseUrl, LoginResponse login, CancellationToken cancellationToken)
     {
         var deviceToken = await service.CreateDeviceTokenAsync(login, deviceLabel, cancellationToken).ConfigureAwait(false);
+        KnownInstance instance;
+        try
+        {
+            instance = Remember(baseUrl, login.User, deviceToken.Token);
+        }
+        catch (Exception exception)
+        {
+            await RevokeQuietlyAsync(service, deviceToken.Token).ConfigureAwait(false);
+            throw new AccountStorageException("Cupcake couldn't save your sign-in on this computer.", exception);
+        }
+
+        Activate(instance);
+    }
+
+    private KnownInstance Remember(Uri baseUrl, AuthUserDto user, string token)
+    {
         var list = registry.Load();
         var known = list.Instances.FirstOrDefault(instance => instance.BaseUrl == baseUrl);
         var instance = (known ?? new KnownInstance { Id = Guid.NewGuid(), Label = baseUrl.Host, BaseUrl = baseUrl }) with
         {
-            LastUsername = login.User.Username,
+            LastUsername = user.Username,
             LastSignedInAt = timeProvider.GetUtcNow(),
-            User = login.User,
+            User = user,
         };
-        credentials.Save(instance.Id, deviceToken.Token);
-        registry.Save(new InstanceList
+        var previousToken = credentials.Load(instance.Id);
+        try
         {
-            Instances = [.. list.Instances.Where(other => other.Id != instance.Id), instance],
-            ActiveInstanceId = instance.Id,
-        });
-        Activate(instance);
+            credentials.Save(instance.Id, token);
+            registry.Save(new InstanceList
+            {
+                Instances = [.. list.Instances.Where(other => other.Id != instance.Id), instance],
+                ActiveInstanceId = instance.Id,
+            });
+        }
+        catch
+        {
+            Attempt(() => PutBack(instance.Id, previousToken), []);
+            throw;
+        }
+
+        return instance;
+    }
+
+    private void PutBack(Guid instanceId, string? token)
+    {
+        if (token is null)
+        {
+            credentials.Delete(instanceId);
+        }
+        else
+        {
+            credentials.Save(instanceId, token);
+        }
     }
 
     private void Activate(KnownInstance instance)

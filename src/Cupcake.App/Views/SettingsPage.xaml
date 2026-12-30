@@ -19,6 +19,12 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Text="{x:Bind ViewModel.AccountDetail, Mode=OneWay}" />
+            <InfoBar
+                AutomationProperties.AutomationId="AccountError"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Severity="Error" />
             <Button
                 Margin="0,8,0,0"
                 AutomationProperties.AutomationId="SignOutButton"

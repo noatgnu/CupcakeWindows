@@ -64,11 +64,16 @@ public sealed partial class SignInViewModel : ObservableObject
         try
         {
             await session.SignInAsync(url, Username, Password);
+            Password = "";
             navigator.ShowShell();
         }
         catch (ApiException exception)
         {
             ErrorMessage = exception.UserFacingMessage;
+        }
+        catch (AccountStorageException exception)
+        {
+            ErrorMessage = exception.Message;
         }
         finally
         {

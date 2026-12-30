@@ -7,6 +7,12 @@ namespace Cupcake.App.ViewModels;
 
 public sealed partial class SettingsViewModel(AccountSession session, IAppNavigator navigator) : ObservableObject
 {
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string ErrorMessage { get; set; } = "";
+
+    public bool HasError => ErrorMessage.Length > 0;
+
     public bool IsSignedIn { get; } = session.ActiveInstance is not null;
 
     public bool IsOffline => !IsSignedIn;
@@ -26,8 +32,16 @@ public sealed partial class SettingsViewModel(AccountSession session, IAppNaviga
     [RelayCommand]
     private async Task SignOutAsync()
     {
-        await session.SignOutAsync();
-        navigator.ShowSignIn();
+        ErrorMessage = "";
+        try
+        {
+            await session.SignOutAsync();
+            navigator.ShowSignIn();
+        }
+        catch (AccountStorageException exception)
+        {
+            ErrorMessage = exception.Message;
+        }
     }
 
     [RelayCommand]

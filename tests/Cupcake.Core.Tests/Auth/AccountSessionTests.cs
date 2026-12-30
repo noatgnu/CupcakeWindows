@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.InteropServices;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Networking;
 using Xunit;
@@ -93,6 +94,66 @@ public sealed class AccountSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task ACredentialStoreFailureIsReportedAndTheNewTokenIsRevoked()
+    {
+        var handler = Backend();
+        var session = Session(handler);
+        credentials.BeforeSave = () => throw new COMException("vault");
+
+        var failure = await Assert.ThrowsAsync<AccountStorageException>(() => session.SignInAsync(Server, "ada", "pw", Cancellation));
+
+        Assert.Equal("Cupcake couldn't save your sign-in on this computer.", failure.Message);
+        Assert.IsType<COMException>(failure.InnerException);
+        Assert.Null(session.ActiveInstance);
+        Assert.False(File.Exists(InstancesFile));
+        Assert.Equal("DELETE https://lab.example.org/api/v1/device-tokens/7/ DeviceToken device-1", handler.Requests[^1]);
+    }
+
+    [Fact]
+    public async Task AFailedServerListSaveLeavesNoNewCredential()
+    {
+        var session = Session(Backend());
+        credentials.BeforeSave = BlockServerList;
+
+        await Assert.ThrowsAsync<AccountStorageException>(() => session.SignInAsync(Server, "ada", "pw", Cancellation));
+
+        Assert.Empty(credentials.Tokens);
+        Assert.Null(session.ActiveInstance);
+    }
+
+    [Fact]
+    public async Task AFailedServerListSaveKeepsTheEarlierCredential()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var id = session.ActiveInstance!.Id;
+        credentials.Tokens[id] = "earlier";
+        credentials.BeforeSave = BlockServerList;
+
+        await Assert.ThrowsAsync<AccountStorageException>(() => session.SignInAsync(Server, "ada", "pw", Cancellation));
+
+        Assert.Equal("earlier", credentials.Tokens[id]);
+        Assert.Equal(id, session.ActiveInstance?.Id);
+    }
+
+    [Fact]
+    public async Task AFailedSignOutIsReportedAndCanBeRetried()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        credentials.BeforeDelete = () => throw new COMException("vault");
+
+        await Assert.ThrowsAsync<AccountStorageException>(session.SignOutAsync);
+
+        Assert.NotNull(session.ActiveInstance);
+        Assert.False(Session(Backend()).Restore());
+        credentials.BeforeDelete = null;
+        await session.SignOutAsync();
+        Assert.Empty(credentials.Tokens);
+        Assert.Null(session.ActiveInstance);
+    }
+
+    [Fact]
     public void AnUnreadableServerListIsKeptAside()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(InstancesFile)!);
@@ -138,6 +199,17 @@ public sealed class AccountSessionTests : IDisposable
         });
     }
 
+    private void BlockServerList()
+    {
+        var folder = Path.GetDirectoryName(InstancesFile)!;
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        File.WriteAllText(folder, "");
+    }
+
     private AccountSession Session(HttpMessageHandler handler) =>
         new(new HttpClient(handler), new InstanceRegistry(InstancesFile), credentials, "Cupcake Windows (TESTS)", TimeProvider.System);
 
@@ -145,10 +217,24 @@ public sealed class AccountSessionTests : IDisposable
     {
         public Dictionary<Guid, string> Tokens { get; } = [];
 
+        public Action? BeforeSave { get; set; }
+
+        public Action? BeforeDelete { get; set; }
+
         public string? Load(Guid instanceId) => Tokens.GetValueOrDefault(instanceId);
 
-        public void Save(Guid instanceId, string token) => Tokens[instanceId] = token;
+        public void Save(Guid instanceId, string token)
+        {
+            var beforeSave = BeforeSave;
+            BeforeSave = null;
+            beforeSave?.Invoke();
+            Tokens[instanceId] = token;
+        }
 
-        public void Delete(Guid instanceId) => Tokens.Remove(instanceId);
+        public void Delete(Guid instanceId)
+        {
+            BeforeDelete?.Invoke();
+            Tokens.Remove(instanceId);
+        }
     }
 }

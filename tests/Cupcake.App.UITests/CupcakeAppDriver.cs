@@ -38,6 +38,8 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public string? SectionTitle => Find("SectionTitle")?.Name;
 
+    public void BlockSavingInstances() => Directory.CreateDirectory(new LocalDataPaths(dataRoot).InstancesFile);
+
     public void Restart()
     {
         Stop();

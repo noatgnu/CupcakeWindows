@@ -27,6 +27,24 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public void ReportsASignInThatCannotBeSaved()
+    {
+        var server = Environment.GetEnvironmentVariable(ServerVariable);
+        Assert.SkipWhen(string.IsNullOrEmpty(server), $"{ServerVariable} is not set.");
+        Assert.True(new Uri(server!).IsLoopback, "This test signs in, so it only runs against a backend on this computer.");
+        using var app = new CupcakeAppDriver();
+        app.BlockSavingInstances();
+        app.Enter("ServerUrlField", server!);
+        app.Enter("UsernameField", "recorder");
+        app.Enter("PasswordField", "cupcake-test-password");
+
+        app.Press("SignInButton");
+
+        app.WaitForText("Cupcake couldn't save your sign-in on this computer.");
+        Assert.True(app.WaitFor("SignInButton").IsEnabled);
+    }
+
+    [Fact]
     public void SignsInStaysSignedInAndSignsOut()
     {
         var server = Environment.GetEnvironmentVariable(ServerVariable);
