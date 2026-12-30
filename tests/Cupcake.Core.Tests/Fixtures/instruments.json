@@ -1,0 +1,89 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T21:21:33.043834+00:00\", \"last_login\": \"2026-12-30T21:24:26.930772+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":8,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:26.943495Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instruments/",
+      "RequestBody": "{\"instrument_name\":\"Orbitrap\",\"enabled\":true,\"accepts_bookings\":true,\"allow_overlapping_bookings\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"instrument_name\":\"Orbitrap\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":false,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":5,\"metadata_table_name\":\"Orbitrap Specifications\",\"metadata_table_id\":5,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T21:24:27.000068Z\",\"updated_at\":\"2026-12-30T21:24:27.000074Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-usage/",
+      "RequestBody": "{\"instrument\":2,\"time_started\":\"2027-01-04T09:00:00Z\",\"time_ended\":\"2027-01-04T11:30:00Z\",\"description\":\"HEp-3 run\",\"maintenance\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":2,\"instrument_name\":\"Orbitrap\",\"time_started\":\"2027-01-04T09:00:00Z\",\"time_ended\":\"2027-01-04T11:30:00Z\",\"usage_hours\":\"2.50\",\"description\":\"HEp-3 run\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T21:24:27.070788Z\",\"updated_at\":\"2026-12-30T21:24:27.070791Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-usage/",
+      "RequestBody": "{\"instrument\":2,\"time_started\":\"2027-01-04T09:00:00Z\",\"time_ended\":\"2027-01-04T11:30:00Z\",\"description\":\"HEp-3 run\",\"maintenance\":false}",
+      "Status": 400,
+      "ResponseBody": "{\"non_field_errors\":[\"This instrument does not allow overlapping bookings. There are 1 existing booking(s) during this time period.\"]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/maintenance-logs/",
+      "RequestBody": "{\"instrument\":2,\"maintenance_date\":\"2027-01-05T09:00:00Z\",\"maintenance_type\":\"routine\",\"status\":\"pending\",\"maintenance_description\":\"Source clean\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"instrument\":2,\"instrument_name\":\"Orbitrap\",\"maintenance_date\":\"2027-01-05T09:00:00Z\",\"maintenance_type\":\"routine\",\"maintenance_type_display\":\"Routine\",\"status\":\"pending\",\"status_display\":\"Pending\",\"maintenance_description\":\"Source clean\",\"maintenance_notes\":null,\"created_by\":1,\"created_by_username\":\"recorder\",\"is_template\":false,\"annotation_folder\":null,\"created_at\":\"2026-12-30T21:24:27.188534Z\",\"updated_at\":\"2026-12-30T21:24:27.188537Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-jobs/",
+      "RequestBody": "{\"job_type\":\"analysis\",\"job_name\":\"HEp-3 follow-up\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T21:24:27.248264Z\",\"updated_at\":\"2026-12-30T21:24:27.248268Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false}"
+    },
+    {
+      "Method": "PATCH",
+      "PathAndQuery": "/api/v1/instrument-jobs/2/",
+      "RequestBody": "{\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\"}",
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_usage\":null,\"lab_group\":null,\"project\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\",\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T21:24:27.248264Z\",\"updated_at\":\"2026-12-30T21:24:27.316102Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/2/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\",\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T21:24:27.248264Z\",\"updated_at\":\"2026-12-30T21:24:27.316102Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/2/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\",\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T21:24:27.248264Z\",\"updated_at\":\"2026-12-30T21:24:27.316102Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/autocomplete_fields/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"funders\":[\"Wellcome\"],\"cost_centers\":[\"CC-1\"],\"search_engines\":{}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/resource-availability/",
+      "RequestBody": "{\"items\":[{\"type\":\"instrument\",\"id\":2},{\"type\":\"instrument\",\"id\":999999}]}",
+      "Status": 200,
+      "ResponseBody": "{\"results\":[{\"type\":\"instrument\",\"id\":2,\"status\":\"available\",\"can_change\":true,\"deleted_at\":null,\"deleted_by\":null,\"owner_id\":1},{\"type\":\"instrument\",\"id\":999999,\"status\":\"unavailable\",\"can_change\":false,\"deleted_at\":null,\"deleted_by\":null,\"owner_id\":null}]}"
+    }
+  ]
+}

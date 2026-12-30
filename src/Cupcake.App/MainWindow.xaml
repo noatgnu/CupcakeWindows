@@ -6,12 +6,5 @@
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
-    <NavigationView
-        x:Name="Navigation"
-        AutomationProperties.AutomationId="MainNavigation"
-        IsBackButtonVisible="Collapsed"
-        IsSettingsVisible="False"
-        SelectionChanged="OnSelectionChanged">
-        <Frame x:Name="ContentFrame" />
-    </NavigationView>
+    <Frame x:Name="RootFrame" />
 </Window>

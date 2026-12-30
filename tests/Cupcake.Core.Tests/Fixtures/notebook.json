@@ -1,0 +1,117 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T21:21:33.043834+00:00\", \"last_login\": \"2026-12-30T21:24:25.876177+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:25.889582Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/projects/",
+      "RequestBody": "{\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\",\"owner\":1,\"sessions\":[],\"remote_id\":null,\"remote_host\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T21:24:25.953196Z\",\"updated_at\":\"2026-12-30T21:24:25.953200Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/protocols/",
+      "RequestBody": "{\"protocol_title\":\"Sample prep\",\"enabled\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T21:24:26.013134Z\",\"protocol_doi\":null,\"protocol_title\":\"Sample prep\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"editors\":[],\"viewers\":[],\"remote_id\":null,\"remote_host\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T21:24:26.013122Z\",\"updated_at\":\"2026-12-30T21:24:26.013129Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/sections/",
+      "RequestBody": "{\"protocol\":2,\"section_description\":\"Setup\",\"order\":0}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"protocol\":2,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[],\"steps_in_order\":[],\"first_step\":null,\"last_step\":null,\"created_at\":\"2026-12-30T21:24:26.076469Z\",\"updated_at\":\"2026-12-30T21:24:26.076475Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/steps/",
+      "RequestBody": "{\"protocol\":2,\"step_section\":2,\"step_description\":\"Label tubes\",\"step_duration\":60,\"order\":0}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"protocol\":2,\"step_id\":null,\"step_description\":\"Label tubes\",\"step_section\":2,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T21:24:26.138977Z\",\"updated_at\":\"2026-12-30T21:24:26.138984Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/2/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T21:24:26.013134Z\",\"protocol_doi\":null,\"protocol_title\":\"Sample prep\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":2,\"protocol\":2,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":2,\"protocol\":2,\"step_id\":null,\"step_description\":\"Label tubes\",\"step_section\":2,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T21:24:26.138977Z\",\"updated_at\":\"2026-12-30T21:24:26.138984Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":2,\"step_description\":\"Label tubes\",\"order\":0}],\"first_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"last_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"created_at\":\"2026-12-30T21:24:26.076469Z\",\"updated_at\":\"2026-12-30T21:24:26.076475Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T21:24:26.013122Z\",\"updated_at\":\"2026-12-30T21:24:26.013129Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/sessions/",
+      "RequestBody": "{\"name\":\"Run 1\",\"enabled\":true,\"protocols\":[2],\"projects\":[2]}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"unique_id\":\"a8003fe7-96e5-4e48-85da-31a60c01c0c4\",\"name\":\"Run 1\",\"enabled\":true,\"owner\":1,\"protocols\":[2],\"projects\":[2],\"editors\":[],\"viewers\":[],\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T21:24:26.226121Z\",\"updated_at\":\"2026-12-30T21:24:26.226127Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/step-annotations/",
+      "RequestBody": "{\"session\":2,\"step\":2,\"annotation_data\":{\"annotation_type\":\"text\",\"annotation\":\"Gloves are on.\",\"auto_transcribe\":false}}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"annotation\":3,\"annotation_type\":\"text\",\"annotation_text\":\"Gloves are on.\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T21:24:26.300743Z\",\"updated_at\":\"2026-12-30T21:24:26.300748Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/session-annotations/",
+      "RequestBody": "{\"session\":2,\"order\":0,\"annotation_data\":{\"annotation\":\"Started late\",\"annotation_type\":\"text\",\"auto_transcribe\":false}}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"session\":2,\"session_name\":\"Run 1\",\"annotation\":4,\"annotation_type\":\"text\",\"annotation_text\":\"Started late\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"order\":0,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T21:24:26.364341Z\",\"updated_at\":\"2026-12-30T21:24:26.364347Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/time-keepers/",
+      "RequestBody": "{\"session\":2,\"step\":2,\"current_duration\":60,\"original_duration\":60}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"name\":null,\"start_time\":null,\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"user\":1,\"user_username\":\"recorder\",\"started\":false,\"current_duration\":60,\"duration_formatted\":\"1m 0s\",\"original_duration\":60,\"original_duration_formatted\":\"1m 0s\",\"events\":[],\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/time-keepers/2/start_timer/",
+      "RequestBody": "{}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Timer started\",\"time_keeper\":{\"id\":2,\"name\":null,\"start_time\":\"2026-12-30T21:24:26.486058Z\",\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"user\":1,\"user_username\":\"recorder\",\"started\":true,\"current_duration\":60,\"duration_formatted\":\"1m 0s\",\"original_duration\":60,\"original_duration_formatted\":\"1m 0s\",\"events\":[],\"remote_id\":null,\"remote_host\":null}}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/projects/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\",\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[2],\"session_count\":1,\"active_session_count\":1,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T21:24:25.953196Z\",\"updated_at\":\"2026-12-30T21:24:25.953200Z\"},{\"id\":1,\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\",\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[1],\"session_count\":1,\"active_session_count\":1,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T21:22:53.256540Z\",\"updated_at\":\"2026-12-30T21:22:53.256547Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sessions/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"unique_id\":\"a8003fe7-96e5-4e48-85da-31a60c01c0c4\",\"name\":\"Run 1\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[2],\"projects\":[2],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2026-12-30T21:24:26.226121Z\",\"updated_at\":\"2026-12-30T21:24:26.226127Z\"},{\"id\":1,\"unique_id\":\"81707299-0ec8-44d4-9129-4562999f875b\",\"name\":\"Run 1\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[1],\"projects\":[1],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2026-12-30T21:22:53.657564Z\",\"updated_at\":\"2026-12-30T21:22:53.657569Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-annotations/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"session\":1,\"session_name\":\"Run 1\",\"step\":1,\"step_description\":\"Label tubes\",\"annotation\":1,\"annotation_type\":\"text\",\"annotation_text\":\"Gloves are on.\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T21:22:53.745728Z\",\"updated_at\":\"2026-12-30T21:22:53.745733Z\"},{\"id\":2,\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"annotation\":3,\"annotation_type\":\"text\",\"annotation_text\":\"Gloves are on.\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T21:24:26.300743Z\",\"updated_at\":\"2026-12-30T21:24:26.300748Z\"}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/projects/",
+      "RequestBody": "{}",
+      "Status": 400,
+      "ResponseBody": "{\"project_name\":[\"This field is required.\"]}"
+    }
+  ]
+}

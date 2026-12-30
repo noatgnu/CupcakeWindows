@@ -10,6 +10,7 @@ public sealed class NavigationTests
     public void EverySectionOpensItsPage()
     {
         using var app = new CupcakeAppDriver();
+        app.ContinueOffline();
 
         foreach (var section in Enum.GetValues<AppSection>().Reverse())
         {

@@ -1,45 +1,38 @@
+using Cupcake.App.Services;
 using Cupcake.App.ViewModels;
 using Cupcake.App.Views;
-using Cupcake.Core.Navigation;
+using Cupcake.Core.Auth;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
 
 namespace Cupcake.App;
 
-public sealed partial class MainWindow : Window
+public sealed partial class MainWindow : Window, IAppNavigator
 {
-    public MainWindow()
+    private readonly AccountSession session;
+
+    public MainWindow(AccountSession session)
     {
+        this.session = session;
         InitializeComponent();
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
-        AddItem(Navigation.MenuItems, AppSection.Protocols, "\uE9D5");
-        AddItem(Navigation.MenuItems, AppSection.Sessions, "\uE823");
-        AddItem(Navigation.MenuItems, AppSection.Jobs, "\uE77F");
-        AddItem(Navigation.MenuItems, AppSection.Inventory, "\uE7B8");
-        AddItem(Navigation.FooterMenuItems, AppSection.Notifications, "\uEA8F");
-        AddItem(Navigation.FooterMenuItems, AppSection.Settings, "\uE713");
-        Navigation.SelectedItem = Navigation.MenuItems[0];
-    }
-
-    private static void AddItem(IList<object> items, AppSection section, string glyph)
-    {
-        var item = new NavigationViewItem
+        if (session.Restore())
         {
-            Content = section.Label(),
-            Icon = new FontIcon { Glyph = glyph },
-            Tag = section,
-        };
-        AutomationProperties.SetAutomationId(item, $"{section}NavigationItem");
-        items.Add(item);
-    }
-
-    private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (args.SelectedItemContainer?.Tag is AppSection section)
-        {
-            ContentFrame.Navigate(typeof(SectionPage), new SectionViewModel(section));
+            ShowShell();
         }
+        else
+        {
+            ShowSignIn();
+        }
+    }
+
+    public void ShowSignIn() => Show(typeof(SignInPage), new SignInViewModel(session, this));
+
+    public void ShowShell() => Show(typeof(ShellPage), new ShellViewModel(session, this));
+
+    private void Show(Type page, object viewModel)
+    {
+        RootFrame.Navigate(page, viewModel);
+        RootFrame.BackStack.Clear();
     }
 }

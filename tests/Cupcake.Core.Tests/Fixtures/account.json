@@ -1,0 +1,117 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"wrong\",\"remember_me\":false}",
+      "Status": 401,
+      "ResponseBody": "{\"error\": \"Invalid credentials\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T21:21:33.043834+00:00\", \"last_login\": \"2026-12-30T21:24:28.582600+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/token/refresh/",
+      "RequestBody": "{\"refresh\":\"recorded-refresh_token-2\"}",
+      "Status": 200,
+      "ResponseBody": "{\"access\":\"recorded-access-3\",\"refresh\":\"recorded-refresh-4\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/token/refresh/",
+      "RequestBody": "{\"refresh\":\"recorded-refresh_token-2\"}",
+      "Status": 401,
+      "ResponseBody": "{\"detail\":\"Token is blacklisted\",\"code\":\"token_not_valid\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-5\", \"refresh_token\": \"recorded-refresh_token-6\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T21:21:33.043834+00:00\", \"last_login\": \"2026-12-30T21:24:28.923398+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":10,\"token\":\"recorded-token-7\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:28.979383Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/users/1/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2026-12-30T21:21:33.043834Z\",\"last_login\":\"2026-12-30T21:24:28.923398Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/users/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2026-12-30T21:21:33.232398Z\",\"last_login\":null,\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2026-12-30T21:21:33.043834Z\",\"last_login\":\"2026-12-30T21:24:28.923398Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/vocabularies/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":16,\"next\":null,\"previous\":null,\"results\":[{\"id\":13,\"key\":\"bto\",\"label\":\"BTO Tissue (BRENDA)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.129677Z\",\"updated_at\":\"2026-12-30T21:19:12.129680Z\"},{\"id\":11,\"key\":\"cell_ontology\",\"label\":\"Cell Ontology\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.127664Z\",\"updated_at\":\"2026-12-30T21:19:12.127667Z\"},{\"id\":8,\"key\":\"chebi\",\"label\":\"ChEBI\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.124734Z\",\"updated_at\":\"2026-12-30T21:19:12.124737Z\"},{\"id\":14,\"key\":\"doid\",\"label\":\"Disease Ontology (DOID)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.130536Z\",\"updated_at\":\"2026-12-30T21:19:12.130539Z\"},{\"id\":3,\"key\":\"human_disease\",\"label\":\"Human Disease (UniProt)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.119104Z\",\"updated_at\":\"2026-12-30T21:19:12.119106Z\"},{\"id\":5,\"key\":\"unimod\",\"label\":\"Modification (Unimod)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.121821Z\",\"updated_at\":\"2026-12-30T21:19:12.121824Z\"},{\"id\":9,\"key\":\"mondo\",\"label\":\"MONDO Disease\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.125789Z\",\"updated_at\":\"2026-12-30T21:19:12.125792Z\"},{\"id\":6,\"key\":\"ms_unique_vocabularies\",\"label\":\"MS Unique Vocabularies\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[{\"label\":\"Sample Attribute (MS)\",\"filters\":{\"term_type\":\"sample attribute\"}},{\"label\":\"Instrument (MS)\",\"filters\":{\"term_type\":\"instrument\"}},{\"label\":\"MS Analyzer Type (MS)\",\"filters\":{\"term_type\":\"mass analyzer type\"}},{\"label\":\"Cleavage Agent (MS)\",\"filters\":{\"term_type\":\"cleavage agent\"}},{\"label\":\"Dissociation Method (MS)\",\"filters\":{\"term_type\":\"dissociation method\"}},{\"label\":\"Cell Line (MS)\",\"filters\":{\"term_type\":\"cell line\"}},{\"label\":\"Enrichment Process (MS)\",\"filters\":{\"term_type\":\"enrichment process\"}},{\"label\":\"Fractionation Method (MS)\",\"filters\":{\"term_type\":\"fractionation method\"}},{\"label\":\"Data Acquisition Method (MS)\",\"filters\":{\"term_type\":\"proteomics data acquisition method\"}},{\"label\":\"Reduction Reagent (MS)\",\"filters\":{\"term_type\":\"reduction reagent\"}},{\"label\":\"Alkylation Reagent (MS)\",\"filters\":{\"term_type\":\"alkylation reagent\"}},{\"label\":\"Ancestral Category (MS)\",\"filters\":{\"term_type\":\"ancestral category\"}},{\"label\":\"Sex (MS)\",\"filters\":{\"term_type\":\"sex\"}},{\"label\":\"Developmental Stage (MS)\",\"filters\":{\"term_type\":\"developmental stage\"}}],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.122808Z\",\"updated_at\":\"2026-12-30T21:19:12.122811Z\"},{\"id\":7,\"key\":\"ncbi_taxonomy\",\"label\":\"NCBI Taxonomy\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.123738Z\",\"updated_at\":\"2026-12-30T21:19:12.123741Z\"},{\"id\":12,\"key\":\"psi_ms\",\"label\":\"PSI-MS\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.128788Z\",\"updated_at\":\"2026-12-30T21:19:12.128791Z\"},{\"id\":15,\"key\":\"protocols_io_reagent\",\"label\":\"Reagent (protocols.io)\",\"kind\":\"reagent\",\"description\":\"\",\"provider\":\"addon\",\"storage\":\"terms\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":true,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:13.995335Z\",\"updated_at\":\"2026-12-30T21:19:13.995340Z\"},{\"id\":1,\"key\":\"species\",\"label\":\"Species (UniProt)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.116184Z\",\"updated_at\":\"2026-12-30T21:19:12.116189Z\"},{\"id\":4,\"key\":\"subcellular_location\",\"label\":\"Subcellular Location (UniProt)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.120062Z\",\"updated_at\":\"2026-12-30T21:19:12.120065Z\"},{\"id\":2,\"key\":\"tissue\",\"label\":\"Tissue (UniProt)\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.117808Z\",\"updated_at\":\"2026-12-30T21:19:12.117812Z\"},{\"id\":10,\"key\":\"uberon\",\"label\":\"Uberon Anatomy\",\"kind\":\"\",\"description\":\"\",\"provider\":\"builtin\",\"storage\":\"builtin\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":false,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:12.126783Z\",\"updated_at\":\"2026-12-30T21:19:12.126786Z\"},{\"id\":16,\"key\":\"protocols_io_unit\",\"label\":\"Unit (protocols.io)\",\"kind\":\"unit\",\"description\":\"\",\"provider\":\"addon\",\"storage\":\"terms\",\"status\":\"active\",\"approved\":true,\"lab_group\":null,\"lab_group_name\":null,\"owner\":null,\"owner_username\":null,\"plugin\":null,\"plugin_name\":null,\"sdrf_short_name\":\"\",\"min_term_length\":3,\"filter_presets\":[],\"live_search\":true,\"can_manage\":false,\"term_count\":0,\"last_loaded_at\":null,\"last_error\":\"\",\"source_version\":null,\"created_at\":\"2026-12-30T21:19:13.997157Z\",\"updated_at\":\"2026-12-30T21:19:13.997161Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/site-config/public/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"site_name\":\"CUPCAKE\",\"primary_color\":\"#1976d2\",\"show_powered_by\":true,\"allow_user_registration\":false,\"enable_orcid_login\":false,\"booking_deletion_window_minutes\":30,\"backup_cross_account_replay\":\"blocked\",\"ui_features\":{\"show_metadata_tables\":true,\"show_instruments\":true,\"show_sessions\":true,\"show_protocols\":true,\"show_messages\":true,\"show_notifications\":true,\"show_storage\":true,\"show_webrtc\":true,\"show_billing\":true},\"installed_apps\":{\"ccv\":{\"name\":\"CUPCAKE Vanilla\",\"code\":\"ccv\",\"description\":\"Core metadata management and validation\",\"installed\":true},\"ccc\":{\"name\":\"CUPCAKE Core\",\"code\":\"ccc\",\"description\":\"Authentication, permissions, and core functionality\",\"installed\":true},\"ccm\":{\"name\":\"CUPCAKE Macaron\",\"code\":\"ccm\",\"description\":\"Instrument and reagent management\",\"installed\":true},\"ccmc\":{\"name\":\"CUPCAKE Mint Chocolate\",\"code\":\"ccmc\",\"description\":\"Communications\",\"installed\":true},\"ccsc\":{\"name\":\"CUPCAKE Salted Caramel\",\"code\":\"ccsc\",\"description\":\"Billing & Finance\",\"installed\":true},\"ccrv\":{\"name\":\"CUPCAKE Red Velvet\",\"code\":\"ccrv\",\"description\":\"Protocol management and experimental workflows\",\"installed\":true}},\"max_upload_size\":104857600,\"max_chunked_upload_size\":2147483648,\"demo_mode\":false,\"demo_cleanup_interval_minutes\":null}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/notifications/?limit=50",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/",
+      "RequestBody": "{\"name\":\"Proteomics\",\"allow_member_invites\":true,\"allow_process_jobs\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2026-12-30T21:24:29.244164Z\",\"updated_at\":\"2026-12-30T21:24:29.244172Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/2/invite_user/",
+      "RequestBody": "{\"invited_email\":\"colleague@example.org\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"lab_group\":2,\"lab_group_name\":\"Proteomics\",\"inviter\":1,\"inviter_name\":\"Rec Order\",\"invited_user\":null,\"invited_email\":\"colleague@example.org\",\"status\":\"pending\",\"message\":\"\",\"invitation_token\":\"UjhW8ElPOGYHqjYm81nuKB9xMPRfOWkvnATTfeENTESqQK7UkutPCE1LW6fG6LAR\",\"expires_at\":\"2027-01-06T21:24:29.311840Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2026-12-30T21:24:29.311951Z\",\"updated_at\":\"2026-12-30T21:24:29.311953Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/device-tokens/?offset=0&limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":9,\"next\":null,\"previous\":null,\"results\":[{\"id\":10,\"token\":\"recorded-token-7\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:28.979383Z\",\"last_used_at\":\"2026-12-30T21:24:29.371153Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":9,\"token\":\"recorded-token-8\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:27.716588Z\",\"last_used_at\":\"2026-12-30T21:24:28.164930Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":8,\"token\":\"recorded-token-9\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:26.943495Z\",\"last_used_at\":\"2026-12-30T21:24:27.462592Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":7,\"token\":\"recorded-token-10\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:25.889582Z\",\"last_used_at\":\"2026-12-30T21:24:26.696037Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":6,\"token\":\"recorded-token-11\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:24.952087Z\",\"last_used_at\":\"2026-12-30T21:24:25.658347Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":4,\"token\":\"recorded-token-12\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:22:54.993511Z\",\"last_used_at\":\"2026-12-30T21:22:55.534266Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":3,\"token\":\"recorded-token-13\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:22:54.175085Z\",\"last_used_at\":\"2026-12-30T21:22:54.742379Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":2,\"token\":\"recorded-token-14\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:22:53.196871Z\",\"last_used_at\":\"2026-12-30T21:22:53.872664Z\",\"expires_at\":null,\"is_expired\":false},{\"id\":1,\"token\":\"recorded-token-15\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:22:52.633290Z\",\"last_used_at\":\"2026-12-30T21:22:52.910391Z\",\"expires_at\":null,\"is_expired\":false}]}"
+    },
+    {
+      "Method": "DELETE",
+      "PathAndQuery": "/api/v1/device-tokens/10/",
+      "RequestBody": null,
+      "Status": 204,
+      "ResponseBody": ""
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/projects/?limit=50",
+      "RequestBody": null,
+      "Status": 401,
+      "ResponseBody": "{\"detail\":\"Invalid or disabled device token.\"}"
+    }
+  ]
+}

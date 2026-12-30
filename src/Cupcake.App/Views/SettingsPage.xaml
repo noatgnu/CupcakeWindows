@@ -1,0 +1,36 @@
+<Page
+    x:Class="Cupcake.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Padding="36,24" Spacing="24">
+        <TextBlock
+            AutomationProperties.AutomationId="SectionTitle"
+            AutomationProperties.HeadingLevel="Level1"
+            Style="{StaticResource TitleTextBlockStyle}"
+            Text="Settings" />
+        <StackPanel HorizontalAlignment="Left" Spacing="4">
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="Account" />
+            <TextBlock AutomationProperties.AutomationId="AccountName" Text="{x:Bind ViewModel.AccountName, Mode=OneWay}" />
+            <TextBlock
+                AutomationProperties.AutomationId="AccountDetail"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.AccountDetail, Mode=OneWay}" />
+            <Button
+                Margin="0,8,0,0"
+                AutomationProperties.AutomationId="SignOutButton"
+                Command="{x:Bind ViewModel.SignOutCommand, Mode=OneWay}"
+                Content="Sign Out"
+                Visibility="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}" />
+            <Button
+                Margin="0,8,0,0"
+                AutomationProperties.AutomationId="OpenSignInButton"
+                Command="{x:Bind ViewModel.SignInCommand, Mode=OneWay}"
+                Content="Sign In"
+                Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay}" />
+        </StackPanel>
+    </StackPanel>
+</Page>

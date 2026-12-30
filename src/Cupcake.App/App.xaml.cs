@@ -1,3 +1,5 @@
+using Cupcake.App.Services;
+using Cupcake.Core.Auth;
 using Microsoft.UI.Xaml;
 
 namespace Cupcake.App;
@@ -13,7 +15,14 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = new MainWindow();
+        var paths = LaunchOptions.DataPaths(Environment.GetCommandLineArgs());
+        var session = new AccountSession(
+            new HttpClient(),
+            new InstanceRegistry(paths.InstancesFile),
+            new CredentialLockerStore(),
+            $"Cupcake Windows ({Environment.MachineName})",
+            TimeProvider.System);
+        window = new MainWindow(session);
         window.Activate();
     }
 }

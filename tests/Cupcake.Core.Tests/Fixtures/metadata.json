@@ -1,0 +1,96 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T21:21:33.043834+00:00\", \"last_login\": \"2026-12-30T21:24:24.926345+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":6,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T21:24:24.952087Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/",
+      "RequestBody": "{\"name\":\"HEp-3 samples\",\"sample_count\":2}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"name\":\"HEp-3 samples\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2026-12-30T21:24:25.015563Z\",\"updated_at\":\"2026-12-30T21:24:25.015569Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/4/add_column_with_auto_reorder/",
+      "RequestBody": "{\"column_data\":{\"name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"value\":\"homo sapiens\"}}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column added and positions normalized (no schemas found)\",\"column\":{\"id\":2,\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"homo sapiens\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.094185Z\",\"updated_at\":\"2026-12-30T21:24:25.094191Z\"},\"reordered\":true,\"schema_ids_used\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/2/update_column_value/",
+      "RequestBody": "{\"value\":\"mus musculus\",\"sample_indices\":[2],\"value_type\":\"sample_specific\"}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column value updated successfully\",\"column\":{\"id\":2,\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"homo sapiens\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[{\"samples\":\"2\",\"value\":\"mus musculus\"}],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.094185Z\",\"updated_at\":\"2026-12-30T21:24:25.171593Z\"},\"changes\":{\"old_default\":\"homo sapiens\",\"new_default\":\"homo sapiens\",\"old_modifiers\":[],\"new_modifiers\":[{\"samples\":\"2\",\"value\":\"mus musculus\"}],\"updated_samples\":[2]},\"value_type\":\"sample_specific\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/2/replace_value/",
+      "RequestBody": "{\"old_value\":\"mus musculus\",\"new_value\":\"rattus norvegicus\",\"update_pools\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Value replacement completed\",\"old_value\":\"mus musculus\",\"new_value\":\"rattus norvegicus\",\"default_value_updated\":false,\"modifiers_merged\":0,\"modifiers_deleted\":0,\"samples_reverted_to_default\":0,\"pool_columns_updated\":0}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/4/suggest_column_mapping/",
+      "RequestBody": "--recorded-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"samples \\\"α\\\".tsv\"\r\nContent-Type: text/tab-separated-values\r\n\r\ncharacteristics[organism]\tcomment[instrument]\nbos taurus\tOrbitrap\nbos taurus\tOrbitrap\n\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"algorithm\"\r\n\r\nname\r\n--recorded-boundary--\r\n",
+      "Status": 200,
+      "ResponseBody": "{\"fileHeaders\":[{\"fileColIndex\":0,\"header\":\"characteristics[organism]\"},{\"fileColIndex\":1,\"header\":\"comment[instrument]\"}],\"tableColumns\":[{\"columnId\":2,\"columnName\":\"characteristics[organism]\",\"columnPosition\":0}],\"suggestedMapping\":[{\"fileColIndex\":0,\"columnId\":2},{\"fileColIndex\":1,\"columnId\":null}],\"fileRowCount\":2,\"tableSampleCount\":2}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/4/preview_column_override/",
+      "RequestBody": "--recorded-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"samples.tsv\"\r\nContent-Type: text/tab-separated-values\r\n\r\ncharacteristics[organism]\tcomment[instrument]\nbos taurus\tOrbitrap\nbos taurus\tOrbitrap\n\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"column_mapping\"\r\n\r\n[{\"fileColIndex\":0,\"columnId\":2},{\"fileColIndex\":1,\"columnId\":null}]\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"update_value\"\r\n\r\ntrue\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"update_modifiers\"\r\n\r\ntrue\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"normalize_ontology\"\r\n\r\nfalse\r\n--recorded-boundary--\r\n",
+      "Status": 200,
+      "ResponseBody": "{\"columnsMatched\":[{\"columnId\":2,\"columnName\":\"characteristics[organism]\",\"fileHeader\":\"characteristics[organism]\",\"fileColIndex\":0,\"currentValue\":\"homo sapiens\",\"newValue\":\"bos taurus\",\"currentModifiers\":[{\"value\":\"mus musculus\",\"samples\":\"2\"}],\"newModifiers\":[],\"rowsChanged\":2}],\"columnsToAdd\":[{\"fileHeader\":\"comment[instrument]\",\"fileColIndex\":1,\"columnType\":\"comment\",\"newValue\":\"Orbitrap\",\"newModifiers\":[],\"warning\":\"'comment[instrument]' does not exist on this table and will be created.\"}],\"warnings\":[],\"sampleCountMismatch\":false,\"fileRowCount\":2}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/4/commit_column_override/",
+      "RequestBody": "--recorded-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"samples.tsv\"\r\nContent-Type: text/tab-separated-values\r\n\r\ncharacteristics[organism]\tcomment[instrument]\nbos taurus\tOrbitrap\nbos taurus\tOrbitrap\n\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"column_mapping\"\r\n\r\n[{\"fileColIndex\":0,\"columnId\":2},{\"fileColIndex\":1,\"columnId\":null}]\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"update_value\"\r\n\r\ntrue\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"update_modifiers\"\r\n\r\ntrue\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"normalize_ontology\"\r\n\r\nfalse\r\n--recorded-boundary--\r\n",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column override applied\",\"columnsUpdated\":1,\"columnsAdded\":1,\"warnings\":[],\"updatedColumns\":[{\"id\":2,\"name\":\"characteristics[organism]\"}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/sample-pools/",
+      "RequestBody": "{\"metadata_table\":4,\"pool_name\":\"Pool 1\",\"pooled_only_samples\":[1,2],\"pooled_and_independent_samples\":[],\"is_reference\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"pool_name\":\"Pool 1\",\"pool_description\":null,\"pooled_only_samples\":[1,2],\"pooled_and_independent_samples\":[],\"is_reference\":false,\"sdrf_value\":\"SN=sample 1;SN=sample 2\",\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"total_samples\":2,\"all_sample_indices\":[1,2],\"metadata_columns\":[{\"id\":4,\"metadata_table\":null,\"metadata_table_name\":null,\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"bos taurus\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.503436Z\",\"updated_at\":\"2026-12-30T21:24:25.503441Z\"},{\"id\":5,\"metadata_table\":null,\"metadata_table_name\":null,\"template\":null,\"template_name\":null,\"name\":\"comment[instrument]\",\"display_name\":\"comment[instrument]\",\"type\":\"comment\",\"column_position\":0,\"value\":\"Orbitrap\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.507343Z\",\"updated_at\":\"2026-12-30T21:24:25.507347Z\"}],\"created_at\":\"2026-12-30T21:24:25.495500Z\",\"updated_at\":\"2026-12-30T21:24:25.495505Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/column-templates/",
+      "RequestBody": "{\"name\":\"Organism\",\"column_name\":\"characteristics[organism]\",\"column_type\":\"characteristics\",\"visibility\":\"private\",\"enable_typeahead\":true,\"not_available\":false,\"excel_validation\":true,\"tags\":[]}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"name\":\"Organism\",\"description\":null,\"column_name\":\"characteristics[organism]\",\"column_type\":\"characteristics\",\"default_value\":null,\"default_position\":null,\"ontology_type\":null,\"custom_ontology_filters\":{},\"enable_typeahead\":true,\"not_available\":false,\"excel_validation\":true,\"custom_validation_rules\":{},\"api_enhancements\":{},\"visibility\":\"private\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"schema\":null,\"schema_name\":null,\"source_schema\":null,\"is_system_template\":false,\"is_active\":true,\"usage_count\":0,\"tags\":[],\"category\":null,\"created_at\":\"2026-12-30T21:24:25.536220Z\",\"updated_at\":\"2026-12-30T21:24:25.536226Z\",\"last_used_at\":null,\"can_edit\":true,\"can_delete\":true,\"validators\":[],\"input_type\":\"text\",\"units\":[],\"possible_default_values\":[],\"ontology_options\":null,\"not_applicable\":false,\"base_column\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-table-templates/",
+      "RequestBody": "{\"name\":\"Lab default\",\"visibility\":\"private\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"name\":\"Lab default\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2026-12-30T21:24:25.598338Z\",\"updated_at\":\"2026-12-30T21:24:25.598345Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/4/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":4,\"name\":\"HEp-3 samples\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":2,\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"bos taurus\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.094185Z\",\"updated_at\":\"2026-12-30T21:24:25.171593Z\"},{\"id\":3,\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"template\":null,\"template_name\":null,\"name\":\"comment[instrument]\",\"display_name\":\"comment[instrument]\",\"type\":\"comment\",\"column_position\":1,\"value\":\"Orbitrap\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.434994Z\",\"updated_at\":\"2026-12-30T21:24:25.435001Z\"}],\"sample_pools\":[{\"id\":1,\"pool_name\":\"Pool 1\",\"pool_description\":null,\"pooled_only_samples\":[1,2],\"pooled_and_independent_samples\":[],\"is_reference\":false,\"sdrf_value\":\"SN=sample 1;SN=sample 2\",\"metadata_table\":4,\"metadata_table_name\":\"HEp-3 samples\",\"total_samples\":2,\"all_sample_indices\":[1,2],\"metadata_columns\":[{\"id\":4,\"metadata_table\":null,\"metadata_table_name\":null,\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"bos taurus\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.503436Z\",\"updated_at\":\"2026-12-30T21:24:25.503441Z\"},{\"id\":5,\"metadata_table\":null,\"metadata_table_name\":null,\"template\":null,\"template_name\":null,\"name\":\"comment[instrument]\",\"display_name\":\"comment[instrument]\",\"type\":\"comment\",\"column_position\":0,\"value\":\"Orbitrap\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T21:24:25.507343Z\",\"updated_at\":\"2026-12-30T21:24:25.507347Z\"}],\"created_at\":\"2026-12-30T21:24:25.495500Z\",\"updated_at\":\"2026-12-30T21:24:25.495505Z\"}],\"column_count\":2,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2026-12-30T21:24:25.015563Z\",\"updated_at\":\"2026-12-30T21:24:25.015569Z\"}"
+    }
+  ]
+}

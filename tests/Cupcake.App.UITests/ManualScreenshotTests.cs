@@ -16,6 +16,14 @@ public sealed class ManualScreenshotTests
         var screenshots = new ManualScreenshots(directory!);
         using var app = new CupcakeAppDriver();
 
+        app.WaitFor("SignInButton");
+        screenshots.Save(
+            app.Window,
+            Lineup,
+            "sign-in",
+            "Sign in with your server's address, username and password, or continue offline.");
+        app.ContinueOffline();
+
         app.Open(AppSection.Sessions);
         app.Open(AppSection.Protocols);
         screenshots.Save(
