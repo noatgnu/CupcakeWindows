@@ -1,0 +1,12 @@
+/docs/
+.idea/
+.vs/
+.DS_Store
+bin/
+obj/
+artifacts/
+TestResults/
+AppPackages/
+BundleArtifacts/
+*.user
+*.pfx
