@@ -115,7 +115,7 @@ public sealed class SyncTests
         Retry.WhileTrue(() => app.Instances.Load().Accounts.Any(), Timeout, throwOnTimeout: true);
     }
 
-    private static string LocalServer()
+    internal static string LocalServer()
     {
         var server = Environment.GetEnvironmentVariable(ServerVariable);
         Assert.SkipWhen(string.IsNullOrEmpty(server), $"{ServerVariable} is not set.");

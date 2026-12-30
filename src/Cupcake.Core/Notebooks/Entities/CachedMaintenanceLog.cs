@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedMaintenanceLog
+public sealed class CachedMaintenanceLog : IServerKeyed
 {
     public required long ServerId { get; set; }
 

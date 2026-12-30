@@ -11,6 +11,42 @@ internal sealed class SessionSync(SyncConnection connection)
     public Task PullAsync(CancellationToken cancellationToken) =>
         connection.PullAsync<SessionDto>("sessions/", StoreAsync, cancellationToken);
 
+    public async Task RefreshVariationsAsync(long sessionServerId, CancellationToken cancellationToken)
+    {
+        var known = await connection.ReadAsync(context => context.StepVariations
+            .Where(row => row.SessionServerId == sessionServerId)
+            .Select(row => row.ServerId)
+            .ToListAsync(cancellationToken)).ConfigureAwait(false);
+        var variations = await connection.GetAllAsync<StepVariationDto>("step-variations/", "session", sessionServerId, cancellationToken)
+            .ConfigureAwait(false);
+        var gone = known.Except(variations.Select(dto => dto.Id)).ToList();
+        await connection.SaveAsync(
+            async context =>
+            {
+                context.RemoveRange(await context.StepVariations
+                    .Where(row => gone.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+                await context.UpsertKeyedAsync(
+                    variations,
+                    dto => dto.Id,
+                    dto => new CachedStepVariation
+                    {
+                        ServerId = dto.Id,
+                        StepServerId = dto.Step,
+                        VariationDescription = dto.VariationDescription,
+                        VariationDuration = dto.VariationDuration,
+                    },
+                    (row, dto) =>
+                    {
+                        row.StepServerId = dto.Step;
+                        row.SessionServerId = dto.Session;
+                        row.VariationDescription = dto.VariationDescription;
+                        row.VariationDuration = dto.VariationDuration;
+                    },
+                    cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task SendAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();

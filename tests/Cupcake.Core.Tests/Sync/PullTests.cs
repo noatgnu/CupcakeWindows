@@ -97,11 +97,11 @@ public sealed class PullTests : IDisposable
     {
         harness.On("GET notifications/unread/", SyncHarness.Page("""{"id": "a"}""", """{"id": "b", "sender": 4}"""));
         await harness.Sync.SyncAllAsync();
-        Assert.Equal(1, harness.Sync.UnreadNotifications);
+        Assert.Equal(1, harness.Sync.Notifications.UnreadCount);
 
         harness.On("GET notifications/unread/", "{}", HttpStatusCode.NotFound);
         await harness.Sync.SyncAllAsync();
-        Assert.Null(harness.Sync.UnreadNotifications);
+        Assert.Null(harness.Sync.Notifications.UnreadCount);
     }
 
     [Fact]

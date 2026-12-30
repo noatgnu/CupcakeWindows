@@ -1,0 +1,19 @@
+<UserControl
+    x:Class="Cupcake.App.Controls.BadgeList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:browsing="using:Cupcake.Core.Browsing"
+    xmlns:controls="using:Cupcake.App.Controls">
+    <ItemsControl x:Name="List" IsTabStop="False">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <controls:WrapPanel Spacing="4" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="browsing:Badge">
+                <controls:BadgeView Badge="{x:Bind}" />
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

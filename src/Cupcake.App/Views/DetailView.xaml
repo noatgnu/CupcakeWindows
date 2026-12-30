@@ -1,0 +1,270 @@
+<UserControl
+    x:Class="Cupcake.App.Views.DetailView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:browsing="using:Cupcake.Core.Browsing"
+    xmlns:controls="using:Cupcake.App.Controls"
+    xmlns:viewModels="using:Cupcake.App.ViewModels">
+    <UserControl.Resources>
+        <controls:DetailTemplates x:Key="Templates">
+            <controls:DetailTemplates.Header>
+                <DataTemplate x:DataType="viewModels:DetailHeader">
+                    <TextBlock
+                        Margin="0,16,0,0"
+                        AutomationProperties.AutomationId="DetailSection"
+                        AutomationProperties.HeadingLevel="Level3"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Title}"
+                        TextWrapping="Wrap" />
+                </DataTemplate>
+            </controls:DetailTemplates.Header>
+            <controls:DetailTemplates.Empty>
+                <DataTemplate x:DataType="viewModels:DetailEmpty">
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Message}" TextWrapping="Wrap" />
+                </DataTemplate>
+            </controls:DetailTemplates.Empty>
+            <controls:DetailTemplates.Field>
+                <DataTemplate x:DataType="browsing:FieldItem">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Label}" TextWrapping="Wrap" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontSize="14"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Glyph="&#xE7BA;"
+                                Visibility="{x:Bind controls:Show.IfCaution(Tone)}" />
+                            <TextBlock
+                                MaxWidth="480"
+                                IsTextSelectionEnabled="True"
+                                Text="{x:Bind Value}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </controls:DetailTemplates.Field>
+            <controls:DetailTemplates.Text>
+                <DataTemplate x:DataType="browsing:TextItem">
+                    <controls:RichTextView Text="{x:Bind Text}" />
+                </DataTemplate>
+            </controls:DetailTemplates.Text>
+            <controls:DetailTemplates.Notice>
+                <DataTemplate x:DataType="browsing:NoticeItem">
+                    <InfoBar
+                        IsClosable="False"
+                        IsOpen="True"
+                        Message="{x:Bind Text}"
+                        Severity="Warning" />
+                </DataTemplate>
+            </controls:DetailTemplates.Notice>
+            <controls:DetailTemplates.Image>
+                <DataTemplate x:DataType="browsing:ImageItem">
+                    <controls:PngView Item="{x:Bind}" />
+                </DataTemplate>
+            </controls:DetailTemplates.Image>
+            <controls:DetailTemplates.Link>
+                <DataTemplate x:DataType="browsing:LinkItem">
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="DetailLink"
+                        AutomationProperties.Name="{x:Bind Title}"
+                        Click="OnLink"
+                        Tag="{x:Bind Link}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Detail}"
+                                    Visibility="{x:Bind controls:Show.IfText(Detail)}" />
+                            </StackPanel>
+                            <controls:BadgeList Grid.Column="1" VerticalAlignment="Center" Badges="{x:Bind Badges}" />
+                            <FontIcon Grid.Column="2" AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE76C;" />
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </controls:DetailTemplates.Link>
+            <controls:DetailTemplates.Entry>
+                <DataTemplate x:DataType="browsing:EntryItem">
+                    <StackPanel
+                        Padding="16,12"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Bind Title}" />
+                            <controls:BadgeList VerticalAlignment="Center" Badges="{x:Bind Badges}" />
+                        </StackPanel>
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Detail}"
+                            Visibility="{x:Bind controls:Show.IfText(Detail)}" />
+                        <TextBlock
+                            IsTextSelectionEnabled="True"
+                            Text="{x:Bind Text}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind controls:Show.IfText(Text)}" />
+                    </StackPanel>
+                </DataTemplate>
+            </controls:DetailTemplates.Entry>
+            <controls:DetailTemplates.Step>
+                <DataTemplate x:DataType="browsing:StepItem">
+                    <Grid
+                        Padding="16,12"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" MinWidth="20" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Number}" />
+                        <StackPanel Grid.Column="1" Spacing="8">
+                            <controls:RichTextView Text="{x:Bind Text}" />
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="This step names a reagent that isn't in the step's reagent list."
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind HasMissingReagents}" />
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemsSource="{x:Bind Reagents}"
+                                Visibility="{x:Bind controls:Show.IfAny(Reagents.Count)}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemsSource="{x:Bind Variations}"
+                                Visibility="{x:Bind controls:Show.IfAny(Variations.Count)}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <controls:TimerView Timer="{x:Bind Timer}" />
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="2"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Duration}" />
+                    </Grid>
+                </DataTemplate>
+            </controls:DetailTemplates.Step>
+            <controls:DetailTemplates.Note>
+                <DataTemplate x:DataType="viewModels:NoteEntry">
+                    <controls:NoteView Entry="{x:Bind}" />
+                </DataTemplate>
+            </controls:DetailTemplates.Note>
+        </controls:DetailTemplates>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Padding="24,0,24,8" Spacing="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="BackButton"
+                    AutomationProperties.Name="Back"
+                    Click="OnBack"
+                    ToolTipService.ToolTip="Back"
+                    Visibility="{x:Bind CanGoBack, Mode=OneWay}">
+                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                </Button>
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="DetailTitle"
+                    AutomationProperties.HeadingLevel="Level2"
+                    MaxLines="3"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+                <Button
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="RefreshDetailButton"
+                    AutomationProperties.Name="Refresh this record"
+                    Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+                    ToolTipService.ToolTip="Refresh this record"
+                    Visibility="{x:Bind ViewModel.HasServer, Mode=OneWay}">
+                    <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                </Button>
+            </Grid>
+            <controls:BadgeList Badges="{x:Bind ViewModel.Badges, Mode=OneWay}" />
+            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Choices, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:WrapPanel Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:ChoiceViewModel">
+                        <Grid>
+                            <ComboBox
+                                MaxWidth="240"
+                                AutomationProperties.AutomationId="DetailPicker"
+                                AutomationProperties.Name="{x:Bind Label}"
+                                ItemsSource="{x:Bind Options}"
+                                SelectedIndex="{x:Bind Selected, Mode=TwoWay}"
+                                Visibility="{x:Bind IsPicker}" />
+                            <CheckBox
+                                AutomationProperties.AutomationId="DetailToggle"
+                                Content="{x:Bind Label}"
+                                IsChecked="{x:Bind IsOn, Mode=TwoWay}"
+                                Visibility="{x:Bind IsToggle}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <InfoBar
+                AutomationProperties.AutomationId="DetailNotice"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasNotice, Mode=OneWay}"
+                Message="{x:Bind ViewModel.Notice, Mode=OneWay}"
+                Severity="Informational" />
+        </StackPanel>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" Padding="24,0,24,24">
+            <ItemsRepeater
+                MaxWidth="800"
+                HorizontalAlignment="Stretch"
+                ItemTemplate="{StaticResource Templates}"
+                ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="8" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

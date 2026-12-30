@@ -33,7 +33,8 @@ internal static class MetadataRows
     }
 
     public static async Task StoreColumnsAsync(
-        NotebookContext context, long tableId, IReadOnlyList<MetadataColumnDto> columns, CancellationToken cancellationToken)
+        NotebookContext context, long tableId, IReadOnlyList<MetadataColumnDto> columns, CancellationToken cancellationToken,
+        IReadOnlySet<long>? edited = null)
     {
         var ids = columns.Select(column => column.Id).ToHashSet();
         var cached = await context.MetadataColumns
@@ -43,18 +44,19 @@ internal static class MetadataRows
         context.RemoveRange(cached.Where(column => !ids.Contains(column.ServerId)));
         foreach (var column in columns)
         {
-            await StoreColumnAsync(context, tableId, column, cancellationToken).ConfigureAwait(false);
+            await StoreColumnAsync(context, tableId, column, cancellationToken, edited?.Contains(column.Id) != true).ConfigureAwait(false);
         }
     }
 
     public static async Task StoreColumnAsync(
-        NotebookContext context, long tableId, MetadataColumnDto dto, CancellationToken cancellationToken)
+        NotebookContext context, long tableId, MetadataColumnDto dto, CancellationToken cancellationToken, bool replacesValue = true)
     {
         var row = await context.MetadataColumns.FindAsync([dto.Id], cancellationToken).ConfigureAwait(false);
         if (row is null)
         {
             row = new CachedMetadataColumn { ServerId = dto.Id, MetadataTableServerId = tableId, Name = dto.Name, Type = dto.Type };
             context.Add(row);
+            replacesValue = true;
         }
 
         row.MetadataTableServerId = tableId;
@@ -73,7 +75,10 @@ internal static class MetadataRows
         row.Units = [.. dto.Units];
         row.CustomValidationRulesJson = dto.CustomValidationRulesJson;
         row.StaffOnly = dto.StaffOnly;
-        ApplyValue(row, dto);
+        if (replacesValue)
+        {
+            ApplyValue(row, dto);
+        }
     }
 
     public static void ApplyValue(CachedMetadataColumn row, MetadataColumnDto dto)

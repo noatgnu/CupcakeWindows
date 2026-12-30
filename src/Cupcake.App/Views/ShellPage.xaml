@@ -7,6 +7,7 @@
         AutomationProperties.AutomationId="MainNavigation"
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="False"
+        OpenPaneLength="220"
         SelectionChanged="OnSelectionChanged">
         <Grid>
             <Grid.RowDefinitions>

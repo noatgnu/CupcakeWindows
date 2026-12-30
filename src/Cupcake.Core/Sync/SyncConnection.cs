@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
@@ -10,6 +11,8 @@ internal delegate Task StorePage<TDto>(NotebookContext context, IReadOnlyList<TD
 
 internal sealed class SyncConnection(ApiClient client, Notebook notebook)
 {
+    private readonly SemaphoreSlim storing = new(1, 1);
+
     public ApiClient Client { get; } = client;
 
     public Notebook Notebook { get; } = notebook;
@@ -25,14 +28,33 @@ internal sealed class SyncConnection(ApiClient client, Notebook notebook)
     public Task<TResponse> GetAsync<TResponse>(string path, CancellationToken cancellationToken) =>
         Client.GetAsync<TResponse>(path, cancellationToken: cancellationToken);
 
+    public async Task<TResult> ReadAsync<TResult>(Func<NotebookContext, Task<TResult>> read)
+    {
+        using var context = Notebook.CreateContext();
+        return await read(context).ConfigureAwait(false);
+    }
+
+    public Task<IReadOnlyList<TDto>> GetAllAsync<TDto>(string path, string filter, long value, CancellationToken cancellationToken) =>
+        Client.GetAllAsync<TDto>(path, [Filter(filter, value)], cancellationToken: cancellationToken);
+
+    public static KeyValuePair<string, string> Filter(string name, long value) => new(name, value.ToString(CultureInfo.InvariantCulture));
+
     public Task DeleteAsync(string path, CancellationToken cancellationToken) =>
         Client.SendNoContentAsync(HttpMethod.Delete, path, cancellationToken: cancellationToken);
 
     public async Task SaveAsync(Func<NotebookContext, Task> change, CancellationToken cancellationToken)
     {
-        using var context = Notebook.CreateContext();
-        await change(context).ConfigureAwait(false);
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await storing.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var context = Notebook.CreateContext();
+            await change(context).ConfigureAwait(false);
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            storing.Release();
+        }
     }
 
     public Task LinkAsync<TRow>(Guid clientId, long serverId, Action<TRow> apply, CancellationToken cancellationToken)

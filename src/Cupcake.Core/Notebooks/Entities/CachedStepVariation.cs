@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedStepVariation
+public sealed class CachedStepVariation : IServerKeyed
 {
     public required long ServerId { get; set; }
 

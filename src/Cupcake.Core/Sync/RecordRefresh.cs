@@ -1,0 +1,226 @@
+using Cupcake.Core.Networking;
+using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Notebooks.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Cupcake.Core.Sync;
+
+public sealed class RecordRefresh
+{
+    private readonly SyncConnection connection;
+    private readonly SyncServices services;
+    private readonly BookingLinks bookings;
+    private readonly AnnotationFolderSync folders;
+    private readonly NoteFiles files;
+    private readonly Lock runLock = new();
+    private readonly HashSet<Task> running = [];
+    private CancellationTokenSource stopping = new();
+
+    internal RecordRefresh(SyncConnection connection, SyncServices services)
+    {
+        this.connection = connection;
+        this.services = services;
+        bookings = new BookingLinks(connection, services.Instruments);
+        folders = new AnnotationFolderSync(connection);
+        files = new NoteFiles(connection);
+    }
+
+    public Task SessionAsync(Guid clientId, bool includesNotes, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            if (await ServerIdAsync<CachedSession>(clientId, token).ConfigureAwait(false) is not { } serverId)
+            {
+                return;
+            }
+
+            await TryAllAsync(
+                includesNotes ? () => services.Sessions.PullAsync(token) : null,
+                includesNotes ? () => services.SessionNotes.PullAsync(token) : null,
+                includesNotes ? () => services.StepNotes.PullAsync(token) : null,
+                () => services.TimeKeepers.RefreshAsync(clientId, serverId, token),
+                () => RefreshVariationsAsync(serverId, token),
+                () => bookings.LinkSessionAsync(clientId, token)).ConfigureAwait(false);
+        },
+        cancellationToken);
+
+    public Task JobAsync(Guid clientId, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            if (await ServerIdAsync<CachedInstrumentJob>(clientId, token).ConfigureAwait(false) is not { } serverId)
+            {
+                return;
+            }
+
+            await TryAllAsync(
+                async () =>
+                {
+                    var job = await services.Jobs.RefreshAsync(serverId, token).ConfigureAwait(false);
+                    if (job.MetadataTable is { } table)
+                    {
+                        await services.Columns.RefreshTableAsync(table, clientId, token).ConfigureAwait(false);
+                    }
+                },
+                () => services.JobNotes.RefreshAsync(clientId, serverId, token),
+                () => bookings.LinkJobAsync(clientId, token)).ConfigureAwait(false);
+        },
+        cancellationToken);
+
+    public Task ProtocolRatingAsync(Guid clientId, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            var serverId = await ServerIdAsync<CachedProtocol>(clientId, token).ConfigureAwait(false);
+            var userId = await connection.ReadAsync(context => context.InstanceMetadata
+                .Select(row => row.CurrentUserId)
+                .FirstOrDefaultAsync(token)).ConfigureAwait(false);
+            if (serverId is { } protocol && userId is { } user)
+            {
+                await services.Protocols.RefreshRatingAsync(protocol, user, token).ConfigureAwait(false);
+            }
+        },
+        cancellationToken);
+
+    public Task InstrumentAsync(long serverId, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            var table = await connection.ReadAsync(context => context.Instruments
+                .Where(row => row.ServerId == serverId)
+                .Select(row => row.MetadataTableServerId)
+                .FirstOrDefaultAsync(token)).ConfigureAwait(false);
+            await TryAllAsync(
+                () => services.Instruments.RefreshMaintenanceAsync(serverId, token),
+                table is { } id ? () => services.Columns.RefreshTableAsync(id, null, token) : null).ConfigureAwait(false);
+        },
+        cancellationToken);
+
+    public Task StoredReagentAsync(Guid clientId, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            var row = await connection.ReadAsync(context => context.StoredReagents
+                .AsNoTracking()
+                .FirstOrDefaultAsync(row => row.ClientId == clientId, token)).ConfigureAwait(false);
+            if (row?.ServerId is not { } serverId)
+            {
+                return;
+            }
+
+            await TryAllAsync(
+                () => services.Inventory.RefreshDocumentsAsync(serverId, token),
+                () => services.Inventory.RefreshSubscriptionAsync(serverId, token),
+                row.MetadataTableServerId is { } table ? () => services.Columns.RefreshTableAsync(table, null, token) : null)
+                .ConfigureAwait(false);
+        },
+        cancellationToken);
+
+    public Task SessionFoldersAsync(long sessionServerId, CancellationToken cancellationToken = default) =>
+        RunAsync(token => folders.RefreshSessionAsync(sessionServerId, token), cancellationToken);
+
+    public Task FolderAsync(long folderServerId, CancellationToken cancellationToken = default) =>
+        RunAsync(token => folders.RefreshFolderAsync(folderServerId, token), cancellationToken);
+
+    public Task FavouritesAsync(FavouriteOwner owner, string? columnName = null, CancellationToken cancellationToken = default) =>
+        RunAsync(token => services.Favourites.RefreshAsync(owner, columnName, token), cancellationToken);
+
+    public Task<IReadOnlySet<long>> ProtocolIdsAsync(ProtocolFilter filter, CancellationToken cancellationToken = default) => RunAsync(
+        async token =>
+        {
+            var path = filter switch
+            {
+                ProtocolFilter.Mine => "my_protocols",
+                ProtocolFilter.SharedWithMe => "shared_with_me",
+                ProtocolFilter.Public => "public_protocols",
+                ProtocolFilter.Vaulted => "vaulted_protocols",
+                _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null),
+            };
+            var protocols = await connection.GetAsync<List<ProtocolDto>>($"protocols/{path}/", token).ConfigureAwait(false);
+            return (IReadOnlySet<long>)protocols.Select(dto => dto.Id).ToHashSet();
+        },
+        cancellationToken);
+
+    public Task<IReadOnlyList<SupportInformationDto>> SupportAsync(long instrumentServerId, CancellationToken cancellationToken = default) =>
+        RunAsync(
+            async token => (await connection.GetAsync<InstrumentSupportDetailDto>($"instruments/{instrumentServerId}/", token)
+                .ConfigureAwait(false)).SupportInformation,
+            cancellationToken);
+
+    public Task<string> NoteFileAsync(NoteKind kind, Guid clientId, CancellationToken cancellationToken = default) =>
+        RunAsync(token => files.OpenAsync(kind, clientId, token), cancellationToken);
+
+    internal async Task StopAsync()
+    {
+        Task[] unfinished;
+        lock (runLock)
+        {
+            stopping.Cancel();
+            unfinished = [.. running];
+        }
+
+        await Task.WhenAll(unfinished).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    internal void Resume()
+    {
+        lock (runLock)
+        {
+            stopping = new CancellationTokenSource();
+        }
+    }
+
+    private static async Task TryAllAsync(params Func<Task>?[] steps)
+    {
+        foreach (var step in steps)
+        {
+            try
+            {
+                await (step?.Invoke() ?? Task.CompletedTask).ConfigureAwait(false);
+            }
+            catch (ApiTransportException)
+            {
+                return;
+            }
+            catch (ApiException)
+            {
+            }
+        }
+    }
+
+    private Task RefreshVariationsAsync(long sessionServerId, CancellationToken cancellationToken) =>
+        services.Sessions.RefreshVariationsAsync(sessionServerId, cancellationToken);
+
+    private Task<long?> ServerIdAsync<TRow>(Guid clientId, CancellationToken cancellationToken)
+        where TRow : class, IServerLinked =>
+        connection.ReadAsync(context => context.ServerIdOfAsync<TRow>(clientId, cancellationToken));
+
+    private Task RunAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken) => RunAsync(
+        async token =>
+        {
+            await work(token).ConfigureAwait(false);
+            return true;
+        },
+        cancellationToken);
+
+    private async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        CancellationTokenSource linked;
+        Task<T> task;
+        lock (runLock)
+        {
+            linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping.Token);
+            task = Task.Run(() => work(linked.Token), linked.Token);
+            running.Add(task);
+        }
+
+        try
+        {
+            return await task.ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (runLock)
+            {
+                running.Remove(task);
+            }
+
+            linked.Dispose();
+        }
+    }
+}

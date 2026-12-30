@@ -37,6 +37,43 @@ public sealed class ManualScreenshotTests
     }
 
     [Fact]
+    public void CaptureReadScreens()
+    {
+        var directory = Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable);
+        Assert.SkipWhen(string.IsNullOrEmpty(directory), $"{ManualScreenshots.DirectoryVariable} is not set.");
+        var screenshots = new ManualScreenshots(directory!);
+        using var app = BrowseTests.OpenSample();
+
+        app.Open(AppSection.Protocols);
+        app.OpenRow(SampleNotebook.Protocol);
+        app.WaitForText("Lysis (30m)");
+        Save("protocols", "A protocol shows its sections and steps, with each step's reagents and amounts filled in.");
+        app.Open(AppSection.Sessions);
+        app.OpenRow(SampleNotebook.Session);
+        app.WaitForText("Lysate turned slightly cloudy.");
+        Save("sessions", "A session shows its protocol's steps with the notes, timers and calculations recorded at each one.");
+        app.Choose("DetailPicker", 1);
+        app.WaitForText("Used the wrong buffer");
+        Save("session-notes", "Session notes include text, photos, recordings and sketches, newest first. Crossed-out notes can be hidden.");
+        app.Open(AppSection.Jobs);
+        app.OpenRow(SampleNotebook.Job);
+        app.WaitForText("K-104");
+        Save("jobs", "A job shows its project, instrument, funding, metadata table, bookings and notes.");
+        app.Open(AppSection.Inventory);
+        app.OpenRow(SampleNotebook.Freezer);
+        app.OpenRow(SampleNotebook.Shelf);
+        app.OpenRow(SampleNotebook.Reagent);
+        app.WaitForText("UREA-0012");
+        Save("storage", "Storage opens one location at a time. A stored reagent shows its stock, expiry, access and history.");
+        app.Choose("ViewPicker", 1);
+        app.OpenRow(SampleNotebook.Instrument);
+        app.WaitForText("Maintenance overdue");
+        Save("instruments", "An instrument shows its bookings, metadata, maintenance and support details.");
+
+        void Save(string name, string caption) => screenshots.Save(app.Window, Lineup, name, caption);
+    }
+
+    [Fact]
     public void CaptureSyncScreens()
     {
         var directory = Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable);

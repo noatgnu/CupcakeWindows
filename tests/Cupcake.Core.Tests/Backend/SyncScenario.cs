@@ -62,7 +62,7 @@ public static class SyncScenario
         Assert.Contains(succeeded.Columns, column => column.Name == "characteristics[organism]");
 
         await sync.SyncAllAsync();
-        Assert.Equal(0, sync.UnreadNotifications);
+        Assert.Equal(0, sync.Notifications.UnreadCount);
         using (var context = notebook.CreateContext())
         {
             await rows.ChangeAsync(context, group.Id, succeeded.TableServerId, backend.CancellationToken);

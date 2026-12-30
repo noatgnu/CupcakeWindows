@@ -1,0 +1,24 @@
+namespace Cupcake.Core.Browsing;
+
+public abstract record RecordLink
+{
+    private RecordLink()
+    {
+    }
+
+    public sealed record Protocol(Guid ClientId) : RecordLink;
+
+    public sealed record Session(Guid ClientId) : RecordLink;
+
+    public sealed record Folder(long ServerId) : RecordLink;
+
+    public sealed record Job(Guid ClientId) : RecordLink;
+
+    public sealed record Project(Guid ClientId) : RecordLink;
+
+    public sealed record Instrument(long ServerId) : RecordLink;
+
+    public sealed record StoredReagent(Guid ClientId) : RecordLink;
+
+    public sealed record Location(long ServerId) : RecordLink;
+}

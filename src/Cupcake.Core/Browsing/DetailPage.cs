@@ -1,0 +1,25 @@
+namespace Cupcake.Core.Browsing;
+
+public sealed record DetailPage(string Title, RowList<DetailSection> Sections)
+{
+    public RowList<Badge> Badges { get; init; } = [];
+
+    public RowList<DetailChoice> Choices { get; init; } = [];
+}
+
+public sealed record DetailSection(string Title, RowList<DetailItem> Items)
+{
+    public string EmptyMessage { get; init; } = "";
+}
+
+public sealed record DetailChoice(string Key, string Label, RowList<string> Options, int Selected)
+{
+    public bool IsToggle => Options.Count == 0;
+}
+
+public sealed class DetailChoices : Dictionary<string, int>
+{
+    public int Get(string key) => TryGetValue(key, out var value) ? value : 0;
+
+    public bool IsOn(string key) => Get(key) != 0;
+}

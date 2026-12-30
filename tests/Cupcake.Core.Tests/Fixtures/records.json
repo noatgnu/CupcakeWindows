@@ -1,0 +1,523 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2026-12-30T23:39:23.172850+00:00\", \"last_login\": \"2026-12-30T23:39:32.299317+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2026-12-30T23:39:32.311987Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/protocols/",
+      "RequestBody": "{\"protocol_title\":\"Imaging\",\"enabled\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:32.327611Z\",\"protocol_doi\":null,\"protocol_title\":\"Imaging\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"editors\":[],\"viewers\":[],\"remote_id\":null,\"remote_host\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:32.327603Z\",\"updated_at\":\"2026-12-30T23:39:32.327607Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/sections/",
+      "RequestBody": "{\"protocol\":3,\"section_description\":\"Mount\",\"order\":0}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"protocol\":3,\"section_description\":\"Mount\",\"section_duration\":null,\"order\":0,\"steps\":[],\"steps_in_order\":[],\"first_step\":null,\"last_step\":null,\"created_at\":\"2026-12-30T23:39:32.345228Z\",\"updated_at\":\"2026-12-30T23:39:32.345258Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/steps/",
+      "RequestBody": "{\"protocol\":3,\"step_section\":3,\"step_description\":\"Place slide\",\"order\":0}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"protocol\":3,\"step_id\":null,\"step_description\":\"Place slide\",\"step_section\":3,\"section_description\":\"Mount\",\"step_duration\":null,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:32.364165Z\",\"updated_at\":\"2026-12-30T23:39:32.364170Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/ratings/",
+      "RequestBody": "{\"protocol\":3,\"complexity_rating\":4,\"duration_rating\":2}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"protocol\":3,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"complexity_rating\":4,\"duration_rating\":2,\"created_at\":\"2026-12-30T23:39:32.382627Z\",\"updated_at\":\"2026-12-30T23:39:32.382636Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/sessions/",
+      "RequestBody": "{\"name\":\"Slides\",\"enabled\":true,\"protocols\":[3]}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"unique_id\":\"dbbce786-31f4-4a32-862a-7fea786ee61f\",\"name\":\"Slides\",\"enabled\":true,\"owner\":1,\"protocols\":[3],\"projects\":[],\"editors\":[],\"viewers\":[],\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:32.399124Z\",\"updated_at\":\"2026-12-30T23:39:32.399131Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/time-keepers/",
+      "RequestBody": "{\"session\":3,\"step\":3,\"current_duration\":90,\"original_duration\":90}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"name\":null,\"start_time\":null,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"user\":1,\"user_username\":\"recorder\",\"started\":false,\"current_duration\":90,\"duration_formatted\":\"1m 30s\",\"original_duration\":90,\"original_duration_formatted\":\"1m 30s\",\"events\":[],\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/step-variations/",
+      "RequestBody": "{\"step\":3,\"session\":3,\"variation_description\":\"On ice\",\"variation_duration\":120}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"step\":3,\"step_description\":\"Place slide\",\"session\":3,\"variation_description\":\"On ice\",\"variation_duration\":120,\"created_at\":\"2026-12-30T23:39:32.439081Z\",\"updated_at\":\"2026-12-30T23:39:32.439086Z\",\"remote_id\":null,\"remote_host\":null}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/annotation-folders/",
+      "RequestBody": "{\"folder_name\":\"Gels\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":5,\"folder_name\":\"Gels\",\"parent_folder\":null,\"is_shared_document_folder\":false,\"owner\":1,\"owner_name\":\"Rec Order\",\"lab_group\":null,\"visibility\":\"private\",\"resource_type\":\"file\",\"is_active\":true,\"is_locked\":false,\"created_at\":\"2026-12-30T23:39:32.454744Z\",\"updated_at\":\"2026-12-30T23:39:32.454749Z\",\"full_path\":\"Gels\",\"child_folders_count\":0,\"annotations_count\":0,\"can_edit\":true,\"can_view\":true,\"can_delete\":true}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/session-annotation-folders/",
+      "RequestBody": "{\"session\":3,\"folder\":5}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"session\":3,\"session_name\":\"Slides\",\"folder\":5,\"created_at\":\"2026-12-30T23:39:32.473665Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/annotations/",
+      "RequestBody": "{\"annotation\":\"Lane 1\",\"annotation_type\":\"text\",\"folder\":5}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":16,\"annotation\":\"Lane 1\",\"annotation_type\":\"text\",\"file\":null,\"file_url\":null,\"file_size\":null,\"folder\":5,\"folder_path\":\"Gels\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"owner\":1,\"owner_name\":\"Rec Order\",\"lab_group\":null,\"visibility\":\"private\",\"resource_type\":\"file\",\"is_active\":true,\"is_locked\":false,\"created_at\":\"2026-12-30T23:39:32.488162Z\",\"updated_at\":\"2026-12-30T23:39:32.488167Z\",\"can_edit\":true,\"can_view\":true,\"can_delete\":true}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instruments/",
+      "RequestBody": "{\"instrument_name\":\"Timer scope\",\"enabled\":true,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"instrument_name\":\"Timer scope\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":9,\"metadata_table_name\":\"Timer scope Specifications\",\"metadata_table_id\":9,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T23:39:32.508996Z\",\"updated_at\":\"2026-12-30T23:39:32.509002Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/maintenance-logs/",
+      "RequestBody": "{\"instrument\":3,\"maintenance_date\":\"2027-01-05T09:00:00Z\",\"maintenance_type\":\"routine\",\"status\":\"completed\",\"maintenance_description\":\"Changed lamp\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"instrument\":3,\"instrument_name\":\"Timer scope\",\"maintenance_date\":\"2027-01-05T09:00:00Z\",\"maintenance_type\":\"routine\",\"maintenance_type_display\":\"Routine\",\"status\":\"completed\",\"status_display\":\"Completed\",\"maintenance_description\":\"Changed lamp\",\"maintenance_notes\":null,\"created_by\":1,\"created_by_username\":\"recorder\",\"is_template\":false,\"annotation_folder\":null,\"created_at\":\"2026-12-30T23:39:32.531636Z\",\"updated_at\":\"2026-12-30T23:39:32.531639Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-usage/",
+      "RequestBody": "{\"instrument\":3,\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"description\":\"Slides\",\"maintenance\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":3,\"instrument_name\":\"Timer scope\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Slides\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:32.556413Z\",\"updated_at\":\"2026-12-30T23:39:32.556416Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/step-annotations/",
+      "RequestBody": "{\"session\":3,\"step\":3,\"annotation_data\":{\"annotation_type\":\"booking\",\"annotation\":\"Booking\",\"auto_transcribe\":false}}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"annotation\":17,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T23:39:32.579678Z\",\"updated_at\":\"2026-12-30T23:39:32.579682Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-usage-step-annotations/",
+      "RequestBody": "{\"step_annotation\":7,\"instrument_usage\":3}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"step_annotation\":7,\"step_annotation_details\":{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"annotation\":17,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[3],\"order\":0,\"created_at\":\"2026-12-30T23:39:32.579678Z\",\"updated_at\":\"2026-12-30T23:39:32.579682Z\"},\"instrument_usage\":3,\"instrument_name\":\"Timer scope\",\"created_at\":\"2026-12-30T23:39:32.597687Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-jobs/",
+      "RequestBody": "{\"job_type\":\"analysis\",\"job_name\":\"Slides\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Slides\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T23:39:32.615626Z\",\"updated_at\":\"2026-12-30T23:39:32.615630Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-job-annotations/",
+      "RequestBody": "{\"instrument_job\":3,\"annotation_data\":{\"annotation_type\":\"booking\",\"annotation\":\"Booking\",\"auto_transcribe\":false},\"role\":\"user\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":18,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.637007Z\",\"updated_at\":\"2026-12-30T23:39:32.637011Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-usage-job-annotations/",
+      "RequestBody": "{\"instrument_job_annotation\":4,\"instrument_usage\":3}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"instrument_job_annotation\":4,\"instrument_job_annotation_details\":{\"id\":4,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":18,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.637007Z\",\"updated_at\":\"2026-12-30T23:39:32.637011Z\"},\"instrument_usage\":3,\"instrument_name\":\"Timer scope\",\"job_name\":\"Slides\",\"order\":0,\"created_at\":\"2026-12-30T23:39:32.652533Z\",\"updated_at\":\"2026-12-30T23:39:32.652538Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-job-annotations/",
+      "RequestBody": "{\"instrument_job\":3,\"annotation_data\":{\"annotation_type\":\"text\",\"annotation\":\"Queue is long\",\"auto_transcribe\":false}}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":5,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":19,\"annotation_type\":\"text\",\"annotation_text\":\"Queue is long\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.673091Z\",\"updated_at\":\"2026-12-30T23:39:32.673096Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/storage-objects/",
+      "RequestBody": "{\"object_name\":\"Slide box\",\"object_type\":\"box\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"object_type\":\"box\",\"object_name\":\"Slide box\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Slide box\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:32.685937Z\",\"updated_at\":\"2026-12-30T23:39:32.685942Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/reagents/",
+      "RequestBody": "{\"name\":\"Mounting medium\",\"unit\":\"mL\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"name\":\"Mounting medium\",\"unit\":\"mL\",\"created_at\":\"2026-12-30T23:39:32.701412Z\",\"updated_at\":\"2026-12-30T23:39:32.701416Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/stored-reagents/",
+      "RequestBody": "{\"reagent\":4,\"storage_object\":3,\"quantity\":10,\"shareable\":false,\"access_all\":false,\"notify_on_low_stock\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"reagent\":4,\"reagent_name\":\"Mounting medium\",\"reagent_unit\":\"mL\",\"storage_object\":3,\"storage_object_name\":\"Slide box\",\"quantity\":10.0,\"molecular_weight\":null,\"current_quantity\":10.0,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":10,\"metadata_table_name\":\"Mounting medium (Slide box) Specifications\",\"metadata_table_id\":10,\"created_at\":\"2026-12-30T23:39:32.716426Z\",\"updated_at\":\"2026-12-30T23:39:32.716430Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/reagent-subscriptions/",
+      "RequestBody": "{\"user\":1,\"stored_reagent\":4,\"notify_on_low_stock\":true,\"notify_on_expiry\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"stored_reagent\":4,\"reagent_name\":\"Mounting medium\",\"notify_on_low_stock\":true,\"notify_on_expiry\":false,\"created_at\":\"2026-12-30T23:39:32.741888Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/favourite-options/",
+      "RequestBody": "{\"name\":\"organism\",\"type\":\"characteristics\",\"value\":\"homo sapiens\",\"user\":1,\"is_global\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2026-12-30T23:39:32.755829Z\",\"updated_at\":\"2026-12-30T23:39:32.755835Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:32.327611Z\",\"protocol_doi\":null,\"protocol_title\":\"Imaging\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":3,\"protocol\":3,\"section_description\":\"Mount\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":3,\"protocol\":3,\"step_id\":null,\"step_description\":\"Place slide\",\"step_section\":3,\"section_description\":\"Mount\",\"step_duration\":null,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:32.364165Z\",\"updated_at\":\"2026-12-30T23:39:32.364170Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":3,\"step_description\":\"Place slide\",\"order\":0}],\"first_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"last_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"created_at\":\"2026-12-30T23:39:32.345228Z\",\"updated_at\":\"2026-12-30T23:39:32.345258Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[{\"id\":1,\"protocol\":3,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"complexity_rating\":4,\"duration_rating\":2,\"created_at\":\"2026-12-30T23:39:32.382627Z\",\"updated_at\":\"2026-12-30T23:39:32.382636Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_count\":1,\"average_complexity\":4.0,\"average_duration\":2.0,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:32.327603Z\",\"updated_at\":\"2026-12-30T23:39:32.327607Z\"},{\"id\":2,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:30.538998Z\",\"protocol_doi\":null,\"protocol_title\":\"Sample prep\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":2,\"protocol\":2,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":2,\"protocol\":2,\"step_id\":null,\"step_description\":\"Label tubes\",\"step_section\":2,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:30.575823Z\",\"updated_at\":\"2026-12-30T23:39:30.575830Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":2,\"step_description\":\"Label tubes\",\"order\":0}],\"first_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"last_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"created_at\":\"2026-12-30T23:39:30.556666Z\",\"updated_at\":\"2026-12-30T23:39:30.556674Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:30.538989Z\",\"updated_at\":\"2026-12-30T23:39:30.538994Z\"},{\"id\":1,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:25.880730Z\",\"protocol_doi\":null,\"protocol_title\":\"Lysis\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":1,\"protocol\":1,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":1,\"protocol\":1,\"step_id\":null,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"step_section\":1,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:26.008786Z\",\"updated_at\":\"2026-12-30T23:39:26.008790Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"order\":0}],\"first_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"last_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"created_at\":\"2026-12-30T23:39:25.951186Z\",\"updated_at\":\"2026-12-30T23:39:25.951191Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:25.880720Z\",\"updated_at\":\"2026-12-30T23:39:25.880725Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sessions/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"unique_id\":\"dbbce786-31f4-4a32-862a-7fea786ee61f\",\"name\":\"Slides\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[3],\"projects\":[],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2026-12-30T23:39:32.399124Z\",\"updated_at\":\"2026-12-30T23:39:32.399131Z\"},{\"id\":2,\"unique_id\":\"1c93e2de-7736-47c1-9a32-5d7167dbf4fe\",\"name\":\"Run 1\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[2],\"projects\":[2],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2026-12-30T23:39:30.617002Z\",\"updated_at\":\"2026-12-30T23:39:30.617008Z\"},{\"id\":1,\"unique_id\":\"b7922937-2059-4e32-9fbd-d4ba7d373d94\",\"name\":\"Run 7\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[1],\"projects\":[],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2026-12-30T23:39:26.056446Z\",\"updated_at\":\"2026-12-30T23:39:26.056451Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-annotations/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":7,\"next\":null,\"previous\":null,\"results\":[{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"annotation\":17,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[3],\"order\":0,\"created_at\":\"2026-12-30T23:39:32.579678Z\",\"updated_at\":\"2026-12-30T23:39:32.579682Z\"},{\"id\":1,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":1,\"annotation_type\":\"text\",\"annotation_text\":\"Step text\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T23:39:26.221036Z\",\"updated_at\":\"2026-12-30T23:39:26.221041Z\"},{\"id\":6,\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"annotation\":14,\"annotation_type\":\"text\",\"annotation_text\":\"Gloves are on.\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2026-12-30T23:39:30.643515Z\",\"updated_at\":\"2026-12-30T23:39:30.643520Z\"},{\"id\":2,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":2,\"annotation_type\":\"audio\",\"annotation_text\":\"Uploaded file: step.m4a\",\"transcribed\":true,\"transcription\":\"Spin twice\",\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/2/download/?token=2:1:annotations/step.m4a:1xj3GW:l0WE4rKWZRIHaaDv_ie_QidjjjSJzyZjl_7iiEPuUw0\",\"instrument_usage_ids\":[],\"order\":1,\"created_at\":\"2026-12-30T23:39:26.276716Z\",\"updated_at\":\"2026-12-30T23:39:28.661578Z\"},{\"id\":3,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":3,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: step.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/3/download/?token=3:1:annotations/step.jpg:1xj3GW:terG-lu3FPsGe15gtScNJdxBA2ydTvOoXZJbUYiXzzk\",\"instrument_usage_ids\":[],\"order\":2,\"created_at\":\"2026-12-30T23:39:26.511162Z\",\"updated_at\":\"2026-12-30T23:39:26.511165Z\"},{\"id\":4,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":4,\"annotation_type\":\"video\",\"annotation_text\":\"Uploaded file: step.mp4\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/4/download/?token=4:1:annotations/step.mp4:1xj3GW:Uh2n2Jr7ZubFbEBagXaY5xtjxnSJ3ZUPgp2a32QjpHc\",\"instrument_usage_ids\":[],\"order\":3,\"created_at\":\"2026-12-30T23:39:26.545963Z\",\"updated_at\":\"2026-12-30T23:39:26.545967Z\"},{\"id\":5,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":5,\"annotation_type\":\"sketch\",\"annotation_text\":\"Uploaded file: step.json\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/5/download/?token=5:1:annotations/step.json:1xj3GW:ycuIo4hMtECpuj1g18cm4bxJ17BCiKc1DPZYbCgDXs4\",\"instrument_usage_ids\":[],\"order\":4,\"created_at\":\"2026-12-30T23:39:26.581376Z\",\"updated_at\":\"2026-12-30T23:39:26.581380Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotations/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":6,\"annotation_type\":\"text\",\"annotation_text\":\"Session text\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"order\":0,\"metadata_table\":2,\"metadata_table_name\":\"SessionAnnotation-Run 7-6\",\"metadata_table_id\":2,\"metadata_columns_count\":1,\"created_at\":\"2026-12-30T23:39:26.614078Z\",\"updated_at\":\"2026-12-30T23:39:26.827071Z\"},{\"id\":6,\"session\":2,\"session_name\":\"Run 1\",\"annotation\":15,\"annotation_type\":\"text\",\"annotation_text\":\"Started late\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"order\":0,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:30.665318Z\",\"updated_at\":\"2026-12-30T23:39:30.665324Z\"},{\"id\":2,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":7,\"annotation_type\":\"audio\",\"annotation_text\":\"Uploaded file: session.m4a\",\"transcribed\":true,\"transcription\":\"Pellet is fine\",\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/7/download/?token=7:1:annotations/session.m4a:1xj3GW:LfjnDiYSDuPHiaROUYJc6sxZp4kARGvzkgmp_-vQB04\",\"order\":1,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:26.656542Z\",\"updated_at\":\"2026-12-30T23:39:28.689919Z\"},{\"id\":3,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":8,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: session.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/8/download/?token=8:1:annotations/session.jpg:1xj3GW:zY3YMraUSbc3Q2_PVULR0FBJ80rdcJNtS0JwgPqQzsw\",\"order\":2,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:26.712736Z\",\"updated_at\":\"2026-12-30T23:39:26.712740Z\"},{\"id\":4,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":9,\"annotation_type\":\"video\",\"annotation_text\":\"Uploaded file: session.mp4\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/9/download/?token=9:1:annotations/session.mp4:1xj3GW:4u_08PC9AbswWtao9qxcN2l12wJ2ZFTR3uUOEdw47mE\",\"order\":3,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:26.745085Z\",\"updated_at\":\"2026-12-30T23:39:26.745090Z\"},{\"id\":5,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":10,\"annotation_type\":\"sketch\",\"annotation_text\":\"Uploaded file: session.json\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/10/download/?token=10:1:annotations/session.json:1xj3GW:z1NfT4HItzlTI2PgnvtAXiz_bS1jN5cOsVBOXzelKfI\",\"order\":4,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:26.777178Z\",\"updated_at\":\"2026-12-30T23:39:26.777182Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotations/1/metadata_table/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"name\":\"SessionAnnotation-Run 7-6\",\"description\":\"Metadata table for session annotation: Run 7\",\"sample_count\":0,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":1,\"metadata_table\":2,\"metadata_table_name\":\"SessionAnnotation-Run 7-6\",\"template\":null,\"template_name\":null,\"name\":\"pH\",\"display_name\":\"pH\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"7.6\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2026-12-30T23:39:26.828737Z\",\"updated_at\":\"2026-12-30T23:39:26.828741Z\"}],\"sample_pools\":[],\"column_count\":1,\"sample_range\":\"0\",\"can_edit\":false,\"source_app\":\"ccrv\",\"share_token\":null,\"created_at\":\"2026-12-30T23:39:26.824745Z\",\"updated_at\":\"2026-12-30T23:39:26.824749Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"step\":1,\"reagent\":{\"id\":1,\"name\":\"Urea\",\"unit\":\"g\",\"created_at\":\"2026-12-30T23:39:26.148459Z\",\"updated_at\":\"2026-12-30T23:39:26.148462Z\"},\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"quantity\":4.2,\"scalable\":false,\"scalable_factor\":1.0,\"scaled_quantity\":4.2,\"created_at\":\"2026-12-30T23:39:26.178797Z\",\"updated_at\":\"2026-12-30T23:39:26.178801Z\",\"remote_id\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/storage-objects/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"object_type\":\"box\",\"object_name\":\"Slide box\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Slide box\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:32.685937Z\",\"updated_at\":\"2026-12-30T23:39:32.685942Z\"},{\"id\":2,\"object_type\":\"freezer\",\"object_name\":\"Freezer A\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Freezer A\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:31.019110Z\",\"updated_at\":\"2026-12-30T23:39:31.019115Z\"},{\"id\":1,\"object_type\":\"freezer\",\"object_name\":\"Freezer B\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Freezer B\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[1],\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:24.403952Z\",\"updated_at\":\"2026-12-30T23:39:28.554189Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":4,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Mounting medium\",\"unit\":\"mL\",\"created_at\":\"2026-12-30T23:39:32.701412Z\",\"updated_at\":\"2026-12-30T23:39:32.701416Z\"},{\"id\":3,\"name\":\"NaCl\",\"unit\":\"g\",\"created_at\":\"2026-12-30T23:39:31.034648Z\",\"updated_at\":\"2026-12-30T23:39:31.034653Z\"},{\"id\":2,\"name\":\"Tris\",\"unit\":\"mL\",\"created_at\":\"2026-12-30T23:39:27.122335Z\",\"updated_at\":\"2026-12-30T23:39:27.122339Z\"},{\"id\":1,\"name\":\"Urea\",\"unit\":\"g\",\"created_at\":\"2026-12-30T23:39:26.148459Z\",\"updated_at\":\"2026-12-30T23:39:26.148462Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/stored-reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"reagent\":4,\"reagent_name\":\"Mounting medium\",\"reagent_unit\":\"mL\",\"storage_object\":3,\"storage_object_name\":\"Slide box\",\"quantity\":10.0,\"molecular_weight\":null,\"current_quantity\":10.0,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":10,\"metadata_table_name\":\"Mounting medium (Slide box) Specifications\",\"metadata_table_id\":10,\"created_at\":\"2026-12-30T23:39:32.716426Z\",\"updated_at\":\"2026-12-30T23:39:32.716430Z\"},{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":100.5,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2026-12-30T23:39:31.051124Z\",\"updated_at\":\"2026-12-30T23:39:31.114656Z\"},{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"storage_object\":1,\"storage_object_name\":\"Freezer B\",\"quantity\":500.0,\"molecular_weight\":\"60.0600\",\"current_quantity\":480.0,\"notes\":\"Keep dry\",\"user\":1,\"png_base64\":null,\"barcode\":\"UREA-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":3,\"metadata_table_name\":\"Urea (Freezer B) Specifications\",\"metadata_table_id\":3,\"created_at\":\"2026-12-30T23:39:27.068964Z\",\"updated_at\":\"2026-12-30T23:39:28.486213Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/reagent-actions/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"user\":1,\"user_username\":\"recorder\",\"action_type\":\"reserve\",\"action_type_display\":\"Reserve\",\"quantity\":20.0,\"notes\":null,\"session\":null,\"session_name\":null,\"step\":null,\"step_description\":null,\"step_reagent\":null,\"is_within_deletion_window\":true,\"is_deletable\":true,\"created_at\":\"2026-12-30T23:39:27.186694Z\",\"updated_at\":\"2026-12-30T23:39:27.186699Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instruments/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"instrument_name\":\"Astral\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":1,\"metadata_table_name\":\"Astral Specifications\",\"metadata_table_id\":1,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T23:39:24.427363Z\",\"updated_at\":\"2026-12-30T23:39:24.427367Z\"},{\"id\":2,\"instrument_name\":\"Orbitrap\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":false,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":7,\"metadata_table_name\":\"Orbitrap Specifications\",\"metadata_table_id\":7,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T23:39:31.502486Z\",\"updated_at\":\"2026-12-30T23:39:31.502491Z\"},{\"id\":3,\"instrument_name\":\"Timer scope\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":9,\"metadata_table_name\":\"Timer scope Specifications\",\"metadata_table_id\":9,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T23:39:32.508996Z\",\"updated_at\":\"2026-12-30T23:39:32.509002Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"instrument\":1,\"instrument_name\":\"Astral\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Kinase run\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:27.235076Z\",\"updated_at\":\"2026-12-30T23:39:27.235079Z\"},{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":3,\"instrument_name\":\"Timer scope\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Slides\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:32.556413Z\",\"updated_at\":\"2026-12-30T23:39:32.556416Z\"},{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":2,\"instrument_name\":\"Orbitrap\",\"time_started\":\"2027-01-04T09:00:00Z\",\"time_ended\":\"2027-01-04T11:30:00Z\",\"usage_hours\":\"2.50\",\"description\":\"HEp-3 run\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:31.526122Z\",\"updated_at\":\"2026-12-30T23:39:31.526125Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/projects/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\",\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[2],\"session_count\":1,\"active_session_count\":1,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:30.520533Z\",\"updated_at\":\"2026-12-30T23:39:30.520537Z\"},{\"id\":1,\"project_name\":\"Kinases\",\"project_description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[],\"session_count\":0,\"active_session_count\":0,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:27.275828Z\",\"updated_at\":\"2026-12-30T23:39:27.275833Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Slides\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T23:39:32.615626Z\",\"updated_at\":\"2026-12-30T23:39:32.615630Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false},{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\",\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T23:39:31.576298Z\",\"updated_at\":\"2026-12-30T23:39:31.598448Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false},{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":1,\"project_name\":\"Kinases\",\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Time course\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":5,\"metadata_table_name\":\"Time course - Metadata\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T23:39:27.317291Z\",\"updated_at\":\"2026-12-30T23:39:27.604661Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2026-12-30T23:39:30.209675Z\",\"updated_at\":\"2026-12-30T23:39:30.209681Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2026-12-30T23:39:24.463780Z\",\"updated_at\":\"2026-12-30T23:39:24.463787Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-table-templates/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"name\":\"Lab default\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2026-12-30T23:39:32.084346Z\",\"updated_at\":\"2026-12-30T23:39:32.084350Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/transcription-terms/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/notifications/unread/?system_only=true&limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"fac0d6e6-bc03-4732-8a3b-554fec152adc\",\"title\":\"Maintenance Completed: Timer scope\",\"message\":\"Maintenance has been completed for Timer scope.\",\"notification_type\":\"maintenance\",\"priority\":\"normal\",\"recipient\":1,\"recipient_username\":\"recorder\",\"recipient_name\":\"Rec Order\",\"sender\":null,\"sender_username\":null,\"sender_name\":null,\"delivery_status\":\"sent\",\"sent_at\":\"2026-12-30T23:39:32.540353Z\",\"read_at\":null,\"data\":{\"description\":\"Changed lamp\",\"maintenance_date\":\"2027-01-05T09:00:00+00:00\",\"maintenance_type\":\"Routine\"},\"expires_at\":null,\"created_at\":\"2026-12-30T23:39:32.535191Z\",\"updated_at\":\"2026-12-30T23:39:32.535195Z\",\"related_object_type\":\"instrument\",\"related_object_app\":\"ccm\",\"object_id\":3,\"is_read\":false,\"is_expired\":false}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/upload/session-annotation-chunks/",
+      "RequestBody": "--recorded-boundary\r\nContent-Disposition: form-data; name=\"session_id\"\r\n\r\n3\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"annotation_type\"\r\n\r\nimage\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"auto_transcribe\"\r\n\r\nfalse\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"sha256\"\r\n\r\n8edd7daf0eb75502845657a637ad9e62b78a8dcdb67a1c6861fb7c91752d519a\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"filename\"\r\n\r\ngel.jpg\r\n--recorded-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"gel.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nnot really a photo\r\n--recorded-boundary--\r\n",
+      "Status": 200,
+      "ResponseBody": "{\"annotation_id\":20,\"session_annotation_id\":7,\"message\":\"Session annotation created successfully\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotations/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"annotation\":20,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: gel.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/20/download/?token=20:1:annotations/gel.jpg:1xj3GX:I6PVYjgQf7KJ3-5QRSCMqiB9GBWjlAoSa9EZ8OHKE1s\",\"order\":0,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2026-12-30T23:39:33.349685Z\",\"updated_at\":\"2026-12-30T23:39:33.349689Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/annotations/20/download/?token=20:1:annotations/gel.jpg:1xj3GX:I6PVYjgQf7KJ3-5QRSCMqiB9GBWjlAoSa9EZ8OHKE1s",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "not really a photo"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/time-keepers/?session=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"name\":null,\"start_time\":null,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"user\":1,\"user_username\":\"recorder\",\"started\":false,\"current_duration\":90,\"duration_formatted\":\"1m 30s\",\"original_duration\":90,\"original_duration_formatted\":\"1m 30s\",\"events\":[],\"remote_id\":null,\"remote_host\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-variations/?session=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"step\":3,\"step_description\":\"Place slide\",\"session\":3,\"variation_description\":\"On ice\",\"variation_duration\":120,\"created_at\":\"2026-12-30T23:39:32.439081Z\",\"updated_at\":\"2026-12-30T23:39:32.439086Z\",\"remote_id\":null,\"remote_host\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage-step-annotations/?step_annotation=7",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"step_annotation\":7,\"step_annotation_details\":{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"annotation\":17,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[3],\"order\":0,\"created_at\":\"2026-12-30T23:39:32.579678Z\",\"updated_at\":\"2026-12-30T23:39:32.579682Z\"},\"instrument_usage\":3,\"instrument_name\":\"Timer scope\",\"created_at\":\"2026-12-30T23:39:32.597687Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage/3/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":3,\"instrument_name\":\"Timer scope\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Slides\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:32.556413Z\",\"updated_at\":\"2026-12-30T23:39:32.556416Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotation-folders/?session=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"session\":3,\"session_name\":\"Slides\",\"folder\":5,\"created_at\":\"2026-12-30T23:39:32.473665Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/annotation-folders/5/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":5,\"folder_name\":\"Gels\",\"parent_folder\":null,\"is_shared_document_folder\":false,\"owner\":1,\"owner_name\":\"Rec Order\",\"lab_group\":null,\"visibility\":\"private\",\"resource_type\":\"file\",\"is_active\":true,\"is_locked\":false,\"created_at\":\"2026-12-30T23:39:32.454744Z\",\"updated_at\":\"2026-12-30T23:39:32.454749Z\",\"full_path\":\"Gels\",\"child_folders_count\":0,\"annotations_count\":1,\"can_edit\":true,\"can_view\":true,\"can_delete\":true}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/annotation-folders/5/children/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"folders\":[],\"annotations\":[{\"id\":16,\"annotation\":\"Lane 1\",\"annotation_type\":\"text\",\"file\":null,\"file_url\":null,\"file_size\":null,\"folder\":5,\"folder_path\":\"Gels\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"owner\":1,\"owner_name\":\"Rec Order\",\"lab_group\":null,\"visibility\":\"private\",\"resource_type\":\"file\",\"is_active\":true,\"is_locked\":false,\"created_at\":\"2026-12-30T23:39:32.488162Z\",\"updated_at\":\"2026-12-30T23:39:32.488167Z\",\"can_edit\":true,\"can_view\":true,\"can_delete\":true}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/ratings/?protocol=3&user=1",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"protocol\":3,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"complexity_rating\":4,\"duration_rating\":2,\"created_at\":\"2026-12-30T23:39:32.382627Z\",\"updated_at\":\"2026-12-30T23:39:32.382636Z\",\"remote_id\":null,\"remote_host\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/3/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Slides\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2026-12-30T23:39:32.615626Z\",\"updated_at\":\"2026-12-30T23:39:32.615630Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-job-annotations/?instrument_job=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":19,\"annotation_type\":\"text\",\"annotation_text\":\"Queue is long\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.673091Z\",\"updated_at\":\"2026-12-30T23:39:32.673096Z\"},{\"id\":4,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":18,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.637007Z\",\"updated_at\":\"2026-12-30T23:39:32.637011Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage-job-annotations/?instrument_job_annotation=4",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"instrument_job_annotation\":4,\"instrument_job_annotation_details\":{\"id\":4,\"instrument_job\":3,\"instrument_job_name\":\"Slides\",\"folder\":null,\"folder_name\":null,\"annotation\":18,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"annotation_user\":\"recorder\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"file_url\":null,\"role\":\"user\",\"order\":0,\"can_view\":true,\"can_edit\":true,\"can_delete\":true,\"created_at\":\"2026-12-30T23:39:32.637007Z\",\"updated_at\":\"2026-12-30T23:39:32.637011Z\"},\"instrument_usage\":3,\"instrument_name\":\"Timer scope\",\"job_name\":\"Slides\",\"order\":0,\"created_at\":\"2026-12-30T23:39:32.652533Z\",\"updated_at\":\"2026-12-30T23:39:32.652538Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage/3/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":3,\"instrument_name\":\"Timer scope\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Slides\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2026-12-30T23:39:32.556413Z\",\"updated_at\":\"2026-12-30T23:39:32.556416Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/maintenance-logs/?instrument=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"instrument\":3,\"instrument_name\":\"Timer scope\",\"maintenance_date\":\"2027-01-05T09:00:00Z\",\"maintenance_type\":\"routine\",\"maintenance_type_display\":\"Routine\",\"status\":\"completed\",\"status_display\":\"Completed\",\"maintenance_description\":\"Changed lamp\",\"maintenance_notes\":null,\"created_by\":1,\"created_by_username\":\"recorder\",\"is_template\":false,\"annotation_folder\":null,\"created_at\":\"2026-12-30T23:39:32.531636Z\",\"updated_at\":\"2026-12-30T23:39:32.531639Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/9/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":9,\"name\":\"Timer scope Specifications\",\"description\":\"Instrument specifications and settings for Timer scope\",\"sample_count\":1,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-1\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2026-12-30T23:39:32.512166Z\",\"updated_at\":\"2026-12-30T23:39:32.512170Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instruments/3/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":3,\"instrument_name\":\"Timer scope\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":9,\"metadata_table_name\":\"Timer scope Specifications\",\"metadata_table_id\":9,\"maintenance_overdue\":false,\"created_at\":\"2026-12-30T23:39:32.508996Z\",\"updated_at\":\"2026-12-30T23:39:32.509002Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/stored-reagent-annotations/?stored_reagent=4&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/reagent-subscriptions/?stored_reagent=4&user=1",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"stored_reagent\":4,\"reagent_name\":\"Mounting medium\",\"notify_on_low_stock\":true,\"notify_on_expiry\":false,\"created_at\":\"2026-12-30T23:39:32.741888Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/10/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":10,\"name\":\"Mounting medium (Slide box) Specifications\",\"description\":\"Reagent specifications and properties for Mounting medium in Slide box\",\"sample_count\":1,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-1\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2026-12-30T23:39:32.719281Z\",\"updated_at\":\"2026-12-30T23:39:32.719301Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/my_protocols/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[{\"id\":3,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:32.327611Z\",\"protocol_doi\":null,\"protocol_title\":\"Imaging\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":3,\"protocol\":3,\"section_description\":\"Mount\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":3,\"protocol\":3,\"step_id\":null,\"step_description\":\"Place slide\",\"step_section\":3,\"section_description\":\"Mount\",\"step_duration\":null,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:32.364165Z\",\"updated_at\":\"2026-12-30T23:39:32.364170Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":3,\"step_description\":\"Place slide\",\"order\":0}],\"first_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"last_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"created_at\":\"2026-12-30T23:39:32.345228Z\",\"updated_at\":\"2026-12-30T23:39:32.345258Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[{\"id\":1,\"protocol\":3,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"complexity_rating\":4,\"duration_rating\":2,\"created_at\":\"2026-12-30T23:39:32.382627Z\",\"updated_at\":\"2026-12-30T23:39:32.382636Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_count\":1,\"average_complexity\":4.0,\"average_duration\":2.0,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:32.327603Z\",\"updated_at\":\"2026-12-30T23:39:32.327607Z\"},{\"id\":2,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:30.538998Z\",\"protocol_doi\":null,\"protocol_title\":\"Sample prep\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":2,\"protocol\":2,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":2,\"protocol\":2,\"step_id\":null,\"step_description\":\"Label tubes\",\"step_section\":2,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:30.575823Z\",\"updated_at\":\"2026-12-30T23:39:30.575830Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":2,\"step_description\":\"Label tubes\",\"order\":0}],\"first_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"last_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"created_at\":\"2026-12-30T23:39:30.556666Z\",\"updated_at\":\"2026-12-30T23:39:30.556674Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:30.538989Z\",\"updated_at\":\"2026-12-30T23:39:30.538994Z\"},{\"id\":1,\"protocol_id\":null,\"protocol_created_on\":\"2026-12-30T23:39:25.880730Z\",\"protocol_doi\":null,\"protocol_title\":\"Lysis\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":1,\"protocol\":1,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":1,\"protocol\":1,\"step_id\":null,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"step_section\":1,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2026-12-30T23:39:26.008786Z\",\"updated_at\":\"2026-12-30T23:39:26.008790Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"order\":0}],\"first_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"last_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"created_at\":\"2026-12-30T23:39:25.951186Z\",\"updated_at\":\"2026-12-30T23:39:25.951191Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2026-12-30T23:39:25.880720Z\",\"updated_at\":\"2026-12-30T23:39:25.880725Z\"}]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/shared_with_me/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/public_protocols/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/vaulted_protocols/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&name=organism&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2026-12-30T23:39:32.755829Z\",\"updated_at\":\"2026-12-30T23:39:32.755835Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/notifications/?system_only=true&limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"fac0d6e6-bc03-4732-8a3b-554fec152adc\",\"title\":\"Maintenance Completed: Timer scope\",\"message\":\"Maintenance has been completed for Timer scope.\",\"notification_type\":\"maintenance\",\"priority\":\"normal\",\"recipient\":1,\"recipient_username\":\"recorder\",\"recipient_name\":\"Rec Order\",\"sender\":null,\"sender_username\":null,\"sender_name\":null,\"delivery_status\":\"sent\",\"sent_at\":\"2026-12-30T23:39:32.540353Z\",\"read_at\":null,\"data\":{\"description\":\"Changed lamp\",\"maintenance_date\":\"2027-01-05T09:00:00+00:00\",\"maintenance_type\":\"Routine\"},\"expires_at\":null,\"created_at\":\"2026-12-30T23:39:32.535191Z\",\"updated_at\":\"2026-12-30T23:39:32.535195Z\",\"related_object_type\":\"instrument\",\"related_object_app\":\"ccm\",\"object_id\":3,\"is_read\":false,\"is_expired\":false}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/notifications/fac0d6e6-bc03-4732-8a3b-554fec152adc/mark_read/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":\"fac0d6e6-bc03-4732-8a3b-554fec152adc\",\"title\":\"Maintenance Completed: Timer scope\",\"message\":\"Maintenance has been completed for Timer scope.\",\"notification_type\":\"maintenance\",\"priority\":\"normal\",\"recipient\":1,\"recipient_username\":\"recorder\",\"recipient_name\":\"Rec Order\",\"sender\":null,\"sender_username\":null,\"sender_name\":null,\"delivery_status\":\"read\",\"sent_at\":\"2026-12-30T23:39:32.540353Z\",\"read_at\":\"2026-12-30T23:39:34.337390Z\",\"data\":{\"description\":\"Changed lamp\",\"maintenance_date\":\"2027-01-05T09:00:00+00:00\",\"maintenance_type\":\"Routine\"},\"expires_at\":null,\"created_at\":\"2026-12-30T23:39:32.535191Z\",\"updated_at\":\"2026-12-30T23:39:32.535195Z\",\"related_object_type\":\"instrument\",\"related_object_app\":\"ccm\",\"object_id\":3,\"is_read\":true,\"is_expired\":false}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/notifications/?system_only=true&limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"fac0d6e6-bc03-4732-8a3b-554fec152adc\",\"title\":\"Maintenance Completed: Timer scope\",\"message\":\"Maintenance has been completed for Timer scope.\",\"notification_type\":\"maintenance\",\"priority\":\"normal\",\"recipient\":1,\"recipient_username\":\"recorder\",\"recipient_name\":\"Rec Order\",\"sender\":null,\"sender_username\":null,\"sender_name\":null,\"delivery_status\":\"read\",\"sent_at\":\"2026-12-30T23:39:32.540353Z\",\"read_at\":\"2026-12-30T23:39:34.337390Z\",\"data\":{\"description\":\"Changed lamp\",\"maintenance_date\":\"2027-01-05T09:00:00+00:00\",\"maintenance_type\":\"Routine\"},\"expires_at\":null,\"created_at\":\"2026-12-30T23:39:32.535191Z\",\"updated_at\":\"2026-12-30T23:39:32.535195Z\",\"related_object_type\":\"instrument\",\"related_object_app\":\"ccm\",\"object_id\":3,\"is_read\":true,\"is_expired\":false}]}"
+    }
+  ]
+}

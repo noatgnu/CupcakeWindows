@@ -1,0 +1,171 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Cupcake.Core.Browsing;
+using Cupcake.Core.Networking;
+
+namespace Cupcake.App.ViewModels;
+
+public sealed partial class DetailViewModel : ObservableObject, IDisposable
+{
+    private const string SavedCopy = "The server can't be reached, so this shows what's saved on this computer.";
+    private readonly BrowseSource source;
+    private readonly RecordPage page;
+    private readonly NoteFileLoader files;
+    private readonly Reloader reloader;
+    private readonly CancellationTokenSource closing = new();
+    private readonly DetailChoices selected = [];
+    private RowList<DetailChoice> offered = [];
+    private int refreshing;
+
+    public DetailViewModel(BrowseSource source, RecordLink link)
+    {
+        this.source = source;
+        page = RecordPage.For(source, link);
+        files = new NoteFileLoader(source);
+        reloader = new Reloader(LoadAsync);
+    }
+
+    [ObservableProperty]
+    public partial string Title { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial IReadOnlyList<Badge> Badges { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<ChoiceViewModel> Choices { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string Notice { get; private set; } = "";
+
+    public bool HasNotice => Notice.Length > 0;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    public partial bool IsRefreshing { get; private set; }
+
+    public bool CanRefresh => source.IsConnected && !IsRefreshing;
+
+    public bool HasServer => source.Sync is not null;
+
+    public ObservableCollection<object> Items { get; } = [];
+
+    public async Task OpenAsync()
+    {
+        await reloader.RestartAsync();
+        await RefreshAsync(includesNotes: false);
+    }
+
+    public void Reload() => reloader.Request();
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private Task RefreshAsync() => RefreshAsync(includesNotes: true);
+
+    public void Dispose()
+    {
+        closing.Cancel();
+        reloader.Dispose();
+    }
+
+    private async Task RefreshAsync(bool includesNotes)
+    {
+        if (!source.IsConnected || closing.IsCancellationRequested)
+        {
+            return;
+        }
+
+        refreshing++;
+        IsRefreshing = true;
+        Notice = "";
+        try
+        {
+            await page.RefreshAsync(selected, includesNotes, closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ApiTransportException)
+        {
+            Notice = SavedCopy;
+        }
+        catch (ApiException exception)
+        {
+            Notice = exception.UserFacingMessage;
+        }
+        catch (Exception)
+        {
+            Notice = "Cupcake couldn't save the latest details. This shows what was saved before.";
+        }
+
+        refreshing--;
+        IsRefreshing = refreshing > 0;
+        reloader.Request();
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        DetailPage? loaded;
+        try
+        {
+            loaded = await page.LoadAsync(selected, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Notice = "Cupcake couldn't read this from the notebook.";
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (loaded is null)
+        {
+            Title = "Not on this computer";
+            Badges = [];
+            Choices = [];
+            offered = [];
+            Items.ReplaceWith([new DetailEmpty("This record isn't in this notebook. It may appear after the next sync.")]);
+            return;
+        }
+
+        Title = loaded.Title;
+        if (!loaded.Badges.SequenceEqual(Badges))
+        {
+            Badges = [.. loaded.Badges];
+        }
+
+        Offer(loaded.Choices);
+        Items.ReplaceWith([.. loaded.Sections.SelectMany(Flatten)]);
+    }
+
+    private void Offer(RowList<DetailChoice> choices)
+    {
+        if (choices.Select(Shape).SequenceEqual(offered.Select(Shape)))
+        {
+            return;
+        }
+
+        offered = choices;
+        Choices = [.. choices.Select(choice => new ChoiceViewModel(choice.Key, choice.Label, choice.Options, choice.Selected, Choose))];
+
+        static (string, RowList<string>) Shape(DetailChoice choice) => (choice.Key, choice.Options);
+    }
+
+    private async void Choose()
+    {
+        foreach (var choice in Choices)
+        {
+            selected[choice.Key] = choice.Selected;
+        }
+
+        await reloader.RestartAsync();
+        await RefreshAsync(includesNotes: false);
+    }
+
+    private IEnumerable<object> Flatten(DetailSection section) =>
+    [
+        new DetailHeader(section.Title),
+        .. section.Items.Count == 0
+            ? [new DetailEmpty(section.EmptyMessage)]
+            : section.Items.Select(item => item is NoteItem note ? (object)new NoteEntry(note, files) : item),
+    ];
+}

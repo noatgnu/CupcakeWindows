@@ -11,6 +11,36 @@ internal sealed class ProtocolSync(SyncConnection connection)
     public Task PullAsync(CancellationToken cancellationToken) =>
         connection.PullTrackedAsync<CachedProtocol, ProtocolDto>("protocols/", dto => dto.Id, StoreAsync, cancellationToken);
 
+    public async Task RefreshRatingAsync(long protocolServerId, long userId, CancellationToken cancellationToken)
+    {
+        var page = await connection.Client.GetAsync<PaginatedResponse<ProtocolRatingDto>>(
+            "ratings/",
+            [SyncConnection.Filter("protocol", protocolServerId), SyncConnection.Filter("user", userId)],
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            async context =>
+            {
+                var row = await context.ProtocolRatings.FindAsync([protocolServerId], cancellationToken).ConfigureAwait(false);
+                if (row is not null)
+                {
+                    context.Remove(row);
+                    await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                if (page.Results.Count > 0)
+                {
+                    context.Add(new CachedProtocolRating
+                    {
+                        ProtocolServerId = protocolServerId,
+                        ServerId = page.Results[0].Id,
+                        ComplexityRating = page.Results[0].ComplexityRating,
+                        DurationRating = page.Results[0].DurationRating,
+                    });
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task SendProtocolAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();

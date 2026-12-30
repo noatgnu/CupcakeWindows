@@ -7,6 +7,7 @@ using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Storage;
 using Cupcake.Core.Sync;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Cupcake.Core.Tests.Auth;
@@ -426,6 +427,52 @@ public sealed class AccountSessionTests : IDisposable
         Assert.Null(session.Sync);
         Assert.Empty(credentials.Tokens);
         Assert.False(Session(Backend()).Restore());
+    }
+
+    [Fact]
+    public async Task LookingForUnsyncedChangesOnlyReadsTheNotebook()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var account = session.ActiveAccount!;
+        var paths = session.Notebook!.Paths;
+        using (var context = session.Notebook.CreateContext())
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                "DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%ImportedRecords'", Cancellation);
+        }
+
+        session.Leave();
+        SqliteConnection.ClearAllPools();
+        var before = await File.ReadAllBytesAsync(paths.DatabaseFile, Cancellation);
+
+        Assert.False(await session.HasUnsyncedChangesAsync(account));
+
+        Assert.Equal(before, await File.ReadAllBytesAsync(paths.DatabaseFile, Cancellation));
+        Assert.False(File.Exists(paths.DatabaseFile + ".before-update"));
+    }
+
+    [Fact]
+    public async Task ANotebookThatCannotBeDeletedStaysListedAndCanBeForgottenLater()
+    {
+        var session = Session(Backend());
+        await session.SignInAsync(Server, "ada", "pw", Cancellation);
+        var account = session.ActiveAccount!;
+        var folder = session.Notebook!.Paths.Directory;
+        session.Leave();
+        var obstacle = folder + ".discarded";
+        await File.WriteAllTextAsync(obstacle, "", Cancellation);
+
+        await Assert.ThrowsAsync<AccountStorageException>(() => session.ForgetAsync(account));
+
+        Assert.True(Directory.Exists(folder));
+        Assert.Equal("device-1", credentials.Tokens[account.Key]);
+        Assert.Equal(["ada"], session.LoadKnownAccounts().Select(known => known.User.Username));
+        File.Delete(obstacle);
+        await session.ForgetAsync(account);
+        Assert.False(Directory.Exists(folder));
+        Assert.Empty(credentials.Tokens);
+        Assert.Empty(session.LoadKnownAccounts());
     }
 
     [Fact]

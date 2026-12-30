@@ -25,6 +25,7 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
         if (sync is not null)
         {
             sync.ProgressChanged += OnProgressChanged;
+            sync.Notifications.UnreadCountChanged += OnUnreadCountChanged;
             NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
         }
     }
@@ -96,6 +97,9 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
 
     public bool HasNoChanges => !HasChanges;
 
+    [ObservableProperty]
+    public partial int UnreadNotifications { get; private set; }
+
     public int AttentionCount => Changes.Count(change => change.NeedsAttention);
 
     public void Dispose()
@@ -103,6 +107,7 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
         if (sync is not null)
         {
             sync.ProgressChanged -= OnProgressChanged;
+            sync.Notifications.UnreadCountChanged -= OnUnreadCountChanged;
             NetworkInformation.NetworkStatusChanged -= OnNetworkStatusChanged;
         }
     }
@@ -208,6 +213,8 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
     }
 
     private void OnProgressChanged(SyncProgress? progress) => dispatcher.TryEnqueue(() => Progress = progress?.Label ?? "");
+
+    private void OnUnreadCountChanged() => dispatcher.TryEnqueue(() => UnreadNotifications = sync?.Notifications.UnreadCount ?? 0);
 
     private void OnNetworkStatusChanged(object sender) => dispatcher.TryEnqueue(() =>
     {

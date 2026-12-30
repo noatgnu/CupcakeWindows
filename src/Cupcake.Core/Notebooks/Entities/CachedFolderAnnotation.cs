@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedFolderAnnotation
+public sealed class CachedFolderAnnotation : IServerKeyed
 {
     public required long ServerId { get; set; }
 

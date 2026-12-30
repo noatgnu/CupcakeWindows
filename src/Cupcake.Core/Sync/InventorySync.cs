@@ -160,6 +160,98 @@ internal sealed class InventorySync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task RefreshDocumentsAsync(long storedReagentServerId, CancellationToken cancellationToken)
+    {
+        var known = await connection.ReadAsync(context => context.StoredReagentAnnotations
+            .Where(row => row.StoredReagentServerId == storedReagentServerId)
+            .Select(row => row.ServerId)
+            .ToListAsync(cancellationToken)).ConfigureAwait(false);
+        var documents = await connection.GetAllAsync<StoredReagentAnnotationDto>(
+            "stored-reagent-annotations/", "stored_reagent", storedReagentServerId, cancellationToken).ConfigureAwait(false);
+        var gone = known.Except(documents.Select(dto => dto.Id)).ToList();
+        await connection.SaveAsync(
+            async context =>
+            {
+                context.RemoveRange(await context.StoredReagentAnnotations
+                    .Where(row => gone.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+                await context.UpsertKeyedAsync(
+                    documents,
+                    dto => dto.Id,
+                    dto => new CachedStoredReagentAnnotation
+                    {
+                        ServerId = dto.Id,
+                        StoredReagentServerId = dto.StoredReagent,
+                        FolderServerId = dto.Folder,
+                        FolderName = dto.FolderName ?? "",
+                        AnnotationText = dto.AnnotationText,
+                        AnnotationType = dto.AnnotationType,
+                    },
+                    (row, dto) =>
+                    {
+                        row.StoredReagentServerId = dto.StoredReagent;
+                        row.FolderServerId = dto.Folder;
+                        row.FolderName = dto.FolderName ?? row.FolderName;
+                        row.AnnotationText = dto.AnnotationText;
+                        row.AnnotationType = dto.AnnotationType;
+                        row.Scratched = dto.Scratched;
+                    },
+                    cancellationToken).ConfigureAwait(false);
+                await context.RecordAuthorsAsync(
+                    RecordAuthorKind.StoredReagentAnnotation,
+                    documents,
+                    dto => (dto.Id, dto.AnnotationOwner, dto.AnnotationOwnerUsername),
+                    cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RefreshSubscriptionAsync(long storedReagentServerId, CancellationToken cancellationToken)
+    {
+        var user = await connection.ReadAsync(context => context.InstanceMetadata.Select(row => row.CurrentUserId).FirstOrDefaultAsync(cancellationToken))
+            .ConfigureAwait(false);
+        if (user is not { } userId)
+        {
+            return;
+        }
+
+        var page = await connection.Client.GetAsync<PaginatedResponse<ReagentSubscriptionDto>>(
+            "reagent-subscriptions/",
+            [SyncConnection.Filter("stored_reagent", storedReagentServerId), SyncConnection.Filter("user", userId)],
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            async context =>
+            {
+                var row = await context.ReagentSubscriptions.FindAsync([storedReagentServerId], cancellationToken).ConfigureAwait(false);
+                if (page.Results.Count == 0)
+                {
+                    if (row is not null)
+                    {
+                        context.Remove(row);
+                    }
+
+                    return;
+                }
+
+                var dto = page.Results[0];
+                if (row is null)
+                {
+                    row = new CachedReagentSubscription
+                    {
+                        StoredReagentServerId = storedReagentServerId,
+                        ServerId = dto.Id,
+                        NotifyOnLowStock = dto.NotifyOnLowStock,
+                        NotifyOnExpiry = dto.NotifyOnExpiry,
+                    };
+                    context.Add(row);
+                }
+
+                row.ServerId = dto.Id;
+                row.NotifyOnLowStock = dto.NotifyOnLowStock;
+                row.NotifyOnExpiry = dto.NotifyOnExpiry;
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
     private static string? MolecularWeight(CachedStoredReagent row) => row.MolecularWeight?.ToString("F4", CultureInfo.InvariantCulture);
 
     private static async Task<List<long>> QueuedAccessChangesAsync(NotebookContext context, CancellationToken cancellationToken)

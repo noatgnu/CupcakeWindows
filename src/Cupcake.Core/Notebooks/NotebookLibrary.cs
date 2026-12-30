@@ -5,6 +5,8 @@ namespace Cupcake.Core.Notebooks;
 
 public sealed class NotebookLibrary(LocalDataPaths paths)
 {
+    private const string DiscardedSuffix = ".discarded";
+
     public Notebook OpenStandalone() => Notebook.Open(paths.StandaloneNotebook);
 
     public bool HasStandaloneNotebook => File.Exists(paths.StandaloneNotebook.DatabaseFile);
@@ -13,9 +15,26 @@ public sealed class NotebookLibrary(LocalDataPaths paths)
 
     public bool HasServerNotebook(AccountKey account) => Directory.Exists(PathsFor(account).Directory);
 
+    public bool HasUnsentChanges(AccountKey account)
+    {
+        var file = PathsFor(account).DatabaseFile;
+        return File.Exists(file) && Notebook.HasUnsentChanges(file);
+    }
+
     public void DiscardServer(AccountKey account)
     {
         var directory = PathsFor(account).Directory;
+        var discarded = directory + DiscardedSuffix;
+        DeleteIfPresent(discarded);
+        if (Directory.Exists(directory))
+        {
+            Directory.Move(directory, discarded);
+            DeleteIfPresent(discarded);
+        }
+    }
+
+    private static void DeleteIfPresent(string directory)
+    {
         if (Directory.Exists(directory))
         {
             Directory.Delete(directory, recursive: true);

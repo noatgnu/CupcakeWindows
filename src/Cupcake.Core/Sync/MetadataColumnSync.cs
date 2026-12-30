@@ -93,6 +93,25 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             save => MetadataRows.StoreColumnsAsync(save, dto.Id, dto.Columns, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task RefreshTableAsync(long tableServerId, Guid? jobClientId, CancellationToken cancellationToken)
+    {
+        if (tableServerId < 0)
+        {
+            return;
+        }
+
+        var dto = await connection.GetAsync<MetadataTableDto>($"metadata-tables/{tableServerId}/", cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            async context =>
+            {
+                var entries = await context.OutboxEntries.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+                var edited = entries.Where(MetadataEdit.IsEdit).Select(entry => MetadataEdit.From(entry).ColumnServerId).ToHashSet();
+                await MetadataRows.StoreTableAsync(context, dto, jobClientId, cancellationToken).ConfigureAwait(false);
+                await MetadataRows.StoreColumnsAsync(context, dto.Id, dto.Columns, cancellationToken, edited).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
     private static void RequireServerColumn(long columnServerId)
     {
         if (columnServerId < 0)

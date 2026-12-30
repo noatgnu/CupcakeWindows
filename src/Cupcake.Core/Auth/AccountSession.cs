@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
@@ -123,24 +124,21 @@ public sealed class AccountSession(
             return false;
         }
 
-        await stoppedSync.ConfigureAwait(false);
-        try
+        if (ActiveAccount?.Key == account.Key && Notebook is { } open)
         {
-            var notebook = notebooks.OpenServer(account.Key);
             try
             {
-                using var context = notebook.CreateContext();
+                using var context = open.CreateContext();
                 return await context.OutboxEntries.AnyAsync().ConfigureAwait(false);
             }
-            finally
+            catch (DbException)
             {
-                notebook.Close();
+                return true;
             }
         }
-        catch (Exception)
-        {
-            return true;
-        }
+
+        await stoppedSync.ConfigureAwait(false);
+        return notebooks.HasUnsentChanges(account.Key);
     }
 
     public async Task ForgetAsync(KnownAccount account)
@@ -154,20 +152,20 @@ public sealed class AccountSession(
         var token = Guard(ForgetFailure, () =>
         {
             var saved = credentials.Load(account.Key);
-            notebooks.DiscardServer(account.Key);
-            credentials.Delete(account.Key);
             var list = registry.Load();
-            registry.Save(list with
+            registry.Save(Without(list, account));
+            try
             {
-                Instances =
-                [
-                    .. list.Instances
-                        .Select(instance => instance.Id == account.Instance.Id
-                            ? instance with { Users = [.. instance.Users.Where(user => user.Id != account.User.Id)] }
-                            : instance)
-                        .Where(instance => instance.Users.Count > 0),
-                ],
-            });
+                credentials.Delete(account.Key);
+                notebooks.DiscardServer(account.Key);
+            }
+            catch
+            {
+                Attempt(() => registry.Save(list), []);
+                Attempt(() => PutBack(account.Key, saved), []);
+                throw;
+            }
+
             return saved;
         });
         if (token is not null)
@@ -219,6 +217,18 @@ public sealed class AccountSession(
 
         Deactivate();
     }
+
+    private static InstanceList Without(InstanceList list, KnownAccount account) => list with
+    {
+        Instances =
+        [
+            .. list.Instances
+                .Select(instance => instance.Id == account.Instance.Id
+                    ? instance with { Users = [.. instance.Users.Where(user => user.Id != account.User.Id)] }
+                    : instance)
+                .Where(instance => instance.Users.Count > 0),
+        ],
+    };
 
     private static T Guard<T>(string message, Func<T> action)
     {

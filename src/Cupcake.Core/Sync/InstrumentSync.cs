@@ -13,6 +13,38 @@ internal sealed class InstrumentSync(SyncConnection connection)
     public Task PullUsageAsync(CancellationToken cancellationToken) =>
         connection.PullAsync<InstrumentUsageDto>("instrument-usage/", StoreUsageAsync, cancellationToken);
 
+    public Task StoreUsageAsync(NotebookContext context, InstrumentUsageDto usage, CancellationToken cancellationToken) =>
+        StoreUsageAsync(context, [usage], cancellationToken);
+
+    public async Task RefreshMaintenanceAsync(long instrumentServerId, CancellationToken cancellationToken)
+    {
+        var logs = await connection.GetAllAsync<MaintenanceLogDto>("maintenance-logs/", "instrument", instrumentServerId, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.SaveAsync(
+            context => context.UpsertKeyedAsync(
+                logs,
+                dto => dto.Id,
+                dto => new CachedMaintenanceLog
+                {
+                    ServerId = dto.Id,
+                    InstrumentServerId = dto.Instrument,
+                    InstrumentName = dto.InstrumentName ?? "",
+                },
+                (row, dto) =>
+                {
+                    row.InstrumentServerId = dto.Instrument;
+                    row.InstrumentName = dto.InstrumentName ?? row.InstrumentName;
+                    row.MaintenanceDate = dto.MaintenanceDate;
+                    row.MaintenanceType = dto.MaintenanceType;
+                    row.Status = dto.Status;
+                    row.MaintenanceDescription = dto.MaintenanceDescription;
+                    row.MaintenanceNotes = dto.MaintenanceNotes;
+                    row.IsTemplate = dto.IsTemplate;
+                },
+                cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task SendUsageAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();

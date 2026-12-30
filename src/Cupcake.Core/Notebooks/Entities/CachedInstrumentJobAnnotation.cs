@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedInstrumentJobAnnotation
+public sealed class CachedInstrumentJobAnnotation : IServerKeyed
 {
     public required long ServerId { get; set; }
 

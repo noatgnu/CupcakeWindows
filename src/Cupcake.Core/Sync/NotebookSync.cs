@@ -1,5 +1,4 @@
 using Cupcake.Core.Networking;
-using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +20,8 @@ public sealed class NotebookSync
         connection = new SyncConnection(client, notebook);
         Changes = new OutboxChanges(notebook, attachHandler);
         services = new SyncServices(connection, Changes.NotifyAsync);
+        Records = new RecordRefresh(connection, services);
+        Notifications = new SystemNotifications(client);
         replay = new OutboxReplay(connection, services, Changes);
     }
 
@@ -28,7 +29,9 @@ public sealed class NotebookSync
 
     public OutboxChanges Changes { get; }
 
-    public int? UnreadNotifications { get; private set; }
+    public RecordRefresh Records { get; }
+
+    public SystemNotifications Notifications { get; }
 
     public Task ReplayOutboxAsync() => RunAsync(token => replay.RunAsync(Report, token));
 
@@ -62,11 +65,16 @@ public sealed class NotebookSync
     public async Task StopAsync()
     {
         await stopping.CancelAsync().ConfigureAwait(false);
+        await Records.StopAsync().ConfigureAwait(false);
         await gate.WaitAsync().ConfigureAwait(false);
         gate.Release();
     }
 
-    public void Resume() => stopping = new CancellationTokenSource();
+    public void Resume()
+    {
+        stopping = new CancellationTokenSource();
+        Records.Resume();
+    }
 
     private void Report(SyncProgress? progress) => ProgressChanged?.Invoke(progress);
 
@@ -98,26 +106,7 @@ public sealed class NotebookSync
         }
         finally
         {
-            await CountNotificationsAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async Task CountNotificationsAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var page = await connection.Client.GetAsync<PaginatedResponse<SystemNotificationDto>>(
-                "notifications/unread/",
-                [new("system_only", "true"), new("limit", "100")],
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            UnreadNotifications = page.Results.Count(notification => notification.Sender is null);
-        }
-        catch (ApiHttpException exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
-        {
-            UnreadNotifications = null;
-        }
-        catch (ApiException)
-        {
+            await Notifications.CountUnreadAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

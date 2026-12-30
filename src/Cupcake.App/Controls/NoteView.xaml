@@ -1,0 +1,79 @@
+<UserControl
+    x:Class="Cupcake.App.Controls.NoteView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cupcake.App.Controls"
+    xmlns:text="using:Cupcake.Core.Browsing.Text">
+    <Border
+        Margin="{x:Bind Indent}"
+        Padding="16,12"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="{StaticResource ControlCornerRadius}">
+        <StackPanel Opacity="{x:Bind controls:Show.Faded(Entry.Note.Scratched)}" Spacing="8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock AutomationProperties.AutomationId="NoteLabel" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Entry.Note.Label}" />
+                <controls:BadgeList Grid.Column="1" VerticalAlignment="Center" Badges="{x:Bind Entry.Note.Badges}" />
+                <TextBlock
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Byline}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <TextBlock
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="Crossed out"
+                Visibility="{x:Bind Entry.Note.Scratched}" />
+            <controls:RichTextView Text="{x:Bind Entry.Note.Text}" />
+            <ItemsControl
+                IsTabStop="False"
+                ItemsSource="{x:Bind Entry.Note.Calculations}"
+                Visibility="{x:Bind controls:Show.IfAny(Entry.Note.Calculations.Count)}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="text:Calculation">
+                        <TextBlock
+                            IsTextSelectionEnabled="True"
+                            Opacity="{x:Bind controls:Show.Faded(Scratched)}"
+                            Text="{x:Bind Text}"
+                            TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel
+                AutomationProperties.AutomationId="NoteMedia"
+                Spacing="8"
+                Visibility="{x:Bind HasFile}">
+                <ContentPresenter x:Name="Media" HorizontalAlignment="Left" />
+                <ProgressRing x:Name="Progress" Width="24" Height="24" HorizontalAlignment="Left" IsActive="False" Visibility="Collapsed" />
+                <TextBlock
+                    x:Name="Problem"
+                    AutomationProperties.AutomationId="NoteMediaProblem"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
+                <Button x:Name="Open" AutomationProperties.AutomationId="OpenNoteMedia" Click="OnOpen" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel Spacing="4" Visibility="{x:Bind controls:Show.IfText(Entry.Note.Transcript)}">
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind TranscriptLabel}" />
+                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Entry.Note.Transcript}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4" Visibility="{x:Bind controls:Show.IfText(Entry.Note.Translation)}">
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="Translation" />
+                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Entry.Note.Translation}" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

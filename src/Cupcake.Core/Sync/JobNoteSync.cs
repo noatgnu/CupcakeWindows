@@ -3,6 +3,7 @@ using Cupcake.Core.Networking;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Sync;
 
@@ -11,6 +12,48 @@ internal sealed class JobNoteSync(SyncConnection connection) : NoteSync<CachedIn
     protected override string Path => "instrument-job-annotations/";
 
     protected override OutboxOperationType TranscriptOperation => OutboxOperationType.UpdateInstrumentJobNoteTranscription;
+
+    public async Task RefreshAsync(Guid jobClientId, long jobServerId, CancellationToken cancellationToken)
+    {
+        var known = await Connection.ReadAsync(async context => (
+            Notes: await context.InstrumentJobNotes
+                .Where(row => row.InstrumentJobClientId == jobClientId && row.ServerId != null)
+                .Select(row => row.ServerId!.Value)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false),
+            Annotations: await context.InstrumentJobAnnotations
+                .Where(row => row.InstrumentJobClientId == jobClientId)
+                .Select(row => row.ServerId)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false))).ConfigureAwait(false);
+        var dtos = await Connection.GetAllAsync<InstrumentJobAnnotationDto>(Path, "instrument_job", jobServerId, cancellationToken)
+            .ConfigureAwait(false);
+        var notes = dtos.Where(dto => dto.AnnotationType != "booking").ToList();
+        var goneNotes = known.Notes.Except(notes.Select(dto => dto.Id)).Select(id => (long?)id).ToList();
+        var goneAnnotations = known.Annotations.Except(dtos.Select(dto => dto.Id)).ToList();
+        await Connection.SaveAsync(
+            async context =>
+            {
+                context.RemoveRange(await context.InstrumentJobNotes
+                    .Where(row => goneNotes.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+                context.RemoveRange(await context.InstrumentJobAnnotations
+                    .Where(row => goneAnnotations.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+                await StoreNotesAsync(context, jobClientId, notes, cancellationToken).ConfigureAwait(false);
+                await context.UpsertKeyedAsync(
+                    dtos,
+                    dto => dto.Id,
+                    dto => new CachedInstrumentJobAnnotation { ServerId = dto.Id, InstrumentJobClientId = jobClientId },
+                    (row, dto) =>
+                    {
+                        row.AnnotationText = dto.AnnotationText;
+                        row.AnnotationType = dto.AnnotationType;
+                        row.Role = dto.Role;
+                        row.Order = dto.Order;
+                    },
+                    cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task SendTextAsync(Guid clientId, CancellationToken cancellationToken)
     {
@@ -91,6 +134,27 @@ internal sealed class JobNoteSync(SyncConnection connection) : NoteSync<CachedIn
                 },
             },
             cancellationToken);
+
+    private static async Task StoreNotesAsync(
+        NotebookContext context, Guid jobClientId, IReadOnlyList<InstrumentJobAnnotationDto> notes, CancellationToken cancellationToken)
+    {
+        var edited = await context.QueuedClientIdsAsync(
+            OutboxOperationType.UpdateInstrumentJobNoteTranscription, cancellationToken).ConfigureAwait(false);
+        await context.UpsertLinkedAsync(
+            notes,
+            dto => dto.Id,
+            dto => new CachedInstrumentJobNote { InstrumentJobClientId = jobClientId, AnnotationText = dto.AnnotationText ?? "" },
+            (row, dto) =>
+            {
+                var transcript = (row.Transcription, row.Language, row.Translation, row.Transcribed);
+                Apply(row, dto);
+                if (edited.Contains(row.ClientId))
+                {
+                    (row.Transcription, row.Language, row.Translation, row.Transcribed) = transcript;
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
 
     private static void Apply(CachedInstrumentJobNote row, InstrumentJobAnnotationDto dto)
     {

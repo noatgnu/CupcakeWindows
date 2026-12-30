@@ -6,6 +6,7 @@ using Cupcake.Core.Notebooks;
 using Cupcake.Core.Storage;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
 
@@ -38,6 +39,8 @@ public sealed class CupcakeAppDriver : IDisposable
     public InstanceRegistry Instances => new(new LocalDataPaths(dataRoot).InstancesFile);
 
     public string? SectionTitle => Find("SectionTitle")?.Name;
+
+    public NotebookPaths OfflinePaths => new LocalDataPaths(dataRoot).StandaloneNotebook;
 
     public void BlockSavingInstances() => Directory.CreateDirectory(new LocalDataPaths(dataRoot).InstancesFile);
 
@@ -92,6 +95,55 @@ public sealed class CupcakeAppDriver : IDisposable
             Timeout,
             throwOnTimeout: true,
             timeoutMessage: $"\"{text}\" did not appear.");
+
+    public void WaitForNoText(string text) =>
+        Retry.WhileNotNull(
+            () => Window.FindFirstDescendant(condition => condition.ByName(text)),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"\"{text}\" stayed on screen.");
+
+    public void WaitForPicture(string name) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByControlType(ControlType.Image).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" shows no picture.");
+
+    public void WaitForDetail(string title) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByAutomationId("DetailTitle").And(condition.ByName(title))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{title}\" did not open.");
+
+    public void WaitForRows(params string[] titles) => Retry.WhileFalse(
+        () => Find("RecordList") is { } list
+            && list.FindAllDescendants(condition => condition.ByAutomationId("RowTitle")).Select(row => row.Name).SequenceEqual(titles),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"The list never showed just {string.Join(", ", titles)}.");
+
+    public void OpenRow(string title)
+    {
+        var row = Retry.WhileNull(
+            () => Find("RecordList")?.FindFirstDescendant(
+                condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(title))),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"\"{title}\" is not in the list.").Result!;
+        row.Patterns.SelectionItem.Pattern.Select();
+    }
+
+    public void OpenLink(string title) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByAutomationId("DetailLink").And(condition.ByName(title))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{title}\" is not linked.").Result!.Patterns.Invoke.Pattern.Invoke();
+
+    public void Choose(string automationId, int index) => WaitFor(automationId).AsComboBox().Select(index);
+
+    public void Toggle(string automationId) => WaitFor(automationId).Patterns.Toggle.Pattern.Toggle();
+
+    public void Resize(int logicalWidth, int logicalHeight) => Resize(Window, logicalWidth, logicalHeight);
 
     public void Press(string automationId)
     {
@@ -190,10 +242,15 @@ public sealed class CupcakeAppDriver : IDisposable
         application = Application.Launch(start);
         var window = application.GetMainWindow(automation, Timeout)
             ?? throw new InvalidOperationException("Cupcake did not show its main window.");
+        Resize(window, LogicalWidth, LogicalHeight);
+        return window;
+    }
+
+    private static void Resize(Window window, int logicalWidth, int logicalHeight)
+    {
         var handle = window.Properties.NativeWindowHandle.Value;
         var scale = NativeMethods.GetDpiForWindow(handle) / 96.0;
         NativeMethods.SetWindowPos(
-            handle, 0, 0, 0, (int)(LogicalWidth * scale), (int)(LogicalHeight * scale), NativeMethods.NoZOrderNoActivate);
-        return window;
+            handle, 0, 0, 0, (int)(logicalWidth * scale), (int)(logicalHeight * scale), NativeMethods.NoZOrderNoActivate);
     }
 }

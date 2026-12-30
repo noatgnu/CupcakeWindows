@@ -1,6 +1,6 @@
 namespace Cupcake.Core.Notebooks.Entities;
 
-public sealed class CachedStoredReagentAnnotation
+public sealed class CachedStoredReagentAnnotation : IServerKeyed
 {
     public required long ServerId { get; set; }
 

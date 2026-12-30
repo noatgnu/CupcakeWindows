@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using Cupcake.Core.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,23 @@ public sealed class Notebook
         {
             throw new NotebookUnavailableException(
                 "Cupcake couldn't open this notebook. Nothing in it was changed or deleted.", exception);
+        }
+    }
+
+    public static bool HasUnsentChanges(string databaseFile)
+    {
+        try
+        {
+            using var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder { DataSource = databaseFile, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT EXISTS (SELECT 1 FROM \"OutboxEntries\")";
+            return Convert.ToBoolean(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        catch (DbException)
+        {
+            return true;
         }
     }
 

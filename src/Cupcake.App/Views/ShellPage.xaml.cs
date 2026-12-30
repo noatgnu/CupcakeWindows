@@ -12,6 +12,7 @@ namespace Cupcake.App.Views;
 
 public sealed partial class ShellPage : Page
 {
+    private readonly NavigationViewItem notificationsItem;
     private readonly NavigationViewItem settingsItem;
 
     public ShellPage()
@@ -21,7 +22,7 @@ public sealed partial class ShellPage : Page
         AddItem(Navigation.MenuItems, AppSection.Sessions, "\uE823");
         AddItem(Navigation.MenuItems, AppSection.Jobs, "\uE77F");
         AddItem(Navigation.MenuItems, AppSection.Inventory, "\uE7B8");
-        AddItem(Navigation.FooterMenuItems, AppSection.Notifications, "\uEA8F");
+        notificationsItem = AddItem(Navigation.FooterMenuItems, AppSection.Notifications, "\uEA8F");
         settingsItem = AddItem(Navigation.FooterMenuItems, AppSection.Settings, "\uE713");
         Loaded += OnLoaded;
     }
@@ -40,6 +41,7 @@ public sealed partial class ShellPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        (ContentFrame.Content as BrowsePage)?.ViewModel?.Dispose();
         if (ViewModel is { } viewModel)
         {
             viewModel.Sync.PropertyChanged -= OnSyncChanged;
@@ -101,11 +103,22 @@ public sealed partial class ShellPage : Page
 
     private void OnSyncChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SyncViewModel.AttentionCount) && sender is SyncViewModel sync)
+        if (sender is not SyncViewModel sync)
         {
-            settingsItem.InfoBadge = sync.AttentionCount > 0 ? new InfoBadge { Value = sync.AttentionCount } : null;
+            return;
+        }
+
+        if (e.PropertyName == nameof(SyncViewModel.AttentionCount))
+        {
+            settingsItem.InfoBadge = Count(sync.AttentionCount);
+        }
+        else if (e.PropertyName == nameof(SyncViewModel.UnreadNotifications))
+        {
+            notificationsItem.InfoBadge = Count(sync.UnreadNotifications);
         }
     }
+
+    private static InfoBadge? Count(int count) => count > 0 ? new InfoBadge { Value = count } : null;
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
@@ -120,7 +133,9 @@ public sealed partial class ShellPage : Page
         }
         else
         {
-            ContentFrame.Navigate(typeof(SectionPage), new SectionViewModel(section));
+            ContentFrame.Navigate(typeof(BrowsePage), ViewModel.CreateBrowser(section));
         }
+
+        ContentFrame.BackStack.Clear();
     }
 }
