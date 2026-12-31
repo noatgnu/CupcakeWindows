@@ -240,6 +240,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Padding="24,0,24,8" Spacing="8">
@@ -317,7 +318,24 @@
                 Message="{x:Bind ViewModel.Notice, Mode=OneWay}"
                 Severity="Informational" />
         </StackPanel>
-        <ScrollViewer x:Name="Scroller" Grid.Row="1" Padding="24,0,24,24">
+        <controls:SheetBar
+            Grid.Row="1"
+            Margin="24,0,24,8"
+            Chosen="OnEdit"
+            Search="{x:Bind ViewModel.Search, Mode=TwoWay}"
+            Sheet="{x:Bind ViewModel.Sheet, Mode=OneWay}"
+            ShowsGrid="{x:Bind ViewModel.ShowsGrid, Mode=OneWay}" />
+        <controls:SheetGrid
+            Grid.Row="2"
+            Margin="24,0,24,24"
+            Chosen="OnEdit"
+            Sheet="{x:Bind ViewModel.Sheet, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.ShowsGrid, Mode=OneWay}" />
+        <ScrollViewer
+            x:Name="Scroller"
+            Grid.Row="2"
+            Padding="24,0,24,24"
+            Visibility="{x:Bind ViewModel.ShowsItems, Mode=OneWay}">
             <ItemsRepeater
                 x:Name="Repeater"
                 MaxWidth="800"

@@ -123,6 +123,19 @@ public sealed class MetadataEditTests : IDisposable
         Assert.Equal((40, "human"), (column.ServerId, column.Value));
     }
 
+    [Theory]
+    [InlineData("2027-03-10T12:00:00Z", "mine")]
+    [InlineData("2027-03-10T12:00:02+00:00", "theirs")]
+    public async Task ARefreshThatStartedBeforeAnEditWasSentKeepsTheNewerValue(string readAt, string expected)
+    {
+        var column = Column(5);
+        (column.Value, column.UpdatedAt) = ("mine", "2027-03-10T12:00:01Z");
+        await harness.SaveAsync(new CachedMetadataTable { ServerId = 2, Name = "T" }, column);
+        harness.On("GET metadata-tables/2/", TableJson(2, ColumnJson(5, "theirs", readAt)));
+        await harness.Sync.Records.MetadataTableAsync(2, Cancellation);
+        Assert.Equal(expected, (await harness.ReadAsync(context => context.MetadataColumns.SingleAsync(Cancellation))).Value);
+    }
+
     private static CachedMetadataColumn Column(long id) =>
         new() { ServerId = id, MetadataTableServerId = 2, Name = "organism", Type = "characteristics", UpdatedAt = "t1" };
 

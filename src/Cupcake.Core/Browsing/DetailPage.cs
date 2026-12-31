@@ -1,4 +1,5 @@
 using Cupcake.Core.Editing;
+using Cupcake.Core.Metadata.Sheets;
 
 namespace Cupcake.Core.Browsing;
 
@@ -9,6 +10,10 @@ public sealed record DetailPage(string Title, RowList<DetailSection> Sections)
     public RowList<DetailChoice> Choices { get; init; } = [];
 
     public RowList<EditOption> Edits { get; init; } = [];
+
+    public SheetTable? Sheet { get; init; }
+
+    public bool ShowsGrid { get; init; }
 }
 
 public sealed record DetailSection(string Title, RowList<DetailItem> Items)
@@ -25,6 +30,8 @@ public sealed record DetailChoice(string Key, string Label, RowList<string> Opti
 
 public sealed class DetailChoices : Dictionary<string, int>
 {
+    public string Search { get; set; } = "";
+
     public int Get(string key) => TryGetValue(key, out var value) ? value : 0;
 
     public bool IsOn(string key) => Get(key) != 0;

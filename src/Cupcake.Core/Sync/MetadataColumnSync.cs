@@ -112,6 +112,20 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<SamplePoolDto>> RefreshPoolsAsync(long tableServerId, CancellationToken cancellationToken)
+    {
+        if (tableServerId < 0)
+        {
+            return [];
+        }
+
+        var pools = await connection.GetAllAsync<SamplePoolDto>("sample-pools/", "metadata_table_id", tableServerId, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.SaveAsync(context => MetadataRows.StorePoolsAsync(context, tableServerId, pools, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+        return pools;
+    }
+
     private static void RequireServerColumn(long columnServerId)
     {
         if (columnServerId < 0)

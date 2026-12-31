@@ -9,9 +9,11 @@ namespace Cupcake.App.Controls;
 public sealed class FormFields
 {
     private const double MultilineHeight = 120;
+    private const double MultilineMaximum = 320;
     private readonly FormValues values;
     private readonly List<Func<string?>> checks = [];
     private readonly List<Func<Task>> commits = [];
+    private readonly Dictionary<string, Action<string>> texts = [];
 
     public FormFields(EditForm form, FormValues values)
     {
@@ -20,13 +22,14 @@ public sealed class FormFields
         Views = [.. form.Fields.Select(field => views[field.Key])];
         foreach (var field in form.Fields.Where(field => field.ShownWhen.Length > 0))
         {
-            var toggle = (ToggleSwitch)views[field.ShownWhen];
             Follow();
-            toggle.Toggled += (_, _) => Follow();
+            Changed += Follow;
 
-            void Follow() => views[field.Key].Visibility = toggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            void Follow() => views[field.Key].Visibility = values.IsShown(field) ? Visibility.Visible : Visibility.Collapsed;
         }
     }
+
+    public event Action? Changed;
 
     public IReadOnlyList<FrameworkElement> Views { get; }
 
@@ -43,7 +46,7 @@ public sealed class FormFields
         }
     }
 
-    public void FocusFirst() => Views.OfType<TextBox>().FirstOrDefault()?.Focus(FocusState.Programmatic);
+    public void FocusFirst() => Views.OfType<Control>().FirstOrDefault(view => view is TextBox or SuggestBox)?.Focus(FocusState.Programmatic);
 
     public async Task CommitAsync()
     {
@@ -57,14 +60,18 @@ public sealed class FormFields
     {
         FrameworkElement view = field switch
         {
-            TextField { Suggestions.Count: > 0 } text => CreateSuggesting(text),
+            TextField text when text.Search is not null || text.Suggestions.Count > 0 => CreateSuggesting(text),
             TextField text => CreateText(text),
             SwitchField toggle => CreateSwitch(toggle),
             DurationField duration => CreateDuration(duration),
             MomentField moment => CreateMoment(moment),
             ChoiceField choice => new OptionPicker(
                 choice.Label, choice.Options, choice.Selected is { } chosen ? [chosen] : [], false, choice.EmptyMessage,
-                selected => values[choice.Key] = selected.Count > 0 ? selected[0] : null),
+                selected =>
+                {
+                    values[choice.Key] = selected.Count > 0 ? selected[0] : null;
+                    Changed?.Invoke();
+                }),
             ChecklistField list => new OptionPicker(
                 list.Label, list.Options, list.Selected, true, list.EmptyMessage, selected => values[list.Key] = selected),
             PeopleField people => new PeoplePicker(people, selected => values[people.Key] = selected),
@@ -76,12 +83,21 @@ public sealed class FormFields
             PhotoField photo => CreatePhoto(photo),
             ShareField share => new SharePanel(share.Share),
             FileField file => CreateFile(file),
+            VariationsField variations => new VariationList(variations, chosen =>
+            {
+                values[variations.Key] = chosen;
+                Changed?.Invoke();
+            }),
             SketchField => new SketchPad(json => values[field.Key] = json),
             CalculatorField { IsMolarity: true } molarity => new MolarityPad(molarity.Reagents, json => values[field.Key] = json),
             CalculatorField => new CalculatorPad(json => values[field.Key] = json),
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
         };
-        AutomationProperties.SetAutomationId(view, $"{field.Key}Field");
+        if (view is not SuggestBox)
+        {
+            AutomationProperties.SetAutomationId(view, $"{field.Key}Field");
+        }
+
         return view;
     }
 
@@ -111,39 +127,39 @@ public sealed class FormFields
 
     private TextBox CreateText(TextField field)
     {
-        var box = new TextBox { Header = field.Label, Text = field.Value };
+        var box = new TextBox { Header = field.Label };
         if (field.IsMultiline)
         {
             box.AcceptsReturn = true;
             box.TextWrapping = TextWrapping.Wrap;
             box.MinHeight = MultilineHeight;
+            box.MaxHeight = MultilineMaximum;
+            ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
         }
 
+        box.Text = field.Value;
+        box.TextChanged += (_, _) => Changed?.Invoke();
+
+        texts[field.Key] = text => box.Text = text;
         Commit(() => values[field.Key] = box.Text.ReplaceLineEndings("\n"));
         return box;
     }
 
-    private AutoSuggestBox CreateSuggesting(TextField field)
+    private SuggestBox CreateSuggesting(TextField field)
     {
-        var box = new AutoSuggestBox { Header = field.Label, Text = field.Value };
-        box.GotFocus += (_, _) => Suggest();
-        box.TextChanged += (_, change) =>
+        var box = new SuggestBox(field, option =>
         {
-            if (change.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+            foreach (var fill in option.Fills)
             {
-                Suggest();
+                if (texts.TryGetValue(fill.Id, out var set))
+                {
+                    set(fill.Label);
+                }
             }
-        };
+        });
+        texts[field.Key] = text => box.Text = text;
         Commit(() => values[field.Key] = box.Text);
         return box;
-
-        void Suggest()
-        {
-            box.ItemsSource = field.Suggestions
-                .Where(known => known.Contains(box.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) && known != box.Text)
-                .ToList();
-            box.IsSuggestionListOpen = true;
-        }
     }
 
     private RichTextEditor CreateRichText(RichTextField field)
@@ -156,6 +172,7 @@ public sealed class FormFields
     private NumberBox CreateNumber(NumberField field)
     {
         var box = new NumberBox { Header = field.Label, Value = field.Value ?? double.NaN };
+        box.ValueChanged += (_, _) => Changed?.Invoke();
         Commit(() => values[field.Key] = double.IsFinite(box.Value) ? box.Value : null);
         return box;
     }
@@ -195,7 +212,11 @@ public sealed class FormFields
     private ToggleSwitch CreateSwitch(SwitchField field)
     {
         var toggle = new ToggleSwitch { Header = field.Label, IsOn = field.Value };
-        toggle.Toggled += (_, _) => values[field.Key] = toggle.IsOn;
+        toggle.Toggled += (_, _) =>
+        {
+            values[field.Key] = toggle.IsOn;
+            Changed?.Invoke();
+        };
         return toggle;
     }
 

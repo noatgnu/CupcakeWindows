@@ -20,6 +20,10 @@ public abstract record RecordLink
 
     public sealed record MaintenanceLog(long ServerId) : RecordLink;
 
+    public sealed record MetadataTable(long ServerId) : RecordLink;
+
+    public sealed record SamplePools(long TableServerId) : RecordLink;
+
     public sealed record StoredReagent(Guid ClientId) : RecordLink;
 
     public sealed record Location(long ServerId) : RecordLink;

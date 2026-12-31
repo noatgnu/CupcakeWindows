@@ -1,6 +1,7 @@
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Editing;
+using Cupcake.Core.Metadata.Sheets;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
@@ -73,6 +74,7 @@ public sealed class EditScenario
         await StorageAsync();
         await InstrumentAsync();
         await JobAsync(protocol.Owner!.Value, instrument.Id);
+        await MetadataAsync();
     }
 
     private async Task InstrumentAsync()
@@ -138,6 +140,70 @@ public sealed class EditScenario
 
         async Task InSectionAsync(string title, string label, params (string Key, object? Value)[] entries) =>
             await EditAsync(SectionOf(await RefreshAsync(link), title).Edits.Single(option => option.Label == label).Edit, entries);
+    }
+
+    private async Task SheetAsync(RecordLink link)
+    {
+        const string Part = "characteristics[organism part]";
+        var editor = new SheetEditor(source);
+        var sheet = (await RefreshAsync(link)).Sheet!;
+        var index = sheet.Columns.Index().Single(column => column.Item.Title == Part).Index;
+        var fill = SheetEdit.FillSeries(sheet, new SheetRange(new SheetPosition(index, 1)), new SampleSeries("lobe {n}", 1, 1, 0));
+        Assert.Equal("Fill Series: 3 cells updated", (await editor.ApplyAsync(fill, backend.CancellationToken)).Status);
+        Assert.Equal(["lobe 1", "lobe 2", "lobe 3"], ValuesIn(await RefreshAsync(link)));
+        Assert.Equal("Undo Fill Series: 3 cells updated", (await editor.UndoAsync(backend.CancellationToken)).Status);
+        Assert.Equal(["unknown", "unknown", "unknown"], ValuesIn(await RefreshAsync(link)));
+
+        await backend.PostAsync<UpdateColumnValueRequest, UpdateColumnValueResponse>(
+            $"metadata-columns/{sheet.Columns[index].Id}/update_column_value/",
+            new UpdateColumnValueRequest { Value = "liver", ValueType = ColumnValueUpdateType.SampleSpecific, SampleIndices = [2] });
+        var refused = await editor.ApplyAsync(fill, backend.CancellationToken);
+        Assert.Equal($"The column {Part} changed on the server. The latest values are now shown.", refused.Problem);
+        Assert.Equal(["unknown", "liver", "unknown"], ValuesIn(await OpenAsync(link)));
+
+        IEnumerable<string> ValuesIn(DetailPage page) => page.Sheet!.Columns[index].Cells.Select(cell => cell.Value);
+    }
+
+    private async Task ToolsAsync(RecordLink.MetadataTable link)
+    {
+        const string Organism = "characteristics[organism]";
+        const string Part = "characteristics[organism part]";
+        var before = (await RefreshAsync(link)).Sheet!;
+        var organism = before.Columns.Single(column => column.Title == Organism).Id;
+        var part = before.Columns.Single(column => column.Title == Part).Id;
+        var combined = await EditAsync(
+            new RecordEdit.AutofillColumn(part),
+            ("mode", "combinations"),
+            ("target", 3.0),
+            ("strategy", "Sequential"),
+            ("variations", new RowList<AutofillVariation>(
+                [new($"{part}", VariationKind.List) { Values = "liver, brain" }, new($"{organism}", VariationKind.Pattern) { Pattern = "strain {i}", Count = 3 }])));
+        Assert.Equal("Modified 3 samples across 2 columns.", combined.Report!.Message);
+        Assert.Equal(["liver", "brain", "liver"], await ValuesAsync(Part));
+        Assert.Equal(["strain 1", "strain 2", "strain 3"], await ValuesAsync(Organism));
+
+        var pools = new RecordLink.SamplePools(link.ServerId);
+        await EditAsync(new RecordEdit.NewSamplePool(link.ServerId), ("name", "Pool A"), ("pooledOnly", "1-2"), ("reference", true));
+        var page = await RefreshAsync(pools);
+        var pool = Assert.IsType<EntryItem>(Assert.Single(page.Sections[0].Items));
+        Assert.Equal(("Pool A", "2 samples", "Only in this pool: 1-2"), (pool.Title, pool.Detail, pool.Text));
+        Assert.Contains(page.Sections[1].Items, item => item is FieldItem { Label: Part });
+        await ChooseAsync(pool, "Edit Sample Pool", ("name", "Pool B"), ("independent", "3"), ("reference", false));
+        pool = Assert.IsType<EntryItem>(Assert.Single((await RefreshAsync(pools)).Sections[0].Items));
+        Assert.Equal(("Pool B", "3 samples"), (pool.Title, pool.Detail));
+        Assert.Empty(pool.Badges);
+
+        var replaced = await EditAsync(new RecordEdit.ReplaceColumnValue(part), ("find", "liver"), ("replace", "kidney"));
+        Assert.StartsWith("2 samples updated", replaced.Report!.Message, StringComparison.Ordinal);
+        Assert.Equal(["kidney", "brain", "kidney"], await ValuesAsync(Part));
+        Assert.Equal(
+            "No matching values were found.",
+            (await EditAsync(new RecordEdit.ReplaceColumnValue(part), ("find", "nothing"), ("replace", "kidney"))).Report!.Message);
+        await ChooseAsync(pool, "Delete Sample Pool");
+        Assert.Empty((await RefreshAsync(pools)).Sections[0].Items);
+
+        async Task<IEnumerable<string>> ValuesAsync(string title) =>
+            (await RefreshAsync(link)).Sheet!.Columns.Single(column => column.Title == title).Cells.Select(cell => cell.Value);
     }
 
     private async Task JobAsync(long user, long instrument)
@@ -206,6 +272,79 @@ public sealed class EditScenario
             sketch.PendingFileName = "sketch.json";
             await context.SaveChangesAsync(backend.CancellationToken);
         }
+    }
+
+    private async Task MetadataAsync()
+    {
+        foreach (var name in new[] { "characteristics[organism]", "characteristics[organism part]" })
+        {
+            await backend.PostAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
+                "column-templates/",
+                new CreateColumnTemplateRequest { Name = name, ColumnName = name, ColumnType = "characteristics", DefaultValue = "unknown" });
+        }
+
+        await backend.PostAsync<CreateMetadataTableTemplateRequest, MetadataTableTemplateDto>(
+            "metadata-table-templates/", new CreateMetadataTableTemplateRequest { Name = "Digest template" });
+        await sync.SyncAllAsync();
+        var job = Assert.IsType<RecordLink.Job>((await EditAsync(new RecordEdit.NewJob(), ("name", "Digest"))).Opens);
+        await SendAsync();
+        var create = SectionOf(await RefreshAsync(job), "Metadata Table").Edits.Single().Edit;
+        var template = Assert.IsType<ChoiceField>((await FormAsync(create)).Fields[1]).Options
+            .Single(option => option.Label == "Digest template (personal, 0 columns)");
+        var link = Assert.IsType<RecordLink.MetadataTable>((await EditAsync(create, ("samples", 3.0), ("template", template.Id))).Opens);
+        Assert.Equal(link, Assert.IsType<LinkItem>(SectionOf(await RefreshAsync(job), "Metadata Table").Items[0]).Link);
+
+        var add = SectionOf(await RefreshAsync(link), "Columns (0)").Edits.Single().Edit;
+        var search = Assert.IsType<TextField>((await FormAsync(add)).Fields[0]).Search!;
+        Assert.Equal(
+            ["characteristics[organism part]", "characteristics[organism]"],
+            (await search("organism", backend.CancellationToken)).Select(option => option.Value).Order(StringComparer.Ordinal));
+        await EditAsync(add, ("column", "characteristics[organism]"));
+        await EditAsync(add, ("column", "characteristics[organism part]"));
+        var organism = await ColumnAsync("characteristics[organism]");
+        Assert.Equal("unknown · all samples", organism.Text);
+        var terms = Assert.IsType<TextField>((await FormAsync(organism.Edits[0].Edit)).Fields[0]).Search!;
+        Assert.Empty(await terms("homo", backend.CancellationToken));
+        await ChooseAsync(organism, "Edit Value", ("value", "homo sapiens"));
+        Assert.Equal("Pending sync", Assert.Single(Column(await OpenAsync(link), "characteristics[organism]").Badges).Text);
+        await SendAsync();
+        await ChooseAsync(await ColumnAsync("characteristics[organism]"), "Column Settings", ("mandatory", true), ("staffOnly", true));
+        organism = await ColumnAsync("characteristics[organism]");
+        Assert.Equal(("homo sapiens · all samples", "Staff only"), (organism.Text, Assert.Single(organism.Badges).Text));
+
+        await ChooseAsync(organism, "Edit Samples", ("samples", "1-3"), ("value", "mouse"));
+        await SendAsync();
+        await ChooseAsync(organism, "Edit Samples", ("samples", "2"), ("value", "rat"));
+        await SendAsync();
+        Assert.Equal("mouse · samples 1, 3\nrat · sample 2", (await ColumnAsync("characteristics[organism]")).Text);
+        await ChooseAsync(organism, "Edit Samples", ("samples", "1-2"), ("value", "yeast"));
+        await SendAsync();
+        Assert.Equal("yeast · samples 1 to 2\nmouse · sample 3", (await ColumnAsync("characteristics[organism]")).Text);
+
+        await SheetAsync(link);
+        await ToolsAsync(link);
+        await ChooseAsync(await RefreshAsync(link), "Remove Samples", ("samples", "2"));
+        Assert.Equal("strain 1 · sample 1\nstrain 3 · sample 2", (await ColumnAsync("characteristics[organism]")).Text);
+        await ChooseAsync(await RefreshAsync(link), "Edit Table", ("name", "Digest samples"), ("samples", 5.0), ("description", "Two pools"));
+        await ChooseAsync(await RefreshAsync(link), "Edit Table", ("description", ""), ("locked", true));
+        var page = await RefreshAsync(link);
+        Assert.Equal(("Digest samples", "Locked"), (page.Title, Assert.Single(page.Badges).Text));
+        Assert.Contains(new FieldItem("Samples", "5"), page.Sections[0].Items);
+        Assert.DoesNotContain(page.Sections[0].Items, item => item is FieldItem { Label: "Description" });
+        await ChooseAsync(page, "Edit Table", ("locked", false));
+        var form = await FormAsync((await RefreshAsync(link)).Edits.Single(option => option.Label == "Edit Table").Edit);
+        var values = form.CreateValues();
+        values["samples"] = 1.0;
+        var needed = await Assert.ThrowsAsync<ConfirmationNeededException>(() => form.SubmitAsync(values, backend.CancellationToken));
+        values.ConfirmedTopic = needed.Topic;
+        await form.SubmitAsync(values, backend.CancellationToken);
+        Assert.Equal("strain 1", (await ColumnAsync("characteristics[organism]")).Text);
+        await ChooseAsync(await ColumnAsync("characteristics[organism part]"), "Remove Column");
+        Assert.Equal("characteristics[organism]", Assert.IsType<EntryItem>(Assert.Single((await RefreshAsync(link)).Sections[1].Items)).Title);
+
+        async Task<EntryItem> ColumnAsync(string name) => Column(await RefreshAsync(link), name);
+
+        static EntryItem Column(DetailPage page, string name) => page.Sections[1].Items.Cast<EntryItem>().Single(row => row.Detail.StartsWith($"{name} ·", StringComparison.Ordinal) || row.Title == name);
     }
 
     private static string Text(long id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);

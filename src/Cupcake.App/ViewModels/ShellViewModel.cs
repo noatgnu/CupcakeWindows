@@ -18,7 +18,7 @@ public sealed partial class ShellViewModel : IDisposable
         this.navigator = navigator;
         OffersImport = offersImport;
         Sync = new SyncViewModel(session);
-        source = new BrowseSource(session.Notebook!, session.Sync, () => Sync.WorksOffline, TimeProvider.System);
+        source = new BrowseSource(session.Notebook!, session.Sync, () => Sync.WorksOffline, TimeProvider.System, session.Preferences);
         Timers = new TimerWatcher(source);
     }
 

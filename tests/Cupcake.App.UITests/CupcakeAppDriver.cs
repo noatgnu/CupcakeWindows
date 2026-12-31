@@ -9,12 +9,14 @@ using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
 using FlaUI.Core.Tools;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 
 namespace Cupcake.App.UITests;
 
 public sealed class CupcakeAppDriver : IDisposable
 {
+    private const ushort DownArrow = 0x50;
     private const int LogicalWidth = 1200;
     private const int LogicalHeight = 700;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
@@ -205,6 +207,42 @@ public sealed class CupcakeAppDriver : IDisposable
         throwOnTimeout: true,
         timeoutMessage: $"\"{name}\" is not offered.").Result!.Patterns.SelectionItem.Pattern.AddToSelection();
 
+    public void ChooseSuggestion(string name) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" is not suggested.").Result!.Patterns.Invoke.Pattern.Invoke();
+
+    public void PressCell(string column, int sample) => WaitForCell(column, sample, "").Patterns.Invoke.Pattern.Invoke();
+
+    public AutomationElement WaitForCell(string column, int sample, string start) => Retry.WhileNull(
+        () => Find("SheetGrid")?.FindAllDescendants(condition => condition.ByAutomationId("SheetCell"))
+            .FirstOrDefault(cell => cell.Name.StartsWith($"{column}, sample {sample}, {start}", StringComparison.Ordinal)),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"{column}, sample {sample} never showed \"{start}\".").Result!;
+
+    public void PressKeys(string column, int sample, params VirtualKeyShort[] keys)
+    {
+        FocusCell(column, sample);
+        Keyboard.TypeSimultaneously(keys);
+    }
+
+    public void StretchDown(string column, int sample)
+    {
+        FocusCell(column, sample);
+        using (Keyboard.Pressing(VirtualKeyShort.SHIFT))
+        {
+            Keyboard.TypeScanCode(DownArrow, isExtendedKey: true);
+        }
+    }
+
+    public void Dismiss()
+    {
+        Press("CloseButton");
+        Retry.WhileNotNull(() => Find("EditDialog"), Timeout, throwOnTimeout: true, timeoutMessage: "The dialog stayed open.");
+    }
+
     public void Draw(string automationId)
     {
         var area = WaitFor(automationId).BoundingRectangle;
@@ -256,7 +294,13 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void Open(AppSection section)
     {
-        WaitFor($"{section}NavigationItem").Patterns.SelectionItem.Pattern.Select();
+        var item = $"{section}NavigationItem";
+        if (Find(item) is null)
+        {
+            Press("TogglePaneButton");
+        }
+
+        WaitFor(item).Patterns.SelectionItem.Pattern.Select();
         Retry.WhileFalse(() => SectionTitle == section.Label(), Timeout, throwOnTimeout: true);
     }
 
@@ -266,6 +310,14 @@ public sealed class CupcakeAppDriver : IDisposable
         automation.Dispose();
         CredentialLocker.RemoveAll(Instances.Load().Accounts);
         Directory.Delete(dataRoot, recursive: true);
+    }
+
+    private void FocusCell(string column, int sample)
+    {
+        var cell = WaitForCell(column, sample, "");
+        Window.SetForeground();
+        cell.Focus();
+        Retry.WhileFalse(() => cell.Properties.HasKeyboardFocus.Value, Timeout, throwOnTimeout: true);
     }
 
     private static void ChangeNotebook(Notebook notebook, Func<NotebookContext, Task> change)

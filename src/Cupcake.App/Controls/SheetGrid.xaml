@@ -1,0 +1,175 @@
+<UserControl
+    x:Class="Cupcake.App.Controls.SheetGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cupcake.App.Controls"
+    IsTabStop="False">
+    <UserControl.Resources>
+        <Style TargetType="controls:SheetCellButton">
+            <Setter Property="UseSystemFocusVisuals" Value="False" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="controls:SheetCellButton">
+                        <Grid
+                            x:Name="Root"
+                            Background="Transparent"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,1,1">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CellStates">
+                                    <VisualState x:Name="Plain" />
+                                    <VisualState x:Name="Required">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xE7BA;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Invalid">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xEA39;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="NotApplicable">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorNeutralBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xE738;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorNeutralBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Locked">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorNeutralBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xE72E;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorNeutralBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Waiting">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xE895;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorAttentionBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="NotSaved">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                                            <Setter Target="Mark.Glyph" Value="&#xE7BA;" />
+                                            <Setter Target="Mark.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                                            <Setter Target="Mark.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="CellSelection">
+                                    <VisualState x:Name="Unselected" />
+                                    <VisualState x:Name="InRange">
+                                        <VisualState.Setters>
+                                            <Setter Target="Shade.Opacity" Value="0.15" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Focused">
+                                        <VisualState.Setters>
+                                            <Setter Target="Shade.Opacity" Value="0.15" />
+                                            <Setter Target="Outline.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Rectangle x:Name="Shade" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0" />
+                            <Grid Padding="8,0" ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    x:Name="Mark"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="12"
+                                    Visibility="Collapsed" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    MaxLines="2"
+                                    Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                            <Border
+                                x:Name="Outline"
+                                Margin="0,0,-1,-1"
+                                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                BorderThickness="2"
+                                Visibility="Collapsed" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid
+            x:Name="Frame"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="152" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,1,1">
+                <TextBlock
+                    Margin="10,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="Sample" />
+            </Border>
+            <Canvas
+                x:Name="Headers"
+                Grid.Column="1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                SizeChanged="OnFrozenResized"
+                TabFocusNavigation="Once" />
+            <Canvas x:Name="Labels" Grid.Row="1" SizeChanged="OnFrozenResized" />
+            <ScrollViewer
+                x:Name="Scroller"
+                Grid.Row="1"
+                Grid.Column="1"
+                AutomationProperties.AutomationId="SheetGrid"
+                AutomationProperties.Name="Metadata cells"
+                HorizontalScrollBarVisibility="Auto"
+                HorizontalScrollMode="Auto"
+                IsTabStop="False"
+                SizeChanged="OnScrollerResized"
+                VerticalScrollBarVisibility="Auto"
+                ViewChanged="OnScrolled">
+                <Canvas
+                    x:Name="Cells"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    ContextRequested="OnMenu"
+                    TabFocusNavigation="Once" />
+            </ScrollViewer>
+        </Grid>
+        <TextBlock
+            x:Name="EmptyText"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            TextWrapping="Wrap" />
+    </Grid>
+</UserControl>

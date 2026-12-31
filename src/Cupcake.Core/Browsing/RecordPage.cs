@@ -21,6 +21,8 @@ public abstract class RecordPage
         RecordLink.Project(var id) => new ProjectPage(source, id),
         RecordLink.Instrument(var id) => new InstrumentPage(source, id),
         RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
+        RecordLink.MetadataTable(var id) => new MetadataTablePage(source, id),
+        RecordLink.SamplePools(var id) => new SamplePoolsPage(source, id),
         RecordLink.StoredReagent(var id) => new StoredReagentPage(source, id),
         _ => throw new ArgumentOutOfRangeException(nameof(link), link, null),
     };
@@ -30,6 +32,10 @@ public abstract class RecordPage
 
     public virtual Task RefreshAsync(DetailChoices choices, bool includesNotes, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
+
+    public virtual void Remember(DetailChoices choices)
+    {
+    }
 
     private protected abstract Task<DetailPage?> ReadAsync(
         NotebookContext context, Viewer viewer, DetailChoices choices, CancellationToken cancellationToken);

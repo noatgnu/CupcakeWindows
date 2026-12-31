@@ -10,6 +10,8 @@ public sealed class CachedMetadataColumn : IServerKeyed
 
     public string? DisplayName { get; set; }
 
+    public string Title => string.IsNullOrEmpty(DisplayName) ? Name : DisplayName;
+
     public required string Type { get; set; }
 
     public int ColumnPosition { get; set; }

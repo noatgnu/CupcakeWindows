@@ -116,6 +116,12 @@ public sealed class RecordRefresh
         },
         cancellationToken);
 
+    public Task MetadataTableAsync(long serverId, CancellationToken cancellationToken = default) =>
+        RunAsync(token => services.Columns.RefreshTableAsync(serverId, null, token), cancellationToken);
+
+    internal Task<IReadOnlyList<SamplePoolDto>> SamplePoolsAsync(long tableServerId, CancellationToken cancellationToken) =>
+        RunAsync(token => services.Columns.RefreshPoolsAsync(tableServerId, token), cancellationToken);
+
     public Task SessionFoldersAsync(long sessionServerId, CancellationToken cancellationToken = default) =>
         RunAsync(token => folders.RefreshSessionAsync(sessionServerId, token), cancellationToken);
 

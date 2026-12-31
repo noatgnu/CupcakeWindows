@@ -60,6 +60,7 @@ public sealed class BrowseTests
     {
         using var app = OpenSample();
         app.Resize(560, 700);
+        app.WaitForNoText("Inventory");
 
         app.Open(AppSection.Inventory);
         app.OpenRow(SampleNotebook.Freezer);

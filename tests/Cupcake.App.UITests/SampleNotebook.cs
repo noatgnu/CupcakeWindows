@@ -98,10 +98,15 @@ public static class SampleNotebook
         };
         context.AddRange(project, job);
         context.Add(new CachedInstrumentJobNote { InstrumentJobClientId = job.ClientId, AnnotationText = "Please run the pools first." });
-        context.Add(new CachedMetadataTable { ServerId = 1, Name = "Time course samples", SampleCount = 12 });
+        context.Add(new CachedMetadataTable { ServerId = 1, Name = "Time course samples", SampleCount = 12, CanEdit = true });
         context.Add(new CachedMetadataColumn
         {
             ServerId = 1, MetadataTableServerId = 1, Name = "characteristics[organism]", Type = "characteristics", Mandatory = true, Value = "homo sapiens",
+            ColumnPosition = 1,
+        });
+        context.Add(new CachedMetadataColumn
+        {
+            ServerId = 2, MetadataTableServerId = 1, Name = "source name", Type = "source name", Modifiers = [new("1", "sample 01")],
         });
         context.Add(new CachedInstrument
         {

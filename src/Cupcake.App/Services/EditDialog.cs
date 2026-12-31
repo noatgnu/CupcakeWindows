@@ -32,6 +32,12 @@ public static class EditDialog
         }
 
         content.Children.Add(problem);
+        var preview = form.Preview is null ? null : new PreviewPanel();
+        if (preview is not null)
+        {
+            content.Children.Add(preview);
+        }
+
         if (form.Fields.Count > 0)
         {
             content.MinWidth = FormWidth;
@@ -52,7 +58,28 @@ public static class EditDialog
         var isSaving = false;
         dialog.Opened += (_, _) => fields.FocusFirst();
         dialog.Closing += (_, closing) => closing.Cancel = isSaving;
-        dialog.PrimaryButtonClick += async (_, click) =>
+        dialog.PrimaryButtonClick += async (_, click) => await SubmitAsync(click, choseOther: false);
+        dialog.SecondaryButtonClick += async (_, click) => await SubmitAsync(click, choseOther: true);
+        if (preview is not null)
+        {
+            fields.Changed += async () => await ShowPreviewAsync();
+            await ShowPreviewAsync();
+        }
+
+        await dialog.ShowAsync();
+        return result;
+
+        async Task ShowPreviewAsync()
+        {
+            await fields.CommitAsync();
+            var shown = form.Preview!(values);
+            preview!.Show(shown);
+            dialog.PrimaryButtonText = shown.SubmitLabel.Length > 0 ? shown.SubmitLabel : form.SubmitLabel;
+            dialog.SecondaryButtonText = shown.OtherLabel;
+            dialog.IsPrimaryButtonEnabled = shown.CanSubmit && !isSaving;
+        }
+
+        async Task SubmitAsync(ContentDialogButtonClickEventArgs click, bool choseOther)
         {
             click.Cancel = true;
             if (isSaving)
@@ -61,6 +88,7 @@ public static class EditDialog
             }
 
             isSaving = true;
+            values.ChoseOther = choseOther;
             problem.IsOpen = false;
             dialog.IsPrimaryButtonEnabled = false;
             try
@@ -76,6 +104,12 @@ public static class EditDialog
                     result = await form.SubmitAsync(values);
                 }
             }
+            catch (ConfirmationNeededException confirmation)
+            {
+                values.ConfirmedTopic = confirmation.Topic;
+                dialog.PrimaryButtonText = confirmation.Label;
+                Report(confirmation.Message, InfoBarSeverity.Warning);
+            }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 Report(Problems.Describe(exception));
@@ -88,12 +122,11 @@ public static class EditDialog
             {
                 dialog.Hide();
             }
-        };
-        await dialog.ShowAsync();
-        return result;
+        }
 
-        void Report(string message)
+        void Report(string message, InfoBarSeverity severity = InfoBarSeverity.Error)
         {
+            problem.Severity = severity;
             problem.Message = message;
             problem.IsOpen = true;
             problem.StartBringIntoView();

@@ -123,6 +123,11 @@ public sealed partial class BrowsePage : Page
         {
             var form = await viewModel.Editor.OpenAsync(option.Edit);
             var result = await EditDialog.ShowAsync(this, form);
+            if (result?.Report is { } report)
+            {
+                await Dialogs.ReportAsync(this, report.Title, report.Message);
+            }
+
             running = null;
             closed.SetResult();
             if (result is not null)

@@ -50,7 +50,7 @@ public sealed partial class ReagentPicker : UserControl
         Content = row;
     }
 
-    public ReagentName Reagent => new(name.Text.Trim(), unit.SelectedItem as string ?? "");
+    public ReagentName Reagent => new(TypedText.Of(name).Trim(), unit.SelectedItem as string ?? "");
 
     private void ChooseUnit(string chosen)
     {

@@ -20,6 +20,8 @@ public sealed class LocalDataPaths
 
     public string InstancesFile => Path.Combine(RootDirectory, "instances.json");
 
+    public string PreferencesFile => Path.Combine(RootDirectory, "preferences.json");
+
     public string SdrfDocumentsDirectory => Path.Combine(RootDirectory, "SdrfDocuments");
 
     public string DownloadsDirectory => Path.Combine(RootDirectory, "Downloads");

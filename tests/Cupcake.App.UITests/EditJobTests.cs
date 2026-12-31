@@ -1,4 +1,5 @@
 using Cupcake.Core.Navigation;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Cupcake.App.UITests;
@@ -6,6 +7,23 @@ namespace Cupcake.App.UITests;
 [Collection("Cupcake app")]
 public sealed class EditJobTests
 {
+    [Fact]
+    public void EveryLineOfADescriptionSurvivesAnEdit()
+    {
+        const string Description = "First line\nSecond line";
+        using var app = BrowseTests.OpenSample();
+        app.Restart(() => app.ChangeOfflineNotebook(async context =>
+            (await context.Projects.FirstAsync(project => project.ProjectName == SampleNotebook.Project)).ProjectDescription = Description));
+        app.Open(AppSection.Jobs);
+        app.OpenRow(SampleNotebook.Job);
+        app.OpenLink(SampleNotebook.Project);
+        app.PressEdit("Edit Project");
+        app.Enter("nameField", "Renamed");
+        app.Submit();
+        app.WaitForDetail("Renamed");
+        Assert.Equal(Description, app.ReadOfflineNotebook(context => context.Projects.Single(project => project.ProjectName == "Renamed").ProjectDescription));
+    }
+
     [Fact]
     public void AProjectAndItsJobAreMadeOffline()
     {

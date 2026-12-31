@@ -11,16 +11,31 @@ public abstract record FormField(string Key, string Label)
 
     public string ShownWhen { get; init; } = "";
 
+    public RowList<string> ShownFor { get; init; } = [];
+
     internal abstract object? InitialValue { get; }
 
     internal virtual bool IsMissing(object? value) => value is null;
 }
+
+public sealed record SuggestedText(string Value, string Label, string Detail)
+{
+    public RowList<FormOption> Fills { get; init; } = [];
+
+    public override string ToString() => Value;
+}
+
+public delegate Task<IReadOnlyList<SuggestedText>> TextSearch(string search, CancellationToken cancellationToken);
 
 public sealed record TextField(string Key, string Label, string Value = "") : FormField(Key, Label)
 {
     public bool IsMultiline { get; init; }
 
     public RowList<string> Suggestions { get; init; } = [];
+
+    public TextSearch? Search { get; init; }
+
+    public Func<string, string?>? Warning { get; init; }
 
     internal override object InitialValue => Value;
 
@@ -141,6 +156,51 @@ public sealed record CalculatorField(string Key, string Label, bool IsMolarity) 
 
 public sealed record ReagentWeight(string Name, double MolecularWeight);
 
+public enum VariationKind
+{
+    Range,
+    List,
+    Pattern,
+}
+
+public sealed record AutofillVariation(string ColumnId = "", VariationKind Kind = VariationKind.Range)
+{
+    public double? Start { get; init; } = 1;
+
+    public double? End { get; init; } = 10;
+
+    public double? Step { get; init; } = 1;
+
+    public string Values { get; init; } = "";
+
+    public string Pattern { get; init; } = "{i}";
+
+    public double? Count { get; init; } = 10;
+}
+
+public sealed record VariationsField(string Key, string Label, RowList<FormOption> Columns) : FormField(Key, Label)
+{
+    internal override object InitialValue => new RowList<AutofillVariation>([]);
+}
+
+public sealed record PreviewLine(string Title, string Detail, string Note, BadgeTone Tone);
+
+public sealed record FormPreview(string Summary, RowList<PreviewLine> Lines)
+{
+    public string SubmitLabel { get; init; } = "";
+
+    public bool CanSubmit { get; init; } = true;
+
+    public string OtherLabel { get; init; } = "";
+}
+
+public sealed class ConfirmationNeededException(string message, string label, string topic) : Exception(message)
+{
+    public string Label { get; } = label;
+
+    public string Topic { get; } = topic;
+}
+
 public sealed class FormValues
 {
     private readonly Dictionary<string, object?> values;
@@ -155,6 +215,10 @@ public sealed class FormValues
         get => values[key];
         set => values[key] = values.ContainsKey(key) ? value : throw new ArgumentException($"There is no field {key}.", nameof(key));
     }
+
+    public string ConfirmedTopic { get; set; } = "";
+
+    public bool ChoseOther { get; set; }
 
     public string Text(string key) => ((string?)values[key] ?? "").Trim();
 
@@ -176,6 +240,11 @@ public sealed class FormValues
 
     public DateTimeOffset Moment(string key) => (DateTimeOffset)values[key]!;
 
+    public RowList<AutofillVariation> Variations(string key) => values[key] as RowList<AutofillVariation> ?? [];
+
+    public bool IsShown(FormField field) =>
+        field.ShownWhen.Length == 0 || (field.ShownFor.Count == 0 ? IsOn(field.ShownWhen) : field.ShownFor.Contains(Choice(field.ShownWhen) ?? ""));
+
     public RowList<string> Chosen(string key) => values[key] as RowList<string> ?? [];
 }
 
@@ -196,6 +265,8 @@ public sealed class EditForm
     public bool RunsAtOnce { get; init; }
 
     public RowList<FormField> Fields { get; init; } = [];
+
+    public Func<FormValues, FormPreview>? Preview { get; init; }
 
     internal Func<FormValues, string?> Check { get; init; } = _ => null;
 

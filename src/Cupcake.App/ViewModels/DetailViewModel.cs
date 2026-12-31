@@ -26,6 +26,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         page = RecordPage.For(source, link);
         files = new NoteFileLoader(source);
         reloader = new Reloader(LoadAsync);
+        Sheet = new SheetViewModel(source, SheetSavedAsync);
     }
 
     [ObservableProperty]
@@ -54,6 +55,29 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
 
     public bool HasServer => source.Sync is not null;
 
+    public SheetViewModel Sheet { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsItems))]
+    public partial bool ShowsGrid { get; private set; }
+
+    public bool ShowsItems => !ShowsGrid;
+
+    public event Func<Task>? Saved;
+
+    public string Search
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                selected.Search = value;
+                _ = reloader.RestartAsync();
+            }
+        }
+    } = "";
+
     public Action<int>? ResumesAt { get; set; }
 
     public ObservableCollection<object> Items { get; } = [];
@@ -62,6 +86,19 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     {
         await reloader.RestartAsync();
         await RefreshAsync(includesNotes: false);
+    }
+
+    public async Task FinishAsync(EditResult result)
+    {
+        if (result.Changed is { } changed)
+        {
+            Sheet.Record(changed);
+        }
+
+        if (result.ToApply is { } edit)
+        {
+            await Sheet.ApplyAsync(edit);
+        }
     }
 
     public void Reload() => reloader.Request();
@@ -131,6 +168,8 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
             Edits = [];
             Choices = [];
             offered = [];
+            Sheet.Show(null);
+            ShowsGrid = false;
             Items.ReplaceWith([new DetailEmpty("This record isn't in this notebook. It may appear after the next sync.")]);
             return;
         }
@@ -147,6 +186,8 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         }
 
         Offer(loaded.Choices);
+        Sheet.Show(loaded.Sheet);
+        ShowsGrid = loaded.ShowsGrid;
         Items.ReplaceWith([.. loaded.Sections.SelectMany(Flatten)]);
         Resume();
     }
@@ -190,8 +231,18 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
             selected[choice.Key] = choice.Selected;
         }
 
+        page.Remember(selected);
         await reloader.RestartAsync();
         await RefreshAsync(includesNotes: false);
+    }
+
+    private async Task SheetSavedAsync()
+    {
+        await reloader.RestartAsync();
+        if (Saved is { } saved)
+        {
+            await saved();
+        }
     }
 
     private IEnumerable<object> Flatten(DetailSection section) =>

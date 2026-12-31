@@ -195,6 +195,11 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     public async Task FinishEditAsync(EditResult result, DetailViewModel? edited)
     {
+        if (edited is not null)
+        {
+            await edited.FinishAsync(result);
+        }
+
         if (result.ClosesRecord && edited is not null && edited == Detail)
         {
             GoBack();
@@ -311,6 +316,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     private void ShowDetail(RecordLink link)
     {
         var opened = new DetailViewModel(source, link);
+        opened.Saved += sync.ReplayAsync;
         Detail = opened;
         _ = opened.OpenAsync();
     }

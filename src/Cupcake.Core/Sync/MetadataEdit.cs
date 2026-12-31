@@ -1,3 +1,4 @@
+using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks.Entities;
 
 namespace Cupcake.Core.Sync;
@@ -10,6 +11,11 @@ internal sealed record MetadataEdit(
     public long? TableServerId => Bulk is null ? Single!.TableServerId : Bulk.TableServerId;
 
     public string? ExpectedUpdatedAt => Bulk is null ? Single!.ExpectedUpdatedAt : Bulk.ExpectedUpdatedAt;
+
+    public IReadOnlyList<int>? Samples =>
+        Bulk is not null ? [.. Bulk.Updates.Select(update => update.SampleIndex)]
+        : Single!.ValueType == ColumnValueUpdateType.SampleSpecific ? Single.SampleIndices ?? []
+        : null;
 
     public static bool IsEdit(OutboxEntry entry) =>
         entry.OperationType is OutboxOperationType.UpdateMetadataColumnValue or OutboxOperationType.BulkUpdateMetadataColumnValues;

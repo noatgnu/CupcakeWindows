@@ -138,6 +138,7 @@ public sealed record UpdateMetadataTableRequest
 
     public bool? SampleCountConfirmed { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public long? LabGroup { get; init; }
 
     public bool? IsPublished { get; init; }

@@ -57,7 +57,7 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
                     new FieldItem("Lab Group", group?.Name ?? "None"),
                     new FieldItem("Staff", job.StaffUsernames.Count > 0 ? string.Join(", ", job.StaffUsernames) : "None"),
                 ]) { Edits = canEdit ? [.. AssignmentEdits(job)] : [] },
-                await MetadataAsync(context, job, cancellationToken).ConfigureAwait(false),
+                await MetadataAsync(context, job, canEdit, cancellationToken).ConfigureAwait(false),
                 await BookingsAsync(context, canEdit && await CanBookAsync(context, job, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false),
                 await NotesAsync(context, showsCrossedOut, rights.CanAddNotes, cancellationToken).ConfigureAwait(false),
             ])
@@ -112,7 +112,8 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
         }
     }
 
-    private static async Task<DetailSection> MetadataAsync(NotebookContext context, CachedInstrumentJob job, CancellationToken cancellationToken)
+    private static async Task<DetailSection> MetadataAsync(
+        NotebookContext context, CachedInstrumentJob job, bool canEdit, CancellationToken cancellationToken)
     {
         var table = await context.MetadataTables.FirstOrDefaultAsync(row => row.ServerId == job.MetadataTableServerId, cancellationToken)
             .ConfigureAwait(false);
@@ -121,6 +122,9 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
             return new DetailSection("Metadata Table", [])
             {
                 EmptyMessage = job.MetadataTableServerId is null ? "No metadata table." : "The metadata table isn't on this computer yet.",
+                Edits = canEdit && job.MetadataTableServerId is null
+                    ? [new EditOption("Create from Template", new RecordEdit.CreateMetadataTable(job.ClientId)) { IsPrimary = true }]
+                    : [],
             };
         }
 
@@ -130,7 +134,7 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
             .ConfigureAwait(false);
         var empty = MetadataSummary.EmptyRequiredCells(columns, table.SampleCount);
         return new DetailSection("Metadata Table", [
-            new FieldItem("Name", table.Name),
+            new LinkItem(table.Name, new RecordLink.MetadataTable(table.ServerId)) { Detail = "Open the metadata table" },
             new FieldItem("Samples", Number(table.SampleCount)),
             new FieldItem("Columns", Number(columns.Count)),
             new FieldItem("Required Empty Cells", Number(empty), empty > 0 ? BadgeTone.Caution : BadgeTone.Good),

@@ -87,6 +87,10 @@ public static class OutboxQueue
             cancellationToken).ConfigureAwait(false);
     }
 
+    internal static async Task<bool> HasWaitingValuesAsync(
+        this NotebookContext context, long columnServerId, CancellationToken cancellationToken) =>
+        (await WaitingEditsAsync(context, columnServerId, cancellationToken).ConfigureAwait(false)).Count > 0;
+
     public static async Task<OutboxEntry> EnqueueAttachAsync(
         this NotebookContext context, AttachLocalSdrfToJobPayload payload, CancellationToken cancellationToken = default)
     {

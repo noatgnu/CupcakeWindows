@@ -1,16 +1,19 @@
 using Cupcake.Core.Browsing.Text;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Storage;
 using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing;
 
-public sealed class BrowseSource(Notebook notebook, NotebookSync? sync, Func<bool> worksOffline, TimeProvider clock)
+public sealed class BrowseSource(Notebook notebook, NotebookSync? sync, Func<bool> worksOffline, TimeProvider clock, ViewPreferences? preferences = null)
 {
     public Moments Moments { get; } = new(clock);
 
     public NotebookSync? Sync { get; } = sync;
+
+    public ViewPreferences? Preferences { get; } = preferences;
 
     public bool IsConnected => Sync is not null && !worksOffline();
 

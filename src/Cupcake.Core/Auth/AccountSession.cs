@@ -2,6 +2,7 @@ using System.Data.Common;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Storage;
 using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +26,8 @@ public sealed class AccountSession(
     private static readonly TimeSpan RevokeTimeout = TimeSpan.FromSeconds(10);
 
     private Task stoppedSync = Task.CompletedTask;
+
+    public ViewPreferences Preferences => notebooks.Preferences;
 
     public KnownAccount? ActiveAccount { get; private set; }
 

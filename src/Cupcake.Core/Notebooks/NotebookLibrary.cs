@@ -7,6 +7,8 @@ public sealed class NotebookLibrary(LocalDataPaths paths)
 {
     private const string DiscardedSuffix = ".discarded";
 
+    public ViewPreferences Preferences { get; } = new(paths.PreferencesFile);
+
     public Notebook OpenStandalone() => Notebook.Open(paths.StandaloneNotebook);
 
     public bool HasStandaloneNotebook => File.Exists(paths.StandaloneNotebook.DatabaseFile);

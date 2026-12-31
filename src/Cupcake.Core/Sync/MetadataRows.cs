@@ -1,3 +1,4 @@
+using Cupcake.Core.Networking;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
@@ -58,6 +59,10 @@ internal static class MetadataRows
             context.Add(row);
             replacesValue = true;
         }
+        else if (ApiDate.Parse(dto.UpdatedAt) < ApiDate.Parse(row.UpdatedAt))
+        {
+            return;
+        }
 
         row.MetadataTableServerId = tableId;
         row.Name = dto.Name;
@@ -78,6 +83,33 @@ internal static class MetadataRows
         if (replacesValue)
         {
             ApplyValue(row, dto);
+        }
+    }
+
+    public static async Task StorePoolsAsync(
+        NotebookContext context, long tableId, IReadOnlyList<SamplePoolDto> pools, CancellationToken cancellationToken)
+    {
+        var ids = pools.Select(pool => pool.Id).ToHashSet();
+        var cached = await context.SamplePools.Where(pool => pool.MetadataTableServerId == tableId).ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        context.RemoveRange(cached.Where(pool => !ids.Contains(pool.ServerId)));
+        foreach (var dto in pools)
+        {
+            var row = await context.SamplePools.FindAsync([dto.Id], cancellationToken).ConfigureAwait(false);
+            if (row is null)
+            {
+                row = new CachedSamplePool { ServerId = dto.Id, MetadataTableServerId = tableId, PoolName = dto.PoolName };
+                context.Add(row);
+            }
+
+            row.MetadataTableServerId = tableId;
+            row.PoolName = dto.PoolName;
+            row.PoolDescription = dto.PoolDescription;
+            row.PooledOnlySamples = [.. dto.PooledOnlySamples];
+            row.PooledAndIndependentSamples = [.. dto.PooledAndIndependentSamples];
+            row.IsReference = dto.IsReference;
+            row.SdrfValue = dto.SdrfValue;
+            row.TotalSamples = dto.TotalSamples ?? row.TotalSamples;
         }
     }
 

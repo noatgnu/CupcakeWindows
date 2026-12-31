@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing;
+using Cupcake.Core.Metadata.Sheets;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.Core.Editing;
@@ -163,6 +164,40 @@ public abstract record RecordEdit
 
     public sealed record AddJobNote(Guid JobClientId, NoteInput Input) : RecordEdit;
 
+    public sealed record CreateMetadataTable(Guid JobClientId) : RecordEdit;
+
+    public sealed record EditMetadataTable(long ServerId) : RecordEdit;
+
+    public sealed record RemoveSamples(long TableServerId) : RecordEdit;
+
+    public sealed record AddMetadataColumn(long TableServerId) : RecordEdit;
+
+    public sealed record EditMetadataColumn(long ServerId) : RecordEdit;
+
+    public sealed record RemoveMetadataColumn(long ServerId) : RecordEdit;
+
+    public sealed record AutofillColumn(long ServerId) : RecordEdit;
+
+    public sealed record ReplaceColumnValue(long ServerId) : RecordEdit;
+
+    public sealed record OpenSamplePools(long TableServerId) : RecordEdit;
+
+    public sealed record NewSamplePool(long TableServerId) : RecordEdit;
+
+    public sealed record EditSamplePool(long ServerId) : RecordEdit;
+
+    public sealed record DeleteSamplePool(long ServerId) : RecordEdit;
+
+    public sealed record EditColumnValue(long ServerId) : RecordEdit;
+
+    public sealed record EditSampleValues(long ColumnServerId, int? Sample = null) : RecordEdit;
+
+    public sealed record FillCells(SheetTable Table, SheetRange Range) : RecordEdit;
+
+    public sealed record PasteCells(SheetTable Table, SheetPosition Start, string Text) : RecordEdit;
+
+    public sealed record ReplaceInCells(SheetTable Table, long? ColumnServerId, bool InWholeTable) : RecordEdit;
+
     public sealed record NewProject : RecordEdit;
 
     public sealed record EditProject(Guid ClientId) : RecordEdit;
@@ -184,4 +219,12 @@ public sealed record EditResult(RecordLink? Opens = null, bool ClosesRecord = fa
     public Uri? OpensPage { get; init; }
 
     public bool Refreshes { get; init; }
+
+    public SheetEdit? Changed { get; init; }
+
+    public SheetEdit? ToApply { get; init; }
+
+    public EditReport? Report { get; init; }
 }
+
+public sealed record EditReport(string Title, string Message);
