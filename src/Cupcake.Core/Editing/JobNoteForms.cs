@@ -23,7 +23,7 @@ internal sealed class JobNoteForms(BrowseSource source, NoteForms notes)
                 return (row, JobRights.Of(row, viewer));
             },
             cancellationToken).ConfigureAwait(false);
-        var hasBothRoles = rights.IsOwner && rights.IsAssigned;
+        var hasBothRoles = rights.IsOwner && rights.RunsJob;
         var body = await notes.FieldAsync(edit.Input, cancellationToken).ConfigureAwait(false);
         return new EditForm
         {

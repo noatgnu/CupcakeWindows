@@ -163,6 +163,23 @@ public sealed class JobEditTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    public async Task OwnersChooseHowToPostOnlyWhenTheyAlsoRunTheJob(bool isAssigned, bool isMember, bool isStaff, bool canChoose)
+    {
+        var job = Job("submitted", Me, isAssigned);
+        job.LabGroupServerId = 6;
+        await SaveAsync(isStaff, job, new CachedLabGroup { ServerId = 6, Name = "Core facility", AllowProcessJobs = true, IsMember = isMember });
+        var edit = new RecordEdit.AddJobNote(job.ClientId, NoteInput.Text);
+        var form = await new RecordEditor(Source).OpenAsync(edit, Cancellation);
+        Assert.Equal(canChoose, form.Fields.Any(field => field.Key == "role"));
+        await RunAsync(Source, edit, ("body", "Ready"));
+        Assert.Equal("user", (await harness.ReadAsync(context => context.InstrumentJobNotes.SingleAsync(Cancellation))).Role);
+    }
+
     [Fact]
     public async Task SomeoneWhoAskedForAndRunsAJobChoosesHowToPost()
     {
