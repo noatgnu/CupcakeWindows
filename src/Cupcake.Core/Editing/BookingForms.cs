@@ -18,7 +18,7 @@ internal sealed class BookingForms(BrowseSource source)
     private const string HasEnd = "hasEnd";
     private const string Maintenance = "maintenance";
 
-    public async Task<EditForm> ForInstrumentAsync(long serverId, CancellationToken cancellationToken)
+    public async Task<EditForm> ForInstrumentAsync(long serverId, bool isAccessKnown, CancellationToken cancellationToken)
     {
         var instrument = await source.ReadAsync(
             (context, _) => context.RequireInstrumentAsync(serverId, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -27,6 +27,7 @@ internal sealed class BookingForms(BrowseSource source)
             Title = "Book Instrument",
             SubmitLabel = "Save",
             Destination = instrument.InstrumentName,
+            Message = isAccessKnown ? "" : "Cupcake couldn't check whether you can book this instrument. The server may turn the booking down.",
             Fields = [.. TimeFields(), new SwitchField(Maintenance, "Maintenance", false)],
             Check = TimeProblem,
             Submit = async (values, token) =>

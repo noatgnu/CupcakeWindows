@@ -23,7 +23,7 @@ public sealed class SheetEditor(BrowseSource source)
 
     public async Task<SheetOutcome> ApplyAsync(SheetEdit edit, CancellationToken cancellationToken = default)
     {
-        var (outcome, saved) = await SendAsync(edit, edit.Label, cancellationToken).ConfigureAwait(false);
+        var (outcome, saved, _) = await SendAsync(edit, edit.Label, false, cancellationToken).ConfigureAwait(false);
         history.Record(saved);
         return outcome;
     }
@@ -35,12 +35,8 @@ public sealed class SheetEditor(BrowseSource source)
             return new SheetOutcome("");
         }
 
-        var (outcome, saved) = await SendAsync(edit.Reversed, $"Undo {edit.Label}", cancellationToken).ConfigureAwait(false);
-        if (!saved.IsEmpty)
-        {
-            history.Undone();
-        }
-
+        var (outcome, saved, failed) = await SendAsync(edit.Reversed, $"Undo {edit.Label}", true, cancellationToken).ConfigureAwait(false);
+        history.Undone(saved.Reversed, failed.Reversed);
         return outcome;
     }
 
@@ -51,31 +47,43 @@ public sealed class SheetEditor(BrowseSource source)
             return new SheetOutcome("");
         }
 
-        var (outcome, saved) = await SendAsync(edit, $"Redo {edit.Label}", cancellationToken).ConfigureAwait(false);
-        if (!saved.IsEmpty)
-        {
-            history.Redone();
-        }
-
+        var (outcome, saved, failed) = await SendAsync(edit, $"Redo {edit.Label}", true, cancellationToken).ConfigureAwait(false);
+        history.Redone(saved, failed);
         return outcome;
     }
 
-    private async Task<(SheetOutcome Outcome, SheetEdit Saved)> SendAsync(SheetEdit edit, string label, CancellationToken cancellationToken)
+    private async Task<(SheetOutcome Outcome, SheetEdit Saved, SheetEdit Failed)> SendAsync(
+        SheetEdit edit, string label, bool keepsNewerValues, CancellationToken cancellationToken)
     {
         var saved = new List<ColumnChange>();
+        var failed = new List<ColumnChange>();
+        var kept = 0;
         var problems = new List<string>();
         var isQueued = false;
         foreach (var change in edit.Columns)
         {
             try
             {
-                isQueued |= await SendAsync(change, cancellationToken).ConfigureAwait(false);
-                saved.Add(change);
+                var current = keepsNewerValues ? await WithoutNewerValuesAsync(change, cancellationToken).ConfigureAwait(false) : change;
+                kept += change.Samples.Count - current.Samples.Count;
+                if (current.Samples.Count > 0)
+                {
+                    isQueued |= await SendAsync(current, cancellationToken).ConfigureAwait(false);
+                    saved.Add(current);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                failed.Add(change);
                 problems.Add(Problems.Describe(exception));
             }
+        }
+
+        if (kept > 0)
+        {
+            problems.Add(kept == 1
+                ? "1 cell was left alone because it has changed since."
+                : $"{kept} cells were left alone because they have changed since.");
         }
 
         var done = edit with { Columns = [.. saved] };
@@ -85,7 +93,24 @@ public sealed class SheetEditor(BrowseSource source)
                 edit.IsEmpty ? "No cells changed" : done.IsEmpty ? "" : $"{label}: {cells} {(isQueued ? "waiting to sync" : "updated")}",
                 string.Join('\n', problems.Distinct()),
                 !done.IsEmpty),
-            done);
+            done,
+            edit with { Columns = [.. failed] });
+    }
+
+    private async Task<ColumnChange> WithoutNewerValuesAsync(ColumnChange change, CancellationToken cancellationToken)
+    {
+        var values = await source.ReadAsync(
+            async (context, viewer) =>
+            {
+                var (column, table) = await MetadataTablePage.RequireEditableAsync(context, viewer, change.ColumnId, cancellationToken)
+                    .ConfigureAwait(false);
+                return ColumnValues.BySample(column, table.SampleCount);
+            },
+            cancellationToken).ConfigureAwait(false);
+        return change with
+        {
+            Samples = [.. change.Samples.Where(sample => sample.Sample <= values.Count && values[sample.Sample - 1].Trim() == sample.Before.Trim())],
+        };
     }
 
     private async Task<bool> SendAsync(ColumnChange change, CancellationToken cancellationToken)

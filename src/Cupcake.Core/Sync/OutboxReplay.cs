@@ -11,13 +11,16 @@ internal sealed class OutboxReplay(SyncConnection connection, SyncServices servi
     {
         foreach (var id in await WaitingIdsAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (await FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } entry)
-            {
-                continue;
-            }
-
-            report(new SyncProgress(SyncDirection.Push, $"Pushing {entry.OperationType.Label()}…"));
-            await SendAsync(entry, cancellationToken).ConfigureAwait(false);
+            await connection.WithoutSendingAsync(
+                async () =>
+                {
+                    if (await FindAsync(id, cancellationToken).ConfigureAwait(false) is { } entry)
+                    {
+                        report(new SyncProgress(SyncDirection.Push, $"Pushing {entry.OperationType.Label()}…"));
+                        await SendAsync(entry, cancellationToken).ConfigureAwait(false);
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
         }
     }
 

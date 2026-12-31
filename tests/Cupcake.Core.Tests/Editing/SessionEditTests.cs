@@ -113,6 +113,15 @@ public sealed class SessionEditTests : IDisposable
         await RunAsync(new RecordEdit.AddNote(session.ClientId, null, NoteInput.Text), ("body", "Gel"));
         await RunAsync(new RecordEdit.ChangeTimer(session.ClientId, step.ClientId, TimeKeeperAction.Start));
         await RunAsync(new RecordEdit.MarkDone(session.ClientId, step.ClientId, step.ClientId, true));
+        await harness.SaveAsync(
+            new CachedAnnotationFolder { ServerId = 20, FolderName = "Gels", SessionServerId = 2 },
+            new CachedAnnotationFolder { ServerId = 21, FolderName = "Raw", ParentFolderServerId = 20 },
+            new CachedAnnotationFolder { ServerId = 22, FolderName = "Scans", ParentFolderServerId = 21 },
+            new CachedAnnotationFolder { ServerId = 30, FolderName = "Other", SessionServerId = 9 },
+            new CachedFolderAnnotation { ServerId = 40, FolderServerId = 22, AnnotationText = "Lane 1" },
+            new CachedFolderAnnotation { ServerId = 41, FolderServerId = 30, AnnotationText = "Lane 2" },
+            new CachedStepVariation { ServerId = 50, StepServerId = 3, SessionServerId = 2, VariationDescription = "Longer", VariationDuration = 90 },
+            new CachedStepVariation { ServerId = 51, StepServerId = 3, SessionServerId = 9, VariationDescription = "Shorter", VariationDuration = 30 });
         var kept = Assert.Single(Directory.GetFiles(harness.Notebook.Paths.AttachmentsDirectory));
         harness.On("DELETE sessions/2/", "", HttpStatusCode.NoContent);
 
@@ -124,6 +133,35 @@ public sealed class SessionEditTests : IDisposable
             await context.Sessions.CountAsync(Cancellation) + await context.StepAnnotations.CountAsync(Cancellation)
             + await context.SessionAnnotations.CountAsync(Cancellation) + await context.TimeKeepers.CountAsync(Cancellation)
             + await context.CompletedItems.CountAsync(Cancellation)));
+        Assert.Equal((30, 41, 51), await harness.ReadAsync(async context => (
+            (await context.AnnotationFolders.SingleAsync(Cancellation)).ServerId,
+            (await context.FolderAnnotations.SingleAsync(Cancellation)).ServerId,
+            (await context.StepVariations.SingleAsync(Cancellation)).ServerId)));
+    }
+
+    [Fact]
+    public async Task ASessionDeletedWhileItIsBeingSentIsDeletedOnTheServerToo()
+    {
+        await harness.SaveAsync(protocol);
+        var opened = Assert.IsType<RecordLink.Session>((await RunAsync(new RecordEdit.NewSession(protocol.ClientId))).Opens);
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var answer = new ManualResetEventSlim();
+        harness.On("POST sessions/", (_, _) =>
+        {
+            sending.SetResult();
+            answer.Wait(Cancellation);
+            return StubHandler.Json(SavedSession);
+        });
+        harness.On("DELETE sessions/2/", "", HttpStatusCode.NoContent);
+        var sync = Task.Run(() => harness.Sync.SyncAllAsync(), Cancellation);
+        await sending.Task.WaitAsync(Cancellation);
+        var deletion = Task.Run(() => RunAsync(new RecordEdit.DeleteSession(opened.ClientId)), Cancellation);
+        await Task.WhenAny(deletion, Task.Delay(300, Cancellation));
+        answer.Set();
+        await Task.WhenAll(sync, deletion);
+        Assert.Contains(harness.Requests.ToList(), request => request.Route == "DELETE sessions/2/");
+        Assert.Equal(0, await harness.ReadAsync(context => context.Sessions.CountAsync(Cancellation)));
+        Assert.Empty(await harness.EntriesAsync());
     }
 
     [Theory]

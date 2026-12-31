@@ -12,6 +12,7 @@ internal delegate Task StorePage<TDto>(NotebookContext context, IReadOnlyList<TD
 internal sealed class SyncConnection(ApiClient client, Notebook notebook)
 {
     private readonly SemaphoreSlim storing = new(1, 1);
+    private readonly SemaphoreSlim sending = new(1, 1);
 
     public ApiClient Client { get; } = client;
 
@@ -41,6 +42,19 @@ internal sealed class SyncConnection(ApiClient client, Notebook notebook)
 
     public Task DeleteAsync(string path, CancellationToken cancellationToken) =>
         Client.SendNoContentAsync(HttpMethod.Delete, path, cancellationToken: cancellationToken);
+
+    public async Task WithoutSendingAsync(Func<Task> work, CancellationToken cancellationToken)
+    {
+        await sending.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await work().ConfigureAwait(false);
+        }
+        finally
+        {
+            sending.Release();
+        }
+    }
 
     public async Task SaveAsync(Func<NotebookContext, Task> change, CancellationToken cancellationToken)
     {

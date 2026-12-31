@@ -93,17 +93,39 @@ public sealed class BrowseSource(Notebook notebook, NotebookSync? sync, Func<boo
         Guid clientId, string path, Func<NotebookContext, Task<IReadOnlyList<string>>> remove, CancellationToken cancellationToken)
         where TRow : class, IServerLinked
     {
-        if (await ServerIdAsync<TRow>(clientId, cancellationToken).ConfigureAwait(false) is { } id)
+        IReadOnlyList<string> files = [];
+        var id = await ServerIdAsync<TRow>(clientId, cancellationToken).ConfigureAwait(false);
+        if (id is null && Sync is { } sync)
         {
-            await OnServerAsync((connection, _, running) => connection.DeleteAsync($"{path}/{id}/", running), cancellationToken).ConfigureAwait(false);
+            await sync.WithoutSendingAsync(
+                async () =>
+                {
+                    id = await ServerIdAsync<TRow>(clientId, cancellationToken).ConfigureAwait(false);
+                    if (id is null)
+                    {
+                        await RemoveHereAsync().ConfigureAwait(false);
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+        else if (id is null)
+        {
+            await RemoveHereAsync().ConfigureAwait(false);
         }
 
-        IReadOnlyList<string> files = [];
-        await WriteAsync(async context => files = await remove(context).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        if (id is not null)
+        {
+            await OnServerAsync((connection, _, running) => connection.DeleteAsync($"{path}/{id}/", running), cancellationToken).ConfigureAwait(false);
+            await RemoveHereAsync().ConfigureAwait(false);
+        }
+
         foreach (var file in files)
         {
             Attachments.Remove(file);
         }
+
+        Task RemoveHereAsync() =>
+            WriteAsync(async context => files = await remove(context).ConfigureAwait(false), cancellationToken);
     }
 
     internal Task SendLaterAsync(NotebookContext context, OutboxOperationType operation, Guid clientId, CancellationToken cancellationToken) =>

@@ -75,7 +75,7 @@ public sealed class RecordEditor(BrowseSource source)
         RecordEdit.EditInstrument(var id) => instruments.EditAsync(id, cancellationToken),
         RecordEdit.SwitchInstrument change => instruments.SwitchAsync(change, cancellationToken),
         RecordEdit.DeleteInstrument(var id) => instruments.DeleteAsync(id, cancellationToken),
-        RecordEdit.BookInstrument(var id) => bookings.ForInstrumentAsync(id, cancellationToken),
+        RecordEdit.BookInstrument(var id, var isAccessKnown) => bookings.ForInstrumentAsync(id, isAccessKnown, cancellationToken),
         RecordEdit.GiveInstrumentAccess(var id) => Task.FromResult(instrumentAccess.Give(id)),
         RecordEdit.ChangeInstrumentAccess(var id) => instrumentAccess.ChangeAsync(id, cancellationToken),
         RecordEdit.RemoveInstrumentAccess removal => Task.FromResult(instrumentAccess.Remove(removal)),

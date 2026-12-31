@@ -74,7 +74,12 @@ internal sealed class MetadataTablePage(BrowseSource source, long serverId) : Re
     {
         var job = await context.InstrumentJobs.FirstOrDefaultAsync(row => row.MetadataTableServerId == table.ServerId, cancellationToken)
             .ConfigureAwait(false);
-        return job is null ? viewer.IsStaff : JobRights.Of(job, viewer).RunsJob;
+        return job switch
+        {
+            null => viewer.IsStaff,
+            { ServerId: null } => JobRights.Of(job, viewer).RunsJob,
+            _ => job.CanEditStaffOnlyColumns,
+        };
     }
 
     private protected override async Task<DetailPage?> ReadAsync(

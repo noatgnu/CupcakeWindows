@@ -112,7 +112,7 @@ public abstract record RecordEdit
 
     public sealed record DeleteInstrument(long ServerId) : RecordEdit;
 
-    public sealed record BookInstrument(long ServerId) : RecordEdit;
+    public sealed record BookInstrument(long ServerId, bool IsAccessKnown = true) : RecordEdit;
 
     public sealed record GiveInstrumentAccess(long InstrumentServerId) : RecordEdit;
 

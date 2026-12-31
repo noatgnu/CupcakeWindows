@@ -107,6 +107,82 @@ public sealed class SheetEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task AnUndoThatPartlyFailsKeepsTheRestForAnotherTry()
+    {
+        var disease = Column(6, "characteristics[disease]", "normal");
+        await SaveAsync(table, organism, disease);
+        worksOffline = true;
+        var editor = new SheetEditor(Source);
+        await editor.ApplyAsync(Paste(await SheetAsync(), "mouse\tcancer", 2), Cancellation);
+        await SetReadonlyAsync(true);
+        var outcome = await editor.UndoAsync(Cancellation);
+        Assert.Equal(("Undo Paste: 1 cell updated", "You can't edit this column."), (Local(outcome.Status), outcome.Problem));
+        Assert.Equal(("human", "cancer"), await SecondSampleAsync());
+        Assert.Equal(("Paste", "Paste"), (editor.UndoLabel, editor.RedoLabel));
+        await SetReadonlyAsync(false);
+        await editor.UndoAsync(Cancellation);
+        Assert.Equal(("human", "normal"), await SecondSampleAsync());
+        Assert.Null(editor.UndoLabel);
+        await SetReadonlyAsync(true);
+        await editor.RedoAsync(Cancellation);
+        Assert.Equal(("human", "normal"), await SecondSampleAsync());
+        await SetReadonlyAsync(false);
+        await editor.RedoAsync(Cancellation);
+        await editor.RedoAsync(Cancellation);
+        Assert.Equal(("mouse", "cancer"), await SecondSampleAsync());
+        Assert.Null(editor.RedoLabel);
+
+        static string Local(string status) => status.Replace("waiting to sync", "updated", StringComparison.Ordinal);
+
+        Task SetReadonlyAsync(bool isReadonly) =>
+            harness.SaveAsync(async context => (await context.MetadataColumns.FindAsync([6L], Cancellation))!.Readonly = isReadonly);
+
+        async Task<(string, string)> SecondSampleAsync()
+        {
+            var columns = (await SheetAsync()).Columns;
+            return (columns[0].ValueAt(2), columns[1].ValueAt(2));
+        }
+    }
+
+    [Fact]
+    public async Task UndoAndRedoLeaveNewerValuesAlone()
+    {
+        await SaveAsync(table, organism);
+        worksOffline = true;
+        var editor = new SheetEditor(Source);
+        await editor.ApplyAsync(Paste(await SheetAsync(), "mouse\nmouse", 2), Cancellation);
+        await SetAsync("mouse", "yeast");
+        var outcome = await editor.UndoAsync(Cancellation);
+        Assert.Equal(("1 cell was left alone because it has changed since.", true), (outcome.Problem, outcome.HasChanges));
+        Assert.Equal(["human", "human", "yeast"], await ValuesAsync());
+        Assert.Null(editor.UndoLabel);
+        await SetAsync("rat", "yeast");
+        outcome = await editor.RedoAsync(Cancellation);
+        Assert.Equal(("1 cell was left alone because it has changed since.", false), (outcome.Problem, outcome.HasChanges));
+        Assert.Equal(["human", "rat", "yeast"], await ValuesAsync());
+        Assert.Equal((null, null), (editor.UndoLabel, editor.RedoLabel));
+
+        Task SetAsync(string second, string third) => harness.SaveAsync(async context =>
+            (await context.MetadataColumns.FindAsync([5L], Cancellation))!.Modifiers = [new("2", second), new("3", third)]);
+    }
+
+    [Theory]
+    [InlineData(4L, true, false, true)]
+    [InlineData(4L, false, true, false)]
+    [InlineData(null, false, true, true)]
+    [InlineData(null, true, false, false)]
+    public async Task TheServerDecidesWhoFillsInStaffColumnsOfItsJobs(long? jobId, bool serverAllows, bool isAssigned, bool canEdit)
+    {
+        organism.StaffOnly = true;
+        await SaveAsync(table, organism, new CachedInstrumentJob
+        {
+            ServerId = jobId, JobName = "Pilot", Status = "submitted", OwnerServerId = 9, MetadataTableServerId = 2,
+            CanEditStaffOnlyColumns = serverAllows, StaffServerIds = isAssigned ? [3] : [],
+        });
+        Assert.Equal(canEdit, Assert.Single((await SheetAsync()).Columns).CanEdit);
+    }
+
+    [Fact]
     public async Task TheGridShowsWhatEachCellNeeds()
     {
         var name = Column(6, "source name", "");

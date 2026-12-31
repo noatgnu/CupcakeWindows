@@ -56,7 +56,8 @@ internal sealed class InstrumentPage(BrowseSource source, long serverId) : Recor
         var canChange = isSaved && viewer.IsStaff;
         var canManage = isSaved && (viewer.IsStaff || (instrument.Enabled && (isOwner || mine is { CanManage: true })));
         var canBook = instrument.MissingSince is null
-            && (viewer.IsStaff || (instrument is { Enabled: true, AcceptsBookings: true } && (management is null || isOwner || mine is not { CanBook: false })));
+            && (viewer.IsStaff || (instrument is { Enabled: true, AcceptsBookings: true } && (management is null || isOwner || mine is { CanBook: true })));
+        var isAccessKnown = Source.Sync is null || management is not null || viewer.IsStaff || isOwner;
         var description = HtmlReader.Read(instrument.InstrumentDescription);
         return new DetailPage(
             instrument.InstrumentName,
@@ -74,7 +75,7 @@ internal sealed class InstrumentPage(BrowseSource source, long serverId) : Recor
                 ])
                 {
                     EmptyMessage = "No bookings.",
-                    Edits = canBook ? [new EditOption("Book", new RecordEdit.BookInstrument(serverId)) { IsPrimary = true }] : [],
+                    Edits = canBook ? [new EditOption("Book", new RecordEdit.BookInstrument(serverId, isAccessKnown)) { IsPrimary = true }] : [],
                 },
                 new DetailSection("Metadata", metadata) { EmptyMessage = "No metadata." },
                 new DetailSection("Maintenance", [

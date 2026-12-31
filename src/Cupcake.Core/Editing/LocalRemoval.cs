@@ -23,8 +23,16 @@ internal static class LocalRemoval
         context.RemoveRange(timers);
         context.RemoveRange(await context.CompletedItems
             .Where(row => row.SessionClientId == sessionClientId).ToListAsync(cancellationToken).ConfigureAwait(false));
-        context.RemoveRange(await context.Sessions
-            .Where(row => row.ClientId == sessionClientId).ToListAsync(cancellationToken).ConfigureAwait(false));
+        var sessions = await context.Sessions
+            .Where(row => row.ClientId == sessionClientId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var serverId in sessions.Select(row => row.ServerId).OfType<long>())
+        {
+            context.RemoveRange(await context.StepVariations
+                .Where(row => row.SessionServerId == serverId).ToListAsync(cancellationToken).ConfigureAwait(false));
+            await FoldersAsync(context, serverId, cancellationToken).ConfigureAwait(false);
+        }
+
+        context.RemoveRange(sessions);
         return files;
     }
 
@@ -168,6 +176,19 @@ internal static class LocalRemoval
             .Where(row => ids.Contains(row.AnnotationClientId)).ToListAsync(cancellationToken).ConfigureAwait(false));
         context.RemoveRange(notes);
         return [.. notes.Select(note => note.PendingFileName).OfType<string>()];
+    }
+
+    private static async Task FoldersAsync(NotebookContext context, long sessionServerId, CancellationToken cancellationToken)
+    {
+        var folders = await context.AnnotationFolders.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var inside = folders.Where(row => row.SessionServerId == sessionServerId).Select(row => row.ServerId).ToHashSet();
+        while (folders.Where(row => row.ParentFolderServerId is { } parent && inside.Contains(parent)).Count(row => inside.Add(row.ServerId)) > 0)
+        {
+        }
+
+        context.RemoveRange(await context.FolderAnnotations
+            .Where(row => inside.Contains(row.FolderServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+        context.RemoveRange(folders.Where(row => inside.Contains(row.ServerId)));
     }
 
     private static async Task QueuedAsync(NotebookContext context, List<Guid> clientIds, CancellationToken cancellationToken) =>

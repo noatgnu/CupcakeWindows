@@ -52,6 +52,27 @@ public sealed class InstrumentEditTests : IDisposable
         Assert.Equal(isStaff, listed.Edits.Count > 0);
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("""{"id": 1, "instrument": 2, "user": 3, "can_view": true, "can_book": false, "can_manage": false}""", false)]
+    [InlineData("""{"id": 1, "instrument": 2, "user": 3, "can_view": true, "can_book": true, "can_manage": false}""", true)]
+    public async Task OnlyPeopleWithAccessCanBook(string permission, bool canBook)
+    {
+        await SaveAsync(isStaff: false, scanner);
+        var before = Assert.Single(Bookings((await RecordPage.For(Source, new RecordLink.Instrument(2)).LoadAsync([], Cancellation))!));
+        Assert.StartsWith("Cupcake couldn't check", (await new RecordEditor(Source).OpenAsync(before.Edit, Cancellation)).Message, StringComparison.Ordinal);
+        harness.On("GET instruments/2/", """{"id": 2, "support_information": []}""")
+            .On("GET instrument-permissions/", permission.Length > 0 ? SyncHarness.Page(permission) : SyncHarness.Page());
+        var edits = Bookings(await RefreshAsync());
+        Assert.Equal(canBook, edits.Count > 0);
+        foreach (var option in edits)
+        {
+            Assert.Empty((await new RecordEditor(Source).OpenAsync(option.Edit, Cancellation)).Message);
+        }
+
+        static RowList<EditOption> Bookings(DetailPage page) => page.Sections.Single(section => section.Title == "Bookings").Edits;
+    }
+
     [Fact]
     public async Task ABookingIsSavedAtOnceAndSentLater()
     {

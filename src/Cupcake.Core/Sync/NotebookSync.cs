@@ -48,6 +48,9 @@ public sealed class NotebookSync
         }
     }
 
+    internal Task WithoutSendingAsync(Func<Task> work, CancellationToken cancellationToken) =>
+        connection.WithoutSendingAsync(work, cancellationToken);
+
     internal Task SaveAsync(Func<NotebookContext, Task> change, CancellationToken cancellationToken) =>
         connection.SaveAsync(change, cancellationToken);
 

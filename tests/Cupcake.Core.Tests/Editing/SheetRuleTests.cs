@@ -117,11 +117,12 @@ public sealed class SheetRuleTests
         }
 
         history.Record(new SheetEdit("nothing", []));
-        history.Undone();
+        var nothing = new SheetEdit("nothing", []);
+        history.Undone(history.NextUndo!, nothing);
         Assert.Equal(("two", "three"), (history.NextUndo!.Label, history.NextRedo!.Label));
-        history.Redone();
-        history.Undone();
-        history.Undone();
+        history.Redone(history.NextRedo!, nothing);
+        history.Undone(history.NextUndo!, nothing);
+        history.Undone(history.NextUndo!, nothing);
         Assert.Null(history.NextUndo);
         history.Record(SheetEdit.Clear(Table, Area(0, 1, 0, 1)));
         Assert.Null(history.NextRedo);

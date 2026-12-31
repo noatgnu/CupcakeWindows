@@ -25,13 +25,21 @@ public sealed class EditHistory(int limit = 50)
         undone.Clear();
     }
 
-    public void Undone() => Move(done, undone);
+    public void Undone(SheetEdit moved, SheetEdit remaining) => Move(done, undone, moved, remaining);
 
-    public void Redone() => Move(undone, done);
+    public void Redone(SheetEdit moved, SheetEdit remaining) => Move(undone, done, moved, remaining);
 
-    private static void Move(List<SheetEdit> from, List<SheetEdit> to)
+    private static void Move(List<SheetEdit> from, List<SheetEdit> to, SheetEdit moved, SheetEdit remaining)
     {
-        to.Add(from[^1]);
         from.RemoveAt(from.Count - 1);
+        if (!remaining.IsEmpty)
+        {
+            from.Add(remaining);
+        }
+
+        if (!moved.IsEmpty)
+        {
+            to.Add(moved);
+        }
     }
 }
