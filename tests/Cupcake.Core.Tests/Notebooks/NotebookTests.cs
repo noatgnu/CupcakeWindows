@@ -34,7 +34,7 @@ public sealed class NotebookTests : IDisposable
         using var context = library.OpenStandalone().CreateContext();
 
         Assert.False(context.Database.HasPendingModelChanges());
-        Assert.Equal(38, context.Model.GetEntityTypes().Count());
+        Assert.Equal(39, context.Model.GetEntityTypes().Count());
     }
 
     [Theory]

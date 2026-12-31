@@ -48,6 +48,9 @@ public sealed class NotebookSync
         }
     }
 
+    internal Task SaveAsync(Func<NotebookContext, Task> change, CancellationToken cancellationToken) =>
+        connection.SaveAsync(change, cancellationToken);
+
     public async Task UseServerAsync(Guid entryId)
     {
         using var context = connection.Notebook.CreateContext();

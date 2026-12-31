@@ -65,6 +65,101 @@ internal sealed class AnnotationFolderSync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
+    public static async Task CreateAsync(
+        SyncConnection connection, string name, long? sessionServerId, long? parentServerId, CancellationToken cancellationToken)
+    {
+        var folder = await connection.PostAsync<CreateAnnotationFolderRequest, AnnotationFolderDto>(
+            "annotation-folders/",
+            new CreateAnnotationFolderRequest { FolderName = name, ParentFolder = parentServerId },
+            cancellationToken).ConfigureAwait(false);
+        if (sessionServerId is { } session)
+        {
+            await ShowInSessionAsync(connection, session, folder.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        await connection.SaveAsync(
+            context => StoreAsync(context, [folder], parentServerId, sessionServerId, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    public static async Task RenameAsync(SyncConnection connection, long serverId, string name, CancellationToken cancellationToken)
+    {
+        var folder = await connection.PatchAsync<RenameAnnotationFolderRequest, AnnotationFolderDto>(
+            $"annotation-folders/{serverId}/", new RenameAnnotationFolderRequest { FolderName = name }, cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(
+            context => StoreAsync(context, [folder], null, null, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    public static async Task MoveAsync(
+        SyncConnection connection, long serverId, long sessionServerId, long? parentServerId, CancellationToken cancellationToken)
+    {
+        var links = (await connection.GetAllAsync<SessionAnnotationFolderDto>(
+            "session-annotation-folders/", "session", sessionServerId, cancellationToken).ConfigureAwait(false))
+            .Where(link => link.Folder == serverId)
+            .ToList();
+        if (parentServerId is null && links.Count == 0)
+        {
+            await ShowInSessionAsync(connection, sessionServerId, serverId, cancellationToken).ConfigureAwait(false);
+        }
+
+        await connection.PatchAsync<MoveAnnotationFolderRequest, AnnotationFolderDto>(
+            $"annotation-folders/{serverId}/", new MoveAnnotationFolderRequest { ParentFolder = parentServerId }, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var link in parentServerId is null ? [] : links)
+        {
+            await connection.DeleteAsync($"session-annotation-folders/{link.Id}/", cancellationToken).ConfigureAwait(false);
+        }
+
+        await new AnnotationFolderSync(connection).RefreshTreeAsync(sessionServerId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public static async Task RemoveTreeAsync(NotebookContext context, long serverId, CancellationToken cancellationToken)
+    {
+        var folders = await context.AnnotationFolders.ToListAsync(cancellationToken).ConfigureAwait(false);
+        HashSet<long> removed = [serverId];
+        while (folders.Where(row => row.ParentFolderServerId is { } parent && removed.Contains(parent) && !removed.Contains(row.ServerId))
+            .Select(row => row.ServerId).ToList() is { Count: > 0 } children)
+        {
+            removed.UnionWith(children);
+        }
+
+        context.RemoveRange(folders.Where(row => removed.Contains(row.ServerId)));
+        var ids = removed.ToList();
+        context.RemoveRange(await context.FolderAnnotations
+            .Where(row => ids.Contains(row.FolderServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task RefreshTreeAsync(long sessionServerId, CancellationToken cancellationToken)
+    {
+        await RefreshSessionAsync(sessionServerId, cancellationToken).ConfigureAwait(false);
+        var seen = new HashSet<long>();
+        var waiting = new Queue<long>(await connection.ReadAsync(context => context.AnnotationFolders
+            .Where(row => row.SessionServerId == sessionServerId)
+            .Select(row => row.ServerId)
+            .ToListAsync(cancellationToken)).ConfigureAwait(false));
+        while (waiting.TryDequeue(out var folder))
+        {
+            if (!seen.Add(folder))
+            {
+                continue;
+            }
+
+            await RefreshFolderAsync(folder, cancellationToken).ConfigureAwait(false);
+            foreach (var child in await connection.ReadAsync(context => context.AnnotationFolders
+                .Where(row => row.ParentFolderServerId == folder)
+                .Select(row => row.ServerId)
+                .ToListAsync(cancellationToken)).ConfigureAwait(false))
+            {
+                waiting.Enqueue(child);
+            }
+        }
+    }
+
+    private static Task ShowInSessionAsync(SyncConnection connection, long session, long folder, CancellationToken cancellationToken) =>
+        connection.PostAsync<AttachSessionAnnotationFolderRequest, SessionAnnotationFolderDto>(
+            "session-annotation-folders/",
+            new AttachSessionAnnotationFolderRequest { Session = session, Folder = folder },
+            cancellationToken);
+
     private static async Task StoreAsync(
         NotebookContext context, IReadOnlyList<AnnotationFolderDto> folders, long? parent, long? session, CancellationToken cancellationToken)
     {
@@ -87,7 +182,7 @@ internal sealed class AnnotationFolderSync(SyncConnection connection)
             RecordAuthorKind.AnnotationFolder, folders, dto => (dto.Id, dto.Owner, dto.OwnerName), cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task StoreNotesAsync(
+    internal static async Task StoreNotesAsync(
         NotebookContext context, long folder, IReadOnlyList<AnnotationSummaryDto> notes, CancellationToken cancellationToken)
     {
         await context.UpsertKeyedAsync(

@@ -23,28 +23,33 @@ public static class SketchView
         };
         foreach (var stroke in sketch.Strokes.Where(stroke => stroke.Points.Count > 0))
         {
-            var line = new Polyline
-            {
-                Stroke = new SolidColorBrush(stroke.Color == SketchStroke.Eraser ? background : Read(stroke.Color) ?? Colors.Black),
-                StrokeThickness = Math.Max(stroke.Width, 0.5),
-                StrokeLineJoin = PenLineJoin.Round,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-            };
-            foreach (var point in stroke.Points)
-            {
-                line.Points.Add(new Point(point.X, point.Y));
-            }
-
-            if (stroke.Points.Count == 1)
-            {
-                line.Points.Add(new Point(stroke.Points[0].X + 0.1, stroke.Points[0].Y));
-            }
-
-            canvas.Children.Add(line);
+            canvas.Children.Add(LineFor(stroke, background));
         }
 
         return canvas;
+    }
+
+    public static Polyline LineFor(SketchStroke stroke, Color background)
+    {
+        var line = new Polyline
+        {
+            Stroke = new SolidColorBrush(stroke.Color == SketchStroke.Eraser ? background : Read(stroke.Color) ?? Colors.Black),
+            StrokeThickness = Math.Max(stroke.Width, 0.5),
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+        };
+        foreach (var point in stroke.Points)
+        {
+            line.Points.Add(new Point(point.X, point.Y));
+        }
+
+        if (stroke.Points.Count == 1)
+        {
+            line.Points.Add(new Point(stroke.Points[0].X + 0.1, stroke.Points[0].Y));
+        }
+
+        return line;
     }
 
     private static Color? Read(string? color)

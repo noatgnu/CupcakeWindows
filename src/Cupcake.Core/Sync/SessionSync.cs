@@ -25,26 +25,39 @@ internal sealed class SessionSync(SyncConnection connection)
             {
                 context.RemoveRange(await context.StepVariations
                     .Where(row => gone.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
-                await context.UpsertKeyedAsync(
-                    variations,
-                    dto => dto.Id,
-                    dto => new CachedStepVariation
-                    {
-                        ServerId = dto.Id,
-                        StepServerId = dto.Step,
-                        VariationDescription = dto.VariationDescription,
-                        VariationDuration = dto.VariationDuration,
-                    },
-                    (row, dto) =>
-                    {
-                        row.StepServerId = dto.Step;
-                        row.SessionServerId = dto.Session;
-                        row.VariationDescription = dto.VariationDescription;
-                        row.VariationDuration = dto.VariationDuration;
-                    },
-                    cancellationToken).ConfigureAwait(false);
+                await StoreVariationsAsync(context, variations, cancellationToken).ConfigureAwait(false);
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    public static Task StoreVariationsAsync(
+        NotebookContext context, IReadOnlyList<StepVariationDto> variations, CancellationToken cancellationToken) =>
+        context.UpsertKeyedAsync(
+            variations,
+            dto => dto.Id,
+            dto => new CachedStepVariation
+            {
+                ServerId = dto.Id,
+                StepServerId = dto.Step,
+                VariationDescription = dto.VariationDescription,
+                VariationDuration = dto.VariationDuration,
+            },
+            (row, dto) =>
+            {
+                row.StepServerId = dto.Step;
+                row.SessionServerId = dto.Session;
+                row.VariationDescription = dto.VariationDescription;
+                row.VariationDuration = dto.VariationDuration;
+            },
+            cancellationToken);
+
+    public async Task UpdateAsync<TRequest>(Guid clientId, TRequest request, CancellationToken cancellationToken)
+    {
+        var serverId = await connection.ReadAsync(context => context.RequireServerIdAsync<CachedSession>(clientId, cancellationToken))
+            .ConfigureAwait(false);
+        var dto = await connection.PatchAsync<TRequest, SessionDto>($"sessions/{serverId}/", request, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.LinkAsync<CachedSession>(clientId, dto.Id, row => Apply(row, dto), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SendAsync(Guid clientId, CancellationToken cancellationToken)

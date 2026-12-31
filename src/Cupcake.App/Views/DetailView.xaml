@@ -9,13 +9,15 @@
         <controls:DetailTemplates x:Key="Templates">
             <controls:DetailTemplates.Header>
                 <DataTemplate x:DataType="viewModels:DetailHeader">
-                    <TextBlock
-                        Margin="0,16,0,0"
-                        AutomationProperties.AutomationId="DetailSection"
-                        AutomationProperties.HeadingLevel="Level3"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{x:Bind Title}"
-                        TextWrapping="Wrap" />
+                    <StackPanel Margin="0,16,0,0" Spacing="8">
+                        <TextBlock
+                            AutomationProperties.AutomationId="DetailSection"
+                            AutomationProperties.HeadingLevel="Level3"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Title}"
+                            TextWrapping="Wrap" />
+                        <controls:EditBar Chosen="OnEdit" Edits="{x:Bind Edits}" Subject="{x:Bind Title}" />
+                    </StackPanel>
                 </DataTemplate>
             </controls:DetailTemplates.Header>
             <controls:DetailTemplates.Empty>
@@ -119,6 +121,7 @@
                             Text="{x:Bind Text}"
                             TextWrapping="Wrap"
                             Visibility="{x:Bind controls:Show.IfText(Text)}" />
+                        <controls:EditBar Chosen="OnEdit" Edits="{x:Bind Edits}" Subject="{x:Bind Title}" />
                     </StackPanel>
                 </DataTemplate>
             </controls:DetailTemplates.Entry>
@@ -150,8 +153,32 @@
                                 ItemsSource="{x:Bind Reagents}"
                                 Visibility="{x:Bind controls:Show.IfAny(Reagents.Count)}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind}" />
+                                    <DataTemplate x:DataType="browsing:StepLine">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <controls:EditBar
+                                                Grid.Column="1"
+                                                Chosen="OnEdit"
+                                                Edits="{x:Bind Edits}"
+                                                Subject="{x:Bind Text}" />
+                                            <TextBlock
+                                                MaxWidth="480"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Text}"
+                                                TextWrapping="Wrap"
+                                                Visibility="{x:Bind controls:Show.IfMissing(Edit)}" />
+                                            <CheckBox
+                                                AutomationProperties.AutomationId="ReagentDone"
+                                                Click="OnReagent"
+                                                Content="{x:Bind Text}"
+                                                IsChecked="{x:Bind IsDone}"
+                                                Tag="{x:Bind}"
+                                                Visibility="{x:Bind controls:Show.IfPresent(Edit)}" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -160,12 +187,40 @@
                                 ItemsSource="{x:Bind Variations}"
                                 Visibility="{x:Bind controls:Show.IfAny(Variations.Count)}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind}" />
+                                    <DataTemplate x:DataType="browsing:StepLine">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock
+                                                MaxWidth="480"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Text="{x:Bind Text}"
+                                                TextWrapping="Wrap" />
+                                            <HyperlinkButton
+                                                AutomationProperties.AutomationId="DeleteVariation"
+                                                AutomationProperties.Name="{x:Bind Text}"
+                                                Click="OnVariation"
+                                                Content="Delete"
+                                                Tag="{x:Bind}"
+                                                Visibility="{x:Bind controls:Show.IfPresent(Edit)}" />
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <controls:TimerView Timer="{x:Bind Timer}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind IsDone}">
+                                <FontIcon
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                    Glyph="&#xE73E;" />
+                                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="Step done" />
+                            </StackPanel>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="You last worked here"
+                                Visibility="{x:Bind IsLastViewed}" />
+                            <controls:EditBar Chosen="OnEdit" Edits="{x:Bind Edits}" Subject="{x:Bind controls:Show.StepName(Number)}" />
                         </StackPanel>
                         <TextBlock
                             Grid.Column="2"
@@ -177,7 +232,7 @@
             </controls:DetailTemplates.Step>
             <controls:DetailTemplates.Note>
                 <DataTemplate x:DataType="viewModels:NoteEntry">
-                    <controls:NoteView Entry="{x:Bind}" />
+                    <controls:NoteView EditChosen="OnEdit" Entry="{x:Bind}" />
                 </DataTemplate>
             </controls:DetailTemplates.Note>
         </controls:DetailTemplates>
@@ -192,6 +247,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button
@@ -212,8 +268,14 @@
                     Style="{StaticResource SubtitleTextBlockStyle}"
                     Text="{x:Bind ViewModel.Title, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
-                <Button
+                <controls:EditBar
                     Grid.Column="2"
+                    Margin="12,0,0,0"
+                    Chosen="OnEdit"
+                    Edits="{x:Bind ViewModel.Edits, Mode=OneWay}" />
+                <Button
+                    Grid.Column="3"
+                    Margin="8,0,0,0"
                     AutomationProperties.AutomationId="RefreshDetailButton"
                     AutomationProperties.Name="Refresh this record"
                     Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
@@ -257,6 +319,7 @@
         </StackPanel>
         <ScrollViewer x:Name="Scroller" Grid.Row="1" Padding="24,0,24,24">
             <ItemsRepeater
+                x:Name="Repeater"
                 MaxWidth="800"
                 HorizontalAlignment="Stretch"
                 ItemTemplate="{StaticResource Templates}"

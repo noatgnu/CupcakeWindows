@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
@@ -8,6 +9,8 @@ public sealed class ProjectBrowser(BrowseSource source) : RecordBrowser(source)
     public override string Name => "Projects";
 
     public override string SearchHint => "Search projects";
+
+    public override RowList<EditOption> Edits => [new EditOption("New Project", new RecordEdit.NewProject()) { IsPrimary = true }];
 
     public override async Task<BrowseResult> ListAsync(BrowseQuery query, CancellationToken cancellationToken = default)
     {

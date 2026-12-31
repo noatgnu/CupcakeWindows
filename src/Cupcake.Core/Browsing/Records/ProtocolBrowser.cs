@@ -1,3 +1,4 @@
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,12 @@ public sealed class ProtocolBrowser(BrowseSource source) : RecordBrowser(source)
     public override string Name => "Protocols";
 
     public override string SearchHint => "Search protocols";
+
+    public override RowList<EditOption> Edits =>
+    [
+        new EditOption("New Protocol", new RecordEdit.NewProtocol()) { IsPrimary = true },
+        .. Source.Sync is null ? new EditOption[0] : [new EditOption("Import from protocols.io", new RecordEdit.ImportProtocol())],
+    ];
 
     public override RowList<BrowseFilter> Filters =>
         Source.Sync is null ? [] : [new BrowseFilter("Show", ["All", "My Protocols", "Shared With Me", "Public", "Vaulted"])];

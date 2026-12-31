@@ -56,6 +56,7 @@ internal sealed class SessionNoteSync(SyncConnection connection) : NoteSync<Cach
                 },
             },
             cancellationToken).ConfigureAwait(false);
+        await SendScratchedAsync(dto.Id, row, cancellationToken).ConfigureAwait(false);
         await Connection.LinkAsync<CachedSessionAnnotation>(clientId, dto.Id, _ => { }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -94,6 +95,8 @@ internal sealed class SessionNoteSync(SyncConnection connection) : NoteSync<Cach
             },
             cancellationToken).ConfigureAwait(false);
     }
+
+    protected override bool IsScratched(CachedSessionAnnotation row) => row.Scratched;
 
     protected override async Task<MultipartForm> UploadFormAsync(
         NotebookContext context, CachedSessionAnnotation row, CancellationToken cancellationToken)

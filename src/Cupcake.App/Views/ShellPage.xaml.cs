@@ -3,6 +3,7 @@ using Cupcake.App.Services;
 using Cupcake.App.ViewModels;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Navigation;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -34,6 +35,7 @@ public sealed partial class ShellPage : Page
         base.OnNavigatedTo(e);
         ViewModel = (ShellViewModel)e.Parameter;
         ViewModel.Sync.PropertyChanged += OnSyncChanged;
+        ViewModel.Timers.Finished += OnTimerFinished;
         Bindings.Update();
         Navigation.SelectedItem = Navigation.MenuItems[0];
     }
@@ -45,7 +47,8 @@ public sealed partial class ShellPage : Page
         if (ViewModel is { } viewModel)
         {
             viewModel.Sync.PropertyChanged -= OnSyncChanged;
-            viewModel.Sync.Dispose();
+            viewModel.Timers.Finished -= OnTimerFinished;
+            viewModel.Dispose();
         }
     }
 
@@ -108,7 +111,11 @@ public sealed partial class ShellPage : Page
             return;
         }
 
-        if (e.PropertyName == nameof(SyncViewModel.AttentionCount))
+        if (e.PropertyName == nameof(SyncViewModel.IsSyncing))
+        {
+            ViewModel?.Timers.Reload();
+        }
+        else if (e.PropertyName == nameof(SyncViewModel.AttentionCount))
         {
             settingsItem.InfoBadge = Count(sync.AttentionCount);
         }
@@ -117,6 +124,8 @@ public sealed partial class ShellPage : Page
             notificationsItem.InfoBadge = Count(sync.UnreadNotifications);
         }
     }
+
+    private void OnTimerFinished() => Attention.Request(Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId));
 
     private static InfoBadge? Count(int count) => count > 0 ? new InfoBadge { Value = count } : null;
 
@@ -134,6 +143,10 @@ public sealed partial class ShellPage : Page
         else
         {
             ContentFrame.Navigate(typeof(BrowsePage), ViewModel.CreateBrowser(section));
+            if (ContentFrame.Content is BrowsePage page)
+            {
+                page.Edited += ViewModel.Timers.Reload;
+            }
         }
 
         ContentFrame.BackStack.Clear();

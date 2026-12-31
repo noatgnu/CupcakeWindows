@@ -1,3 +1,5 @@
+using Cupcake.Core.Editing;
+
 namespace Cupcake.Core.Browsing;
 
 public sealed record DetailPage(string Title, RowList<DetailSection> Sections)
@@ -5,11 +7,15 @@ public sealed record DetailPage(string Title, RowList<DetailSection> Sections)
     public RowList<Badge> Badges { get; init; } = [];
 
     public RowList<DetailChoice> Choices { get; init; } = [];
+
+    public RowList<EditOption> Edits { get; init; } = [];
 }
 
 public sealed record DetailSection(string Title, RowList<DetailItem> Items)
 {
     public string EmptyMessage { get; init; } = "";
+
+    public RowList<EditOption> Edits { get; init; } = [];
 }
 
 public sealed record DetailChoice(string Key, string Label, RowList<string> Options, int Selected)

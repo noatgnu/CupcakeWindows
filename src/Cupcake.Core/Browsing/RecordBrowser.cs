@@ -1,3 +1,5 @@
+using Cupcake.Core.Editing;
+
 namespace Cupcake.Core.Browsing;
 
 public abstract class RecordBrowser(BrowseSource source)
@@ -7,6 +9,8 @@ public abstract class RecordBrowser(BrowseSource source)
     public abstract string SearchHint { get; }
 
     public virtual RowList<BrowseFilter> Filters => [];
+
+    public virtual RowList<EditOption> Edits => [];
 
     public virtual bool ReadsFromServer => false;
 

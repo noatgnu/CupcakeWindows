@@ -35,6 +35,11 @@ internal static class RowQueries
         await context.Set<TRow>().FirstOrDefaultAsync(row => row.ClientId == clientId, cancellationToken).ConfigureAwait(false)
         ?? throw new SyncException(MissingRow);
 
+    public static async Task<CachedInstrument> RequireInstrumentAsync(
+        this NotebookContext context, long serverId, CancellationToken cancellationToken) =>
+        await context.Instruments.FirstOrDefaultAsync(row => row.ServerId == serverId, cancellationToken).ConfigureAwait(false)
+        ?? throw new SyncException(MissingRow);
+
     public static Task<long?> ServerIdOfAsync<TRow>(this NotebookContext context, Guid clientId, CancellationToken cancellationToken)
         where TRow : class, IServerLinked =>
         context.Set<TRow>().Where(row => row.ClientId == clientId).Select(row => row.ServerId).FirstOrDefaultAsync(cancellationToken);

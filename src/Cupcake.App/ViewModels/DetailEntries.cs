@@ -1,10 +1,14 @@
 using Cupcake.Core.Browsing;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed record DetailHeader(string Title);
+public sealed record DetailHeader(string Title)
+{
+    public RowList<EditOption> Edits { get; init; } = [];
+}
 
 public sealed record DetailEmpty(string Message);
 

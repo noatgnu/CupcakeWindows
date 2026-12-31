@@ -51,6 +51,15 @@ internal sealed class InventorySync(SyncConnection connection)
         await connection.LinkAsync<CachedStepReagent>(clientId, dto.Id, linked => Apply(linked, dto), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task UpdateStepReagentAsync(Guid clientId, UpdateStepReagentRequest request, CancellationToken cancellationToken)
+    {
+        var serverId = await connection.ReadAsync(context => context.RequireServerIdAsync<CachedStepReagent>(clientId, cancellationToken))
+            .ConfigureAwait(false);
+        var dto = await connection.PatchAsync<UpdateStepReagentRequest, StepReagentDto>($"step-reagents/{serverId}/", request, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.LinkAsync<CachedStepReagent>(clientId, serverId, row => Apply(row, dto), cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task SendStoredReagentAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();
@@ -136,6 +145,24 @@ internal sealed class InventorySync(SyncConnection connection)
             },
             cancellationToken).ConfigureAwait(false);
         await connection.LinkAsync<CachedReagentAction>(clientId, dto.Id, linked => Apply(linked, dto), cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task StoreLocationAsync(StorageObjectDto dto, CancellationToken cancellationToken) =>
+        connection.SaveAsync(context => StoreStorageObjectsAsync(context, [dto], cancellationToken), cancellationToken);
+
+    public async Task SubscribeAsync(CreateReagentSubscriptionRequest request, CancellationToken cancellationToken)
+    {
+        await RefreshSubscriptionAsync(request.StoredReagent, cancellationToken).ConfigureAwait(false);
+        var existing = await connection.ReadAsync(
+            context => context.ReagentSubscriptions.FirstOrDefaultAsync(row => row.StoredReagentServerId == request.StoredReagent, cancellationToken))
+            .ConfigureAwait(false);
+        await (existing is null
+            ? connection.PostAsync<CreateReagentSubscriptionRequest, ReagentSubscriptionDto>("reagent-subscriptions/", request, cancellationToken)
+            : connection.PatchAsync<UpdateReagentSubscriptionRequest, ReagentSubscriptionDto>(
+                $"reagent-subscriptions/{existing.ServerId}/",
+                new UpdateReagentSubscriptionRequest { NotifyOnLowStock = request.NotifyOnLowStock, NotifyOnExpiry = request.NotifyOnExpiry },
+                cancellationToken)).ConfigureAwait(false);
+        await RefreshSubscriptionAsync(request.StoredReagent, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SendStorageAccessAsync(long serverId, CancellationToken cancellationToken)

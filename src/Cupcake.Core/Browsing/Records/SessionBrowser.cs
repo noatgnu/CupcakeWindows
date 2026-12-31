@@ -1,3 +1,4 @@
+using Cupcake.Core.Editing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
@@ -13,6 +14,8 @@ public sealed class SessionBrowser(BrowseSource source) : RecordBrowser(source)
 
     public override RowList<BrowseFilter> Filters =>
         Source.Sync is null ? [] : [new BrowseFilter("Show", ["All", "My Sessions", "Shared With Me"])];
+
+    public override RowList<EditOption> Edits => [new EditOption("New Session", new RecordEdit.NewSession()) { IsPrimary = true }];
 
     public override async Task<BrowseResult> ListAsync(BrowseQuery query, CancellationToken cancellationToken = default)
     {

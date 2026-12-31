@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -40,19 +41,44 @@ internal sealed class StepItems
     public static string TitleOf(CachedProtocolSection section)
     {
         var title = HtmlReader.SingleLine(section.SectionDescription);
-        var duration = section.SectionDuration is > 0 and var seconds ? $" ({Durations.Compact(seconds)})" : "";
+        var duration = (section.SectionDuration ?? section.Steps.Sum(step => step.StepDuration)) is > 0 and var seconds ? $" ({Durations.Compact(seconds)})" : "";
         return (title.Length > 0 ? title : "Untitled Section") + duration;
     }
 
     public static IEnumerable<CachedProtocolStep> StepsOf(CachedProtocolSection section) => section.Steps.OrderBy(step => step.Order);
 
-    public StepItem ItemFor(CachedProtocolStep step, int number)
+    public StepItem ItemFor(CachedProtocolStep step, int number, bool canEdit)
+    {
+        var item = ItemFor(step, number, _ => false, _ => null);
+        return !canEdit ? item : item with
+        {
+            Reagents =
+            [
+                .. item.Reagents.Zip(reagents[step.ClientId], (line, use) => line with
+                {
+                    Edits =
+                    [
+                        new EditOption("Edit Reagent", new RecordEdit.EditStepReagent(use.Use.ClientId)),
+                        new EditOption("Remove Reagent", new RecordEdit.RemoveStepReagent(use.Use.ClientId)) { IsDestructive = true },
+                    ],
+                }),
+            ],
+            Edits =
+            [
+                new EditOption("Edit Step", new RecordEdit.EditStep(step.ClientId)) { IsPrimary = true },
+                new EditOption("Attach Reagent", new RecordEdit.AttachReagent(step.ClientId)),
+                new EditOption("Delete Step", new RecordEdit.DeleteStep(step.ClientId)) { IsDestructive = true },
+            ],
+        };
+    }
+
+    public StepItem ItemFor(CachedProtocolStep step, int number, Func<Guid, bool> isDone, Func<Guid, EditOption?> mark)
     {
         var used = reagents[step.ClientId].ToList();
         return new StepItem(number, StepText.Render(step.StepDescription, used))
         {
             Duration = step.StepDuration is > 0 and var seconds ? Durations.Compact(seconds) : "",
-            Reagents = [.. used.Select(Describe)],
+            Reagents = [.. used.Select(use => new StepLine(Describe(use)) { IsDone = isDone(use.Use.ClientId), Edit = mark(use.Use.ClientId) })],
         };
     }
 

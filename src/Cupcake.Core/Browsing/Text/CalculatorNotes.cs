@@ -90,7 +90,7 @@ public static class CalculatorNotes
         ? value.ToString("0.000000e+00", CultureInfo.InvariantCulture)
         : value.ToString(CultureInfo.InvariantCulture);
 
-    private static string Symbol(string operation) => operation switch
+    internal static string Symbol(string operation) => operation switch
     {
         "-" => "\u2212",
         "*" => "×",

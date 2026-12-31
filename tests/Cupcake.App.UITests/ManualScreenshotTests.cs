@@ -48,6 +48,10 @@ public sealed class ManualScreenshotTests
         app.OpenRow(SampleNotebook.Protocol);
         app.WaitForText("Lysis (30m)");
         Save("protocols", "A protocol shows its sections and steps, with each step's reagents and amounts filled in.");
+        app.PressEdit("Edit Step, step 2");
+        app.WaitFor("RichText");
+        Save("step-editor", "Steps are written with bold, italic and underlined text, lists, and the names and amounts of the step's reagents.");
+        app.Press("CloseButton");
         app.Open(AppSection.Sessions);
         app.OpenRow(SampleNotebook.Session);
         app.WaitForText("Lysate turned slightly cloudy.");
@@ -55,6 +59,27 @@ public sealed class ManualScreenshotTests
         app.Choose("DetailPicker", 1);
         app.WaitForText("Used the wrong buffer");
         Save("session-notes", "Session notes include text, photos, recordings and sketches, newest first. Crossed-out notes can be hidden.");
+        app.ChooseEdit("Add Sketch", "Session Notes");
+        app.Draw("SketchCanvas");
+        Save("session-sketch", "Sketches are drawn in the app and saved with the session.");
+        app.Submit();
+        app.Choose("DetailPicker", 0);
+        app.WaitForText("Lysate turned slightly cloudy.");
+        app.ChooseEdit("Add Molarity Calculation", "step 1");
+        app.Enter("Molarity-concentration", "10");
+        app.Enter("Molarity-volume", "100");
+        app.Enter("Molarity-molecularWeight", "58.44");
+        app.Press("MolarityCalculate");
+        Save("molarity-calculator", "The molarity calculator works out the missing value and keeps its working as a note.");
+        app.Submit();
+        app.WaitForText("Molarity calculator note (1 calculation)");
+        app.ChooseEdit("Add Calculation", "step 1");
+        app.PressKey("7");
+        app.PressKey("Multiply");
+        app.PressKey("6");
+        app.PressKey("Equals");
+        Save("calculator", "Calculations made at a step are saved with it.");
+        app.Submit();
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.WaitForText("K-104");
@@ -65,12 +90,49 @@ public sealed class ManualScreenshotTests
         app.OpenRow(SampleNotebook.Reagent);
         app.WaitForText("UREA-0012");
         Save("storage", "Storage opens one location at a time. A stored reagent shows its stock, expiry, access and history.");
+        app.ChooseEdit("Edit Reagent");
+        app.WaitFor("weightField");
+        Save("edit-reagent", "A stored reagent's location, barcode, expiration date, notes and photo can be changed.");
+        app.Press("CloseButton");
         app.Choose("ViewPicker", 1);
         app.OpenRow(SampleNotebook.Instrument);
         app.WaitForText("Maintenance overdue");
         Save("instruments", "An instrument shows its bookings, metadata, maintenance and support details.");
 
         void Save(string name, string caption) => screenshots.Save(app.Window, Lineup, name, caption);
+    }
+
+    [Fact]
+    public void CaptureShareLabel()
+    {
+        var server = Environment.GetEnvironmentVariable(ServerVariable);
+        Assert.SkipWhen(string.IsNullOrEmpty(server), $"{ServerVariable} is not set.");
+        Assert.True(new Uri(server!).IsLoopback, "This test signs in, so it only runs against a backend on this computer.");
+        using var app = new CupcakeAppDriver();
+        app.SignIn(server!, "recorder");
+        var freezer = $"Freezer {Guid.NewGuid():N}"[..14];
+        app.Open(AppSection.Inventory);
+        app.PressEdit("New Location");
+        app.Enter("nameField", freezer);
+        app.SelectOption("Freezer");
+        app.Submit();
+        app.OpenRow(freezer);
+        app.WaitForFocus("Add Reagent");
+        app.ChooseEdit("Share Link and QR Label");
+        app.WaitForText("STORAGE");
+        app.Press("CopyLinkButton");
+        app.WaitForText("Link copied.");
+        if (Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable) is { Length: > 0 } directory)
+        {
+            new ManualScreenshots(directory).Save(
+                app.Window, Lineup, "qr-label", "Storage, reagents and instruments have a share link and a QR label to print.");
+        }
+
+        app.Press("CloseButton");
+        app.ChooseEdit("Delete Location");
+        app.Submit();
+        app.WaitForText("Storage");
+        app.WaitForNoText(freezer);
     }
 
     [Fact]

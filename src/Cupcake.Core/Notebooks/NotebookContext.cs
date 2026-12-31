@@ -81,6 +81,8 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
 
     public DbSet<CachedTranscriptionTerm> TranscriptionTerms => Set<CachedTranscriptionTerm>();
 
+    public DbSet<CompletedItem> CompletedItems => Set<CompletedItem>();
+
     public DbSet<ImportedRecord> ImportedRecords => Set<ImportedRecord>();
 
     public DbSet<InstanceMetadata> InstanceMetadata => Set<InstanceMetadata>();
@@ -156,6 +158,7 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
             job.HasKey(row => row.AnnotationClientId);
             job.Property(row => row.AnnotationClientId).ValueGeneratedNever();
         });
+        modelBuilder.Entity<CompletedItem>().HasKey(item => new { item.SessionClientId, item.ItemClientId });
         modelBuilder.Entity<ImportedRecord>(record =>
         {
             record.HasKey(row => row.ClientId);

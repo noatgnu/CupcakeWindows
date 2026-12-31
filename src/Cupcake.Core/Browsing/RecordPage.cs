@@ -20,6 +20,7 @@ public abstract class RecordPage
         RecordLink.Job(var id) => new JobPage(source, id),
         RecordLink.Project(var id) => new ProjectPage(source, id),
         RecordLink.Instrument(var id) => new InstrumentPage(source, id),
+        RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
         RecordLink.StoredReagent(var id) => new StoredReagentPage(source, id),
         _ => throw new ArgumentOutOfRangeException(nameof(link), link, null),
     };

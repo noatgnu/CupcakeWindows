@@ -17,6 +17,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock AutomationProperties.AutomationId="NoteLabel" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Entry.Note.Label}" />
                 <controls:BadgeList Grid.Column="1" VerticalAlignment="Center" Badges="{x:Bind Entry.Note.Badges}" />
@@ -28,6 +29,11 @@
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind Byline}"
                     TextTrimming="CharacterEllipsis" />
+                <controls:EditBar
+                    Grid.Column="3"
+                    Chosen="OnEdit"
+                    Edits="{x:Bind Entry.Note.Edits}"
+                    Subject="{x:Bind Entry.Note.Label}" />
             </Grid>
             <TextBlock
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"

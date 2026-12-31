@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Cupcake.Core.Networking.Json;
 
 namespace Cupcake.Core.Networking.Dtos;
@@ -105,6 +106,7 @@ public sealed record UpdateProtocolSectionRequest
 {
     public string? SectionDescription { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public int? SectionDuration { get; init; }
 }
 
@@ -125,6 +127,7 @@ public sealed record UpdateProtocolStepRequest
 {
     public required string StepDescription { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public int? StepDuration { get; init; }
 }
 

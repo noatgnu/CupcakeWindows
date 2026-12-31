@@ -1,5 +1,6 @@
 using System.Globalization;
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
@@ -28,6 +29,8 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
         var instrument = await context.Instruments.FirstOrDefaultAsync(row => row.ServerId == job.InstrumentServerId, cancellationToken)
             .ConfigureAwait(false);
         var group = await context.LabGroups.FirstOrDefaultAsync(row => row.ServerId == job.LabGroupServerId, cancellationToken).ConfigureAwait(false);
+        var rights = JobRights.Of(job, viewer);
+        var canEdit = rights.CanEdit && Source.Sync is not null;
         var showsCrossedOut = choices.IsOn(ShowsCrossedOut);
         return new DetailPage(
             Labels.JobName(job.JobName),
@@ -49,16 +52,17 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
                 new DetailSection("Funding", [
                     new FieldItem("Funder", TextOr(job.Funder, "None")),
                     new FieldItem("Cost Center", TextOr(job.CostCenter, "None")),
-                ]),
+                ]) { Edits = canEdit ? [new EditOption("Edit Funding", new RecordEdit.EditJobFunding(clientId)) { IsPrimary = true }] : [] },
                 new DetailSection("Assignment", [
                     new FieldItem("Lab Group", group?.Name ?? "None"),
                     new FieldItem("Staff", job.StaffUsernames.Count > 0 ? string.Join(", ", job.StaffUsernames) : "None"),
-                ]),
+                ]) { Edits = canEdit ? [.. AssignmentEdits(job)] : [] },
                 await MetadataAsync(context, job, cancellationToken).ConfigureAwait(false),
-                await BookingsAsync(context, cancellationToken).ConfigureAwait(false),
-                await NotesAsync(context, showsCrossedOut, cancellationToken).ConfigureAwait(false),
+                await BookingsAsync(context, canEdit && await CanBookAsync(context, job, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false),
+                await NotesAsync(context, showsCrossedOut, rights.CanAddNotes, cancellationToken).ConfigureAwait(false),
             ])
         {
+            Edits = [.. EditsFor(job, rights, canEdit)],
             Badges = [new Badge(Labels.Status(job.Status)), .. Source.SyncState(job.ServerId)],
             Choices = [new DetailChoice(ShowsCrossedOut, "Show crossed-out notes", [], showsCrossedOut ? 1 : 0)],
         };
@@ -66,9 +70,47 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
 
     private static IEnumerable<FieldItem> Optional(string label, string value) => value.Length > 0 ? [new FieldItem(label, value)] : [];
 
+    private static IEnumerable<EditOption> AssignmentEdits(CachedInstrumentJob job)
+    {
+        yield return new EditOption("Change Lab Group", new RecordEdit.ChangeJobLabGroup(job.ClientId)) { IsPrimary = true };
+        if (job.LabGroupServerId is not null)
+        {
+            yield return new EditOption("Assign Staff", new RecordEdit.AssignJobStaff(job.ClientId)) { IsPrimary = true };
+        }
+    }
+
+    private static Task<bool> CanBookAsync(NotebookContext context, CachedInstrumentJob job, CancellationToken cancellationToken) =>
+        job.MetadataTableServerId is null || job.LabGroupServerId is null
+            ? Task.FromResult(false)
+            : context.LabGroups.AnyAsync(row => row.ServerId == job.LabGroupServerId, cancellationToken);
+
     private static string TextOr(string? value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value;
 
     private static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
+
+    private IEnumerable<EditOption> EditsFor(CachedInstrumentJob job, JobRights rights, bool canEdit)
+    {
+        var isConnected = Source.Sync is not null;
+        if (rights.CanSubmit && isConnected)
+        {
+            yield return new EditOption("Submit Job", new RecordEdit.SubmitJob(clientId)) { IsPrimary = true };
+        }
+
+        if (canEdit)
+        {
+            yield return new EditOption("Edit Job Details", new RecordEdit.EditJob(clientId));
+        }
+
+        if (canEdit || job.ServerId is null)
+        {
+            yield return new EditOption("Change Project", new RecordEdit.ChangeJobProject(clientId));
+        }
+
+        if (rights.CanCancel && isConnected)
+        {
+            yield return new EditOption("Cancel Job", new RecordEdit.CancelJob(clientId)) { IsDestructive = true };
+        }
+    }
 
     private static async Task<DetailSection> MetadataAsync(NotebookContext context, CachedInstrumentJob job, CancellationToken cancellationToken)
     {
@@ -96,7 +138,7 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
         ]);
     }
 
-    private async Task<DetailSection> BookingsAsync(NotebookContext context, CancellationToken cancellationToken)
+    private async Task<DetailSection> BookingsAsync(NotebookContext context, bool canBook, CancellationToken cancellationToken)
     {
         var rows = await context.InstrumentJobAnnotations
             .Where(row => row.InstrumentJobClientId == clientId && row.AnnotationType == NoteItems.Booking)
@@ -109,10 +151,15 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
             .. rows.Select(row => row.InstrumentUsageServerId is { } id && usages.TryGetValue(id, out var usage)
                 ? InstrumentPage.EntryFor(usage, usage.InstrumentName, Source)
                 : new EntryItem("Booking", notes.BookingText(null))),
-        ]) { EmptyMessage = "No bookings." };
+        ]) 
+        {
+            EmptyMessage = "No bookings.",
+            Edits = canBook ? [new EditOption("Book Instrument", new RecordEdit.BookForJob(clientId)) { IsPrimary = true }] : [],
+        };
     }
 
-    private async Task<DetailSection> NotesAsync(NotebookContext context, bool showsCrossedOut, CancellationToken cancellationToken)
+    private async Task<DetailSection> NotesAsync(
+        NotebookContext context, bool showsCrossedOut, bool canAdd, CancellationToken cancellationToken)
     {
         var rows = await context.InstrumentJobNotes
             .Where(row => row.InstrumentJobClientId == clientId)
@@ -120,6 +167,19 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
             .ConfigureAwait(false);
         return new DetailSection("Notes", [
             .. rows.Where(row => showsCrossedOut || !row.Scratched).OrderByDescending(row => ApiDate.Parse(row.CreatedAt)).Select(notes.From),
-        ]) { EmptyMessage = rows.Count == 0 ? "No notes yet." : "All notes are crossed out." };
+        ]) 
+        {
+            EmptyMessage = rows.Count == 0 ? "No notes yet." : "All notes are crossed out.",
+            Edits = canAdd
+                ?
+                [
+                    new EditOption("Add Note", new RecordEdit.AddJobNote(clientId, NoteInput.Text)) { IsPrimary = true },
+                    new EditOption("Add Photo", new RecordEdit.AddJobNote(clientId, NoteInput.Photo)),
+                    new EditOption("Add Video", new RecordEdit.AddJobNote(clientId, NoteInput.Video)),
+                    new EditOption("Add Audio", new RecordEdit.AddJobNote(clientId, NoteInput.Audio)),
+                    new EditOption("Add Sketch", new RecordEdit.AddJobNote(clientId, NoteInput.Sketch)),
+                ]
+                : [],
+        };
     }
 }

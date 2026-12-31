@@ -26,6 +26,13 @@ internal sealed class ProjectSync(SyncConnection connection)
         await connection.LinkAsync<CachedProject>(clientId, dto.Id, linked => Apply(linked, dto), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task UpdateAsync(long serverId, UpdateProjectRequest request, CancellationToken cancellationToken)
+    {
+        var dto = await connection.PatchAsync<UpdateProjectRequest, ProjectDto>($"projects/{serverId}/", request, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.SaveAsync(context => StoreAsync(context, [dto], cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
     private static Task StoreAsync(NotebookContext context, IReadOnlyList<ProjectDto> page, CancellationToken cancellationToken) =>
         context.UpsertLinkedAsync(
             page,

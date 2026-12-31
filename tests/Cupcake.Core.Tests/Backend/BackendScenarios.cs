@@ -19,6 +19,7 @@ public static class BackendScenarios
             ["instruments"] = InstrumentsAsync,
             ["metadata"] = MetadataAsync,
             ["records"] = RecordScenario.RunAsync,
+            ["edits"] = EditScenario.RunAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

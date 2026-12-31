@@ -1,4 +1,6 @@
+using System.Globalization;
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
@@ -8,6 +10,8 @@ public sealed class InstrumentBrowser(BrowseSource source) : RecordBrowser(sourc
     public override string Name => "Instruments";
 
     public override string SearchHint => "Search instruments";
+
+    public static string RowId(long serverId) => string.Create(CultureInfo.InvariantCulture, $"instrument-{serverId}");
 
     public override Task<BrowseResult> ListAsync(BrowseQuery query, CancellationToken cancellationToken = default) => Source.ReadAsync(
         async (context, viewer) =>
@@ -19,7 +23,7 @@ public sealed class InstrumentBrowser(BrowseSource source) : RecordBrowser(sourc
                     || (viewer.IsStaff && query.IsToggled))
                 .Where(row => query.Matches(row.InstrumentName))
                 .OrderBy(row => row.InstrumentName, StringComparer.CurrentCultureIgnoreCase)
-                .Select(row => new BrowseRow($"instrument-{row.ServerId}", row.InstrumentName, new RecordLink.Instrument(row.ServerId))
+                .Select(row => new BrowseRow(RowId(row.ServerId), row.InstrumentName, new RecordLink.Instrument(row.ServerId))
                 {
                     Details = HtmlReader.SingleLine(row.InstrumentDescription) is { Length: > 0 } description ? [description] : [],
                     Badges =
@@ -30,6 +34,7 @@ public sealed class InstrumentBrowser(BrowseSource source) : RecordBrowser(sourc
                 });
             return new BrowseResult([.. shown], "No Instruments", "Instruments from your server appear here after a sync.")
             {
+                Edits = viewer.IsStaff && Source.Sync is not null ? [new EditOption("New Instrument", new RecordEdit.NewInstrument()) { IsPrimary = true }] : [],
                 ToggleLabel = viewer.IsStaff ? "Show all (admin)" : "",
             };
         },

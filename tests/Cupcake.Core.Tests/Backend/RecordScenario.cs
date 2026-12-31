@@ -48,7 +48,7 @@ public static class RecordScenario
 
         var session = await OpenAsync(Link(context => context.Sessions, made.SessionId, id => new RecordLink.Session(id)));
         var step = session.Sections[0].Items.OfType<StepItem>().First();
-        Assert.Equal(["Variation: On ice (2m)"], step.Variations);
+        Assert.Equal(["Variation: On ice (2m)"], step.Variations.Select(line => line.Text));
         Assert.Equal(90, step.Timer?.Seconds);
         var booking = Assert.Single(session.Sections[0].Items.OfType<NoteItem>());
         Assert.StartsWith("Timer scope\n", booking.Text.PlainText, StringComparison.Ordinal);
@@ -64,7 +64,9 @@ public static class RecordScenario
         Assert.Equal("Queue is long", Assert.IsType<NoteItem>(Assert.Single(Items(job, "Notes"))).Text.PlainText);
 
         var instrument = await OpenAsync(new RecordLink.Instrument(made.InstrumentId));
-        Assert.Equal("Changed lamp", Assert.IsType<EntryItem>(Assert.Single(Items(instrument, "Maintenance"))).Text);
+        var log = Assert.IsType<LinkItem>(Assert.Single(Items(instrument, "Maintenance")));
+        Assert.EndsWith("Changed lamp", log.Detail, StringComparison.Ordinal);
+        Assert.Equal("Changed lamp", Assert.IsType<TextItem>(Assert.Single(Items(await OpenAsync(log.Link), "Description"))).Text.PlainText);
         Assert.Contains(instrument.Sections, section => section is { Title: "Support", EmptyMessage: "No support details." });
 
         var reagent = await OpenAsync(Link(context => context.StoredReagents, made.StoredReagentId, id => new RecordLink.StoredReagent(id)));

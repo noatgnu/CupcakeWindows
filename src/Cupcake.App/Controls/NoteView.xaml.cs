@@ -1,6 +1,7 @@
 using Cupcake.App.ViewModels;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -31,6 +32,8 @@ public sealed partial class NoteView : UserControl
         Unloaded += (_, _) => Clear();
     }
 
+    public event Action<EditOption>? EditChosen;
+
     public NoteEntry? Entry
     {
         get => (NoteEntry?)GetValue(EntryProperty);
@@ -46,6 +49,8 @@ public sealed partial class NoteView : UserControl
         : "";
 
     public string TranscriptLabel => Entry is { Note.Language.Length: > 0 } entry ? $"Transcript ({entry.Note.Language})" : "Transcript";
+
+    private void OnEdit(EditOption option) => EditChosen?.Invoke(option);
 
     private void OnEntryChanged()
     {

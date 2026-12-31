@@ -1,0 +1,238 @@
+using Cupcake.Core.Browsing;
+using Cupcake.Core.Editing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Cupcake.App.Controls;
+
+public sealed class FormFields
+{
+    private const double MultilineHeight = 120;
+    private readonly FormValues values;
+    private readonly List<Func<string?>> checks = [];
+    private readonly List<Func<Task>> commits = [];
+
+    public FormFields(EditForm form, FormValues values)
+    {
+        this.values = values;
+        var views = form.Fields.ToDictionary(field => field.Key, Create);
+        Views = [.. form.Fields.Select(field => views[field.Key])];
+        foreach (var field in form.Fields.Where(field => field.ShownWhen.Length > 0))
+        {
+            var toggle = (ToggleSwitch)views[field.ShownWhen];
+            Follow();
+            toggle.Toggled += (_, _) => Follow();
+
+            void Follow() => views[field.Key].Visibility = toggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    public IReadOnlyList<FrameworkElement> Views { get; }
+
+    public string? Problem => checks.Select(check => check()).FirstOrDefault(problem => problem is not null);
+
+    public bool IsEnabled
+    {
+        set
+        {
+            foreach (var view in Views.OfType<Control>())
+            {
+                view.IsEnabled = value;
+            }
+        }
+    }
+
+    public void FocusFirst() => Views.OfType<TextBox>().FirstOrDefault()?.Focus(FocusState.Programmatic);
+
+    public async Task CommitAsync()
+    {
+        foreach (var commit in commits)
+        {
+            await commit();
+        }
+    }
+
+    private FrameworkElement Create(FormField field)
+    {
+        FrameworkElement view = field switch
+        {
+            TextField { Suggestions.Count: > 0 } text => CreateSuggesting(text),
+            TextField text => CreateText(text),
+            SwitchField toggle => CreateSwitch(toggle),
+            DurationField duration => CreateDuration(duration),
+            MomentField moment => CreateMoment(moment),
+            ChoiceField choice => new OptionPicker(
+                choice.Label, choice.Options, choice.Selected is { } chosen ? [chosen] : [], false, choice.EmptyMessage,
+                selected => values[choice.Key] = selected.Count > 0 ? selected[0] : null),
+            ChecklistField list => new OptionPicker(
+                list.Label, list.Options, list.Selected, true, list.EmptyMessage, selected => values[list.Key] = selected),
+            PeopleField people => new PeoplePicker(people, selected => values[people.Key] = selected),
+            RichTextField rich => CreateRichText(rich),
+            NumberField number => CreateNumber(number),
+            SliderField slider => CreateSlider(slider),
+            ReagentField reagent => CreateReagent(reagent),
+            DayField day => CreateDay(day),
+            PhotoField photo => CreatePhoto(photo),
+            ShareField share => new SharePanel(share.Share),
+            FileField file => CreateFile(file),
+            SketchField => new SketchPad(json => values[field.Key] = json),
+            CalculatorField { IsMolarity: true } molarity => new MolarityPad(molarity.Reagents, json => values[field.Key] = json),
+            CalculatorField => new CalculatorPad(json => values[field.Key] = json),
+            _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
+        };
+        AutomationProperties.SetAutomationId(view, $"{field.Key}Field");
+        return view;
+    }
+
+    private void Commit(Action commit) => commits.Add(() =>
+    {
+        commit();
+        return Task.CompletedTask;
+    });
+
+    private CalendarDatePicker CreateDay(DayField field)
+    {
+        var picker = new CalendarDatePicker
+        {
+            Header = field.Label, Date = field.Value is { } day ? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue)) : null,
+        };
+        picker.DateChanged += (_, _) =>
+            values[field.Key] = picker.Date is { } date ? DateOnly.FromDateTime(date.LocalDateTime) : null;
+        return picker;
+    }
+
+    private FilePicker CreatePhoto(PhotoField field)
+    {
+        var picker = new FilePicker(new FileField(field.Key, field.Label, [".png", ".jpg", ".jpeg", ".heic", ".webp", ".bmp"]));
+        commits.Add(async () => values[field.Key] = picker.File is { } path ? await Pictures.ShrinkAsync(path) : null);
+        return picker;
+    }
+
+    private TextBox CreateText(TextField field)
+    {
+        var box = new TextBox { Header = field.Label, Text = field.Value };
+        if (field.IsMultiline)
+        {
+            box.AcceptsReturn = true;
+            box.TextWrapping = TextWrapping.Wrap;
+            box.MinHeight = MultilineHeight;
+        }
+
+        Commit(() => values[field.Key] = box.Text.ReplaceLineEndings("\n"));
+        return box;
+    }
+
+    private AutoSuggestBox CreateSuggesting(TextField field)
+    {
+        var box = new AutoSuggestBox { Header = field.Label, Text = field.Value };
+        box.GotFocus += (_, _) => Suggest();
+        box.TextChanged += (_, change) =>
+        {
+            if (change.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+            {
+                Suggest();
+            }
+        };
+        Commit(() => values[field.Key] = box.Text);
+        return box;
+
+        void Suggest()
+        {
+            box.ItemsSource = field.Suggestions
+                .Where(known => known.Contains(box.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) && known != box.Text)
+                .ToList();
+            box.IsSuggestionListOpen = true;
+        }
+    }
+
+    private RichTextEditor CreateRichText(RichTextField field)
+    {
+        var editor = new RichTextEditor(field);
+        Commit(() => values[field.Key] = editor.Html);
+        return editor;
+    }
+
+    private NumberBox CreateNumber(NumberField field)
+    {
+        var box = new NumberBox { Header = field.Label, Value = field.Value ?? double.NaN };
+        Commit(() => values[field.Key] = double.IsFinite(box.Value) ? box.Value : null);
+        return box;
+    }
+
+    private Slider CreateSlider(SliderField field)
+    {
+        var slider = new Slider
+        {
+            Minimum = field.Minimum, Maximum = field.Maximum, StepFrequency = 1, TickFrequency = 1,
+            TickPlacement = Microsoft.UI.Xaml.Controls.Primitives.TickPlacement.Outside, Value = field.Value,
+        };
+        slider.ValueChanged += (_, change) =>
+        {
+            values[field.Key] = change.NewValue;
+            Label();
+        };
+        Label();
+        return slider;
+
+        void Label() => slider.Header = $"{field.Label}: {slider.Value:0}";
+    }
+
+    private ReagentPicker CreateReagent(ReagentField field)
+    {
+        var picker = new ReagentPicker(field.Label, field.Known);
+        Commit(() => values[field.Key] = picker.Reagent);
+        return picker;
+    }
+
+    private FilePicker CreateFile(FileField field)
+    {
+        var picker = new FilePicker(field);
+        Commit(() => values[field.Key] = picker.File);
+        return picker;
+    }
+
+    private ToggleSwitch CreateSwitch(SwitchField field)
+    {
+        var toggle = new ToggleSwitch { Header = field.Label, IsOn = field.Value };
+        toggle.Toggled += (_, _) => values[field.Key] = toggle.IsOn;
+        return toggle;
+    }
+
+    private DurationBox CreateDuration(DurationField field)
+    {
+        var box = new DurationBox(field.Label, field.Seconds);
+        Commit(() => values[field.Key] = box.Seconds);
+        checks.Add(() => box.IsValid ? null : $"{field.Label}: use whole numbers only.");
+        return box;
+    }
+
+    private StackPanel CreateMoment(MomentField field)
+    {
+        var local = field.Value.ToLocalTime();
+        var date = new CalendarDatePicker { Date = local };
+        var time = new TimePicker { SelectedTime = new TimeSpan(local.Hour, local.Minute, 0) };
+        AutomationProperties.SetName(date, $"{field.Label}, date");
+        AutomationProperties.SetName(time, $"{field.Label}, time");
+        date.DateChanged += (_, _) => Update();
+        time.SelectedTimeChanged += (_, _) => Update();
+        checks.Add(() => date.Date is null || time.SelectedTime is null ? $"{field.Label} is needed." : null);
+        return new StackPanel
+        {
+            Spacing = 4,
+            Children =
+            {
+                new TextBlock { Text = field.Label },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { date, time } },
+            },
+        };
+
+        void Update()
+        {
+            if (date.Date is { } day && time.SelectedTime is { } at)
+            {
+                values[field.Key] = new DateTimeOffset(DateTime.SpecifyKind(day.LocalDateTime.Date + at, DateTimeKind.Local));
+            }
+        }
+    }
+}

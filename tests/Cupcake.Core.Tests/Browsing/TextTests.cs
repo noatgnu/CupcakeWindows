@@ -150,6 +150,21 @@ public sealed class TextTests
     }
 
     [Theory]
+    [InlineData("<p>Add <strong>5 &lt; 6 &amp; <em>mix</em></strong></p><h3>Next</h3>")]
+    [InlineData("<ul><li>One<ol><li>Inner</li><li>Second</li></ol></li><li>Two</li></ul><p>After</p>")]
+    [InlineData("<ol><li>One</li></ol><p>Pause</p><ol start=\"2\"><li>Two</li></ol>")]
+    [InlineData("<p>H<sub>2</sub>O, <u>10<sup>3</sup></u> <s>old</s> <a href=\"https://a.example/?b=1&amp;c=2\">link</a> %12.name%</p>")]
+    public void EditedTextIsWrittenBackAsTheSameMarkup(string html)
+    {
+        var read = HtmlReader.Read(html);
+        Assert.Equal(read, HtmlReader.Read(HtmlWriter.Write(read)));
+    }
+
+    [Fact]
+    public void PlainTextBecomesParagraphs() =>
+        Assert.Equal("<p>Spin &lt; 5 min</p><p>Cool</p>", HtmlWriter.Write(HtmlReader.Read("Spin < 5 min\n\nCool")));
+
+    [Theory]
     [InlineData("Default", 3, 0)]
     [InlineData("", 5, 2)]
     [InlineData(" ", 0, 1)]

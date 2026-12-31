@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
@@ -86,10 +87,33 @@ public sealed class StorageBrowser(BrowseSource source) : RecordBrowser(source)
                     searches ? "No Matches" : location is null ? "No Storage Locations" : "Nothing Stored Here",
                     searches ? "" : location is null ? "Storage locations from your server appear here after a sync." : "")
                 {
+                    Edits = [.. EditsAt(location)],
                     Crumbs = [new Crumb("Storage", null), .. here.Select(place => new Crumb(place.Name, place.Id))],
                     ToggleLabel = location is null ? "" : "Include sub-locations",
                 };
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private IEnumerable<EditOption> EditsAt(long? location)
+    {
+        if (location is { } id)
+        {
+            yield return new EditOption("Add Reagent", new RecordEdit.NewStoredReagent(id)) { IsPrimary = true };
+        }
+
+        if (Source.Sync is null)
+        {
+            yield break;
+        }
+
+        yield return new EditOption("New Location", new RecordEdit.NewLocation(location)) { IsPrimary = location is null };
+        if (location is { } here)
+        {
+            yield return new EditOption("Edit Location", new RecordEdit.EditLocation(here));
+            yield return new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.Location(here)));
+            yield return new EditOption("Share Link and QR Label", new RecordEdit.Share(new RecordLink.Location(here)));
+            yield return new EditOption("Delete Location", new RecordEdit.DeleteLocation(here)) { IsDestructive = true };
+        }
     }
 }

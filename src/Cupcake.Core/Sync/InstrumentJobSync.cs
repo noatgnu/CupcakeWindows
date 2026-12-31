@@ -47,13 +47,21 @@ internal sealed class InstrumentJobSync(SyncConnection connection)
         return dto;
     }
 
-    public async Task AttachTableAsync(long serverId, long tableServerId, CancellationToken cancellationToken)
+    public Task AttachTableAsync(long serverId, long tableServerId, CancellationToken cancellationToken) =>
+        PatchAsync(serverId, new AttachMetadataTableRequest { MetadataTable = tableServerId }, cancellationToken);
+
+    public async Task PatchAsync<TBody>(long serverId, TBody body, CancellationToken cancellationToken)
     {
-        var dto = await connection.PatchAsync<AttachMetadataTableRequest, InstrumentJobDto>(
-            $"instrument-jobs/{serverId}/",
-            new AttachMetadataTableRequest { MetadataTable = tableServerId },
-            cancellationToken).ConfigureAwait(false);
+        var dto = await connection.PatchAsync<TBody, InstrumentJobDto>($"instrument-jobs/{serverId}/", body, cancellationToken)
+            .ConfigureAwait(false);
         await connection.SaveAsync(save => StoreAsync(save, [dto], cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ActAsync(long serverId, string action, CancellationToken cancellationToken)
+    {
+        var reply = await connection.PostAsync<EmptyRequest, InstrumentJobActionResponse>(
+            $"instrument-jobs/{serverId}/{action}/", new EmptyRequest(), cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(save => StoreAsync(save, [reply.Job], cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task StoreAsync(NotebookContext context, IReadOnlyList<InstrumentJobDto> page, CancellationToken cancellationToken)

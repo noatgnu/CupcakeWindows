@@ -6,15 +6,30 @@ using Cupcake.Core.Navigation;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed class ShellViewModel(AccountSession session, IAppNavigator navigator, bool offersImport)
+public sealed partial class ShellViewModel : IDisposable
 {
-    public SyncViewModel Sync { get; } = new(session);
+    private readonly AccountSession session;
+    private readonly IAppNavigator navigator;
+    private readonly BrowseSource source;
 
-    public bool OffersImport { get; } = offersImport;
+    public ShellViewModel(AccountSession session, IAppNavigator navigator, bool offersImport)
+    {
+        this.session = session;
+        this.navigator = navigator;
+        OffersImport = offersImport;
+        Sync = new SyncViewModel(session);
+        source = new BrowseSource(session.Notebook!, session.Sync, () => Sync.WorksOffline, TimeProvider.System);
+        Timers = new TimerWatcher(source);
+    }
+
+    public SyncViewModel Sync { get; }
+
+    public TimerWatcher Timers { get; }
+
+    public bool OffersImport { get; }
 
     public BrowseViewModel CreateBrowser(AppSection section)
     {
-        var source = new BrowseSource(session.Notebook!, session.Sync, () => Sync.WorksOffline, TimeProvider.System);
         RecordBrowser[] browsers = section switch
         {
             AppSection.Protocols => [new ProtocolBrowser(source)],
@@ -25,6 +40,12 @@ public sealed class ShellViewModel(AccountSession session, IAppNavigator navigat
             _ => throw new ArgumentOutOfRangeException(nameof(section), section, null),
         };
         return new BrowseViewModel(section.Label(), source, Sync, browsers);
+    }
+
+    public void Dispose()
+    {
+        Timers.Dispose();
+        Sync.Dispose();
     }
 
     public SettingsViewModel CreateSettings() => new(session, navigator, Sync);

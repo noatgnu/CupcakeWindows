@@ -33,8 +33,23 @@ internal sealed class StepNoteSync(SyncConnection connection) : NoteSync<CachedS
                 AnnotationData = new AnnotationDataRequest { AnnotationType = row.AnnotationType, Annotation = row.AnnotationText },
             },
             cancellationToken).ConfigureAwait(false);
-        await Connection.LinkAsync<CachedStepAnnotation>(clientId, dto.Id, linked => Apply(linked, dto), cancellationToken).ConfigureAwait(false);
+        await SendScratchedAsync(dto.Id, row, cancellationToken).ConfigureAwait(false);
+        await Connection.LinkAsync<CachedStepAnnotation>(
+            clientId,
+            dto.Id,
+            linked =>
+            {
+                var scratched = linked.Scratched;
+                Apply(linked, dto);
+                linked.Scratched = scratched;
+            },
+            cancellationToken).ConfigureAwait(false);
     }
+
+    public Task StoreAsync(NotebookContext context, StepAnnotationDto note, CancellationToken cancellationToken) =>
+        StoreAsync(context, [note], cancellationToken);
+
+    protected override bool IsScratched(CachedStepAnnotation row) => row.Scratched;
 
     protected override async Task<MultipartForm> UploadFormAsync(
         NotebookContext context, CachedStepAnnotation row, CancellationToken cancellationToken)

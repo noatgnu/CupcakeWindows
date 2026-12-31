@@ -13,6 +13,9 @@ internal sealed class InstrumentSync(SyncConnection connection)
     public Task PullUsageAsync(CancellationToken cancellationToken) =>
         connection.PullAsync<InstrumentUsageDto>("instrument-usage/", StoreUsageAsync, cancellationToken);
 
+    public Task StoreInstrumentAsync(InstrumentDto dto, CancellationToken cancellationToken) =>
+        connection.SaveAsync(context => StoreInstrumentsAsync(context, [dto], cancellationToken), cancellationToken);
+
     public Task StoreUsageAsync(NotebookContext context, InstrumentUsageDto usage, CancellationToken cancellationToken) =>
         StoreUsageAsync(context, [usage], cancellationToken);
 

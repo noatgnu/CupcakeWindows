@@ -33,6 +33,7 @@ internal abstract class NoteSync<TRow>(SyncConnection connection)
         form.AddField("annotation_type", row.AnnotationType).AddField("auto_transcribe", transcribes ? "true" : "false");
         await Connection.Attachments.AddToAsync(form, fileName, row.AnnotationType, cancellationToken).ConfigureAwait(false);
         var serverId = await UploadAsync(form, cancellationToken).ConfigureAwait(false);
+        await SendScratchedAsync(serverId, row, cancellationToken).ConfigureAwait(false);
         if (row.Transcription is not null || row.Translation is not null)
         {
             await SendTranscriptAsync(serverId, row, cancellationToken).ConfigureAwait(false);
@@ -75,6 +76,16 @@ internal abstract class NoteSync<TRow>(SyncConnection connection)
                 HttpMethod.Post, $"{Path}{serverId}/retrigger_transcription/", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
+
+    protected virtual bool IsScratched(TRow row) => false;
+
+    protected Task SendScratchedAsync(long serverId, TRow row, CancellationToken cancellationToken) => IsScratched(row)
+        ? Connection.Client.SendWithoutReplyAsync(
+            HttpMethod.Patch,
+            $"{Path}{serverId}/",
+            new UpdateAnnotationScratchedRequest { Scratched = true },
+            cancellationToken)
+        : Task.CompletedTask;
 
     protected static long UploadedId(long? serverId, string? warning, string? message) =>
         warning is null

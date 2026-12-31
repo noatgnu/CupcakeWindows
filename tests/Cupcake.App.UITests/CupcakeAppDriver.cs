@@ -7,6 +7,7 @@ using Cupcake.Core.Storage;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
 using FlaUI.Core.Tools;
 using FlaUI.UIA3;
 
@@ -67,6 +68,20 @@ public sealed class CupcakeAppDriver : IDisposable
         }
     }
 
+    public T ReadOfflineNotebook<T>(Func<NotebookContext, T> read)
+    {
+        var notebook = new NotebookLibrary(new LocalDataPaths(dataRoot)).OpenStandalone();
+        try
+        {
+            using var context = notebook.CreateContext();
+            return read(context);
+        }
+        finally
+        {
+            notebook.Close();
+        }
+    }
+
     public void DamageOfflineNotebook()
     {
         var file = new LocalDataPaths(dataRoot).StandaloneNotebook.DatabaseFile;
@@ -108,6 +123,12 @@ public sealed class CupcakeAppDriver : IDisposable
         Timeout,
         throwOnTimeout: true,
         timeoutMessage: $"\"{name}\" shows no picture.");
+
+    public void WaitForFocus(string name) => Retry.WhileFalse(
+        () => Window.FindFirstDescendant(condition => condition.ByName(name))?.Properties.HasKeyboardFocus.ValueOrDefault ?? false,
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" never had the keyboard focus.");
 
     public void WaitForDetail(string title) => Retry.WhileNull(
         () => Window.FindFirstDescendant(condition => condition.ByAutomationId("DetailTitle").And(condition.ByName(title))),
@@ -152,6 +173,47 @@ public sealed class CupcakeAppDriver : IDisposable
         button.Patterns.Invoke.Pattern.Invoke();
     }
 
+    public void PressEdit(string name) => PressNamed("EditButton", name);
+
+    public void PressNamed(string automationId, string name) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByAutomationId(automationId).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
+
+    public void ChooseEdit(string label, string? subject = null)
+    {
+        PressNamed("MoreEditsButton", subject is null ? "More actions" : $"More actions, {subject}");
+        PressNamed("EditMenuItem", label);
+    }
+
+    public void PressKey(string name) => Retry.WhileNull(
+        () => Find("EditDialog")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.Button).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"The dialog has no \"{name}\" button.").Result!.Patterns.Invoke.Pattern.Invoke();
+
+    public void Submit()
+    {
+        Press("PrimaryButton");
+        Retry.WhileNotNull(() => Find("EditDialog"), Timeout, throwOnTimeout: true, timeoutMessage: "The dialog stayed open.");
+    }
+
+    public void SelectOption(string name) => Retry.WhileNull(
+        () => Find("EditDialog")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" is not offered.").Result!.Patterns.SelectionItem.Pattern.AddToSelection();
+
+    public void Draw(string automationId)
+    {
+        var area = WaitFor(automationId).BoundingRectangle;
+        Window.SetForeground();
+        Mouse.Drag(
+            new System.Drawing.Point(area.Left + (area.Width / 4), area.Top + (area.Height / 4)),
+            new System.Drawing.Point(area.Left + (area.Width / 2), area.Top + (area.Height / 2)));
+    }
+
     public void OpenKnownNotebook(string title) =>
         Retry.WhileNull(
             () => Window.FindFirstDescendant(condition => condition.ByAutomationId("KnownNotebookButton").And(condition.ByName(title))),
@@ -160,6 +222,22 @@ public sealed class CupcakeAppDriver : IDisposable
             timeoutMessage: $"\"{title}\" is not listed.").Result!.Patterns.Invoke.Pattern.Invoke();
 
     public void Enter(string automationId, string text) => WaitFor(automationId).Patterns.Value.Pattern.SetValue(text);
+
+    public void EnterText(string automationId, string text) =>
+        WaitFor(automationId).FindFirstDescendant(condition => condition.ByControlType(ControlType.Edit))!.Patterns.Value.Pattern.SetValue(text);
+
+    public void EnterNumber(string automationId, double number) => WaitFor(automationId).Patterns.RangeValue.Pattern.SetValue(number);
+
+    public void ChooseItem(string automationId, string item) => WaitFor(automationId).AsComboBox().Select(item);
+
+    public void Type(string automationId, string text)
+    {
+        var field = WaitFor(automationId);
+        Window.SetForeground();
+        field.Focus();
+        Retry.WhileFalse(() => field.Properties.HasKeyboardFocus.Value, Timeout, throwOnTimeout: true);
+        Keyboard.Type(text);
+    }
 
     public void SignIn(string server, string username)
     {

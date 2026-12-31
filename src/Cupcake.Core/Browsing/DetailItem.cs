@@ -1,11 +1,26 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.Core.Browsing;
 
-public abstract record DetailItem;
+public abstract record DetailItem
+{
+    public RowList<EditOption> Edits { get; init; } = [];
+}
+
+public sealed record StepLine(string Text)
+{
+    public bool IsDone { get; init; }
+
+    public EditOption? Edit { get; init; }
+
+    public RowList<EditOption> Edits { get; init; } = [];
+
+    public override string ToString() => Text;
+}
 
 public sealed record FieldItem(string Label, string Value, BadgeTone Tone = BadgeTone.Neutral) : DetailItem;
 
@@ -33,9 +48,13 @@ public sealed record StepItem(int Number, RichText Text) : DetailItem
 {
     public string Duration { get; init; } = "";
 
-    public RowList<string> Reagents { get; init; } = [];
+    public RowList<StepLine> Reagents { get; init; } = [];
 
-    public RowList<string> Variations { get; init; } = [];
+    public RowList<StepLine> Variations { get; init; } = [];
+
+    public bool IsDone { get; init; }
+
+    public bool IsLastViewed { get; init; }
 
     public StepTimer? Timer { get; init; }
 

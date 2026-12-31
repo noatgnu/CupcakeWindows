@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Cupcake.Core.Networking.Dtos;
 
 public sealed record AnnotationFolderDto
@@ -92,5 +94,6 @@ public sealed record RenameAnnotationFolderRequest
 
 public sealed record MoveAnnotationFolderRequest
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public long? ParentFolder { get; init; }
 }

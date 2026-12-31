@@ -56,7 +56,7 @@ public sealed class RecordPageTests : IDisposable
         Assert.Equal(["Description", "Your Rating", "Setup (1m 30s)", "Untitled Section"], page.Sections.Select(section => section.Title));
         var steps = page.Sections[2].Items.Cast<StepItem>().ToList();
         Assert.Equal([(1, "Add Urea", "1m"), (2, "Wait", "")], steps.Select(item => (item.Number, item.Text.PlainText, item.Duration)));
-        Assert.Equal(["Urea: 2 g (×1.5 = 3 g)"], steps[0].Reagents);
+        Assert.Equal(["Urea: 2 g (×1.5 = 3 g)"], steps[0].Reagents.Select(line => line.Text));
         Assert.Equal("This section has no steps.", page.Sections[3].EmptyMessage);
         Assert.Equal(page, await LoadAsync(new RecordLink.Protocol(protocol.ClientId)));
     }
@@ -86,7 +86,7 @@ public sealed class RecordPageTests : IDisposable
 
         Assert.Contains(page.Badges, badge => badge.Text == "Missing protocols");
         var shown = Assert.IsType<StepItem>(page.Sections[0].Items[0]);
-        Assert.Equal(["Variation: On ice (2m)"], shown.Variations);
+        Assert.Equal(["Variation: On ice (2m)"], shown.Variations.Select(line => line.Text));
         Assert.Equal((30, 0), (shown.Timer!.RemainingAt(Now), shown.Timer.RemainingAt(Now.AddHours(1))));
         var notes = page.Sections[0].Items.OfType<NoteItem>().ToList();
         Assert.Equal(["Audio note", "Note", "Booking"], notes.Select(note => note.Label));
@@ -189,7 +189,8 @@ public sealed class RecordPageTests : IDisposable
         var page = await RecordPage.For(offline, new RecordLink.Session(session.ClientId)).LoadAsync(new DetailChoices { ["view"] = 1 }, Cancellation);
 
         var shown = Assert.IsType<NoteItem>(Assert.Single(page!.Sections[0].Items));
-        Assert.Empty(shown.Badges);
+        Assert.Equal(["Local only"], shown.Badges.Select(badge => badge.Text));
+        Assert.Contains(page.Badges, badge => badge.Text == "Local only");
         Assert.DoesNotContain(page.Badges, badge => badge.Text == "Pending sync");
         Assert.Equal(file, await offline.NoteFileAsync(shown.File!, Cancellation));
         File.Delete(file);

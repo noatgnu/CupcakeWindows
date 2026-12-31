@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +45,11 @@ internal sealed class ProjectPage(BrowseSource source, Guid clientId) : RecordPa
                 ]) { EmptyMessage = "No dictation terms." },
             ])
         {
+            Edits = project.MissingSince is not null ? [] :
+            [
+                new EditOption("Edit Project", new RecordEdit.EditProject(clientId)) { IsPrimary = true },
+                new EditOption("Delete Project", new RecordEdit.DeleteProject(clientId)) { IsDestructive = true },
+            ],
             Badges = [.. Source.SyncState(project.ServerId), .. Badge.For(project)],
         };
     }

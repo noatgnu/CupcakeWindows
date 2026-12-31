@@ -13,6 +13,12 @@ public static class Show
 
     public static Visibility IfCaution(BadgeTone tone) => When(tone is BadgeTone.Caution or BadgeTone.Critical);
 
+    public static Visibility IfMissing(object? value) => When(value is null);
+
+    public static Visibility IfPresent(object? value) => When(value is not null);
+
+    public static string StepName(int number) => $"step {number}";
+
     public static double Faded(bool isFaded) => isFaded ? 0.5 : 1;
 
     private static Visibility When(bool isShown) => isShown ? Visibility.Visible : Visibility.Collapsed;

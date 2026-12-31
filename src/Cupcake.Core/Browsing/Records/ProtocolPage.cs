@@ -1,5 +1,7 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Notebooks;
+using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
@@ -43,15 +45,23 @@ internal sealed class ProtocolPage(BrowseSource source, Guid clientId) : RecordP
             sections.Add(new DetailSection("Steps", []) { EmptyMessage = "This protocol has no sections." });
         }
 
+        var canEdit = protocol.MissingSince is null && viewer.CanEdit(protocol.OwnerServerId, protocol.EditorServerIds);
         var number = 0;
         sections.AddRange(steps.Sections.Select(section => new DetailSection(
             StepItems.TitleOf(section),
-            [.. StepItems.StepsOf(section).Select(step => steps.ItemFor(step, ++number))])
+            [.. StepItems.StepsOf(section).Select(step => steps.ItemFor(step, ++number, canEdit))])
         {
             EmptyMessage = "This section has no steps.",
+            Edits = !canEdit ? [] :
+            [
+                new EditOption("Add Step", new RecordEdit.AddStep(section.ClientId)) { IsPrimary = true },
+                new EditOption("Rename Section", new RecordEdit.RenameSection(section.ClientId)),
+                new EditOption("Delete Section", new RecordEdit.DeleteSection(section.ClientId)) { IsDestructive = true },
+            ],
         }));
         return new DetailPage(protocol.ProtocolTitle, [.. sections])
         {
+            Edits = protocol.MissingSince is null ? [.. EditsFor(protocol, viewer, canEdit)] : [],
             Badges =
             [
                 .. viewer.Role(protocol.OwnerServerId, protocol.EditorServerIds, protocol.ViewerServerIds),
@@ -59,5 +69,31 @@ internal sealed class ProtocolPage(BrowseSource source, Guid clientId) : RecordP
                 .. Badge.For(protocol),
             ],
         };
+    }
+
+    private IEnumerable<EditOption> EditsFor(CachedProtocol protocol, Viewer viewer, bool canEdit)
+    {
+        yield return new EditOption("Start Session", new RecordEdit.NewSession(clientId)) { IsPrimary = true };
+        if (canEdit)
+        {
+            yield return new EditOption("Add Section", new RecordEdit.AddSection(clientId));
+            yield return new EditOption("Edit Protocol", new RecordEdit.EditProtocol(clientId));
+        }
+
+        if (protocol.ServerId is not null && Source.Sync is not null)
+        {
+            yield return new EditOption("Rate Protocol", new RecordEdit.RateProtocol(clientId));
+            if (viewer.Owns(protocol.OwnerServerId) || viewer.IsStaff)
+            {
+                yield return new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.Protocol(clientId)));
+            }
+
+            yield return new EditOption("Export as Web Page", new RecordEdit.ExportProtocol(clientId));
+        }
+
+        if (canEdit)
+        {
+            yield return new EditOption("Delete Protocol", new RecordEdit.DeleteProtocol(clientId)) { IsDestructive = true };
+        }
     }
 }

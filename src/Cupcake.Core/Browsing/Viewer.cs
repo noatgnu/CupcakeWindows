@@ -18,6 +18,9 @@ internal sealed record Viewer(long? UserId, bool IsStaff, IReadOnlySet<long> Lab
 
     public bool Owns(long? owner) => owner is null || owner == UserId;
 
+    public bool CanEdit(long? owner, IReadOnlyCollection<long> editors) =>
+        IsStaff || UserId is not { } user || Owns(owner) || editors.Contains(user);
+
     public IEnumerable<Badge> Role(long? owner, IReadOnlyCollection<long> editors, IReadOnlyCollection<long> viewers)
     {
         if (UserId is not { } user || Owns(owner))

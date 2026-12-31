@@ -98,9 +98,13 @@ public sealed class ApiClient
         AuthenticationHeaderValue? authorization = null,
         CancellationToken cancellationToken = default)
     {
-        var content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, ApiJson.Options));
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        return ReadAsync<TResponse>(method, UrlFor(path, query), content, authorization, cancellationToken);
+        return ReadAsync<TResponse>(method, UrlFor(path, query), JsonContentOf(body), authorization, cancellationToken);
+    }
+
+    public async Task SendWithoutReplyAsync<TBody>(
+        HttpMethod method, string path, TBody body, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendRequestAsync(method, UrlFor(path), JsonContentOf(body), null, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<TResponse> SendMultipartAsync<TResponse>(
@@ -163,6 +167,13 @@ public sealed class ApiClient
         {
             File.Delete(partial);
         }
+    }
+
+    private static ByteArrayContent JsonContentOf<TBody>(TBody body)
+    {
+        var content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, ApiJson.Options));
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        return content;
     }
 
     private static async Task CopyAsync(Stream source, Stream destination, CancellationToken cancellationToken)

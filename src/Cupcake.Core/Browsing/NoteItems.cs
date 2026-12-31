@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Sync;
@@ -39,6 +40,13 @@ internal sealed class NoteItems(BrowseSource source)
             Author = row.AuthorUsername ?? "",
             File = row.HasFile || row.PendingFileName is not null ? note.File : null,
             Badges = [new Badge(row.Role == "user" ? "Requester" : "Core staff"), .. note.Badges],
+            Edits =
+            [
+                .. row.ServerId is not null && row.CanEdit && source.Sync is not null
+                    ? new[] { CrossOut(NoteKind.Job, row.ClientId, row.Scratched) }
+                    : [],
+                .. row.ServerId is null || (row.CanDelete && source.Sync is not null) ? new[] { Delete(NoteKind.Job, row.ClientId) } : [],
+            ],
         };
     }
 
@@ -62,6 +70,12 @@ internal sealed class NoteItems(BrowseSource source)
     public string BookingText(CachedInstrumentUsage? usage) => usage is null
         ? "The booking's details aren't on this computer yet."
         : $"{usage.InstrumentName}\n{source.Moments.Range(usage.TimeStarted, usage.TimeEnded)}";
+
+    private static EditOption CrossOut(NoteKind kind, Guid clientId, bool scratched) =>
+        new(scratched ? "Restore" : "Cross Out", new RecordEdit.CrossOutNote(kind, clientId, !scratched));
+
+    private static EditOption Delete(NoteKind kind, Guid clientId) =>
+        new("Delete Note", new RecordEdit.DeleteNote(kind, clientId)) { IsDestructive = true };
 
     private static string LabelOf(string annotationType, string text) => annotationType switch
     {
@@ -93,5 +107,6 @@ internal sealed class NoteItems(BrowseSource source)
             File = MediaOf(row.AnnotationType) is not NoteMedia.None and var media ? new NoteFile(kind, clientId, media) : null,
             Badges = [.. source.SyncState(serverId)],
             Scratched = scratched,
+            Edits = [CrossOut(kind, clientId, scratched), Delete(kind, clientId)],
         };
 }

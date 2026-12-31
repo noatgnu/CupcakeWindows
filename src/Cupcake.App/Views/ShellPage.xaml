@@ -11,12 +11,19 @@
         SelectionChanged="OnSelectionChanged">
         <Grid>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Frame x:Name="ContentFrame" />
+            <InfoBar
+                Title="Timer finished"
+                AutomationProperties.AutomationId="TimerAlert"
+                IsOpen="{x:Bind ViewModel.Timers.HasMessage, Mode=TwoWay, FallbackValue=False}"
+                Message="{x:Bind ViewModel.Timers.Message, Mode=OneWay}"
+                Severity="Warning" />
+            <Frame x:Name="ContentFrame" Grid.Row="1" />
             <StackPanel
-                Grid.Row="1"
+                Grid.Row="2"
                 Padding="36,8"
                 Orientation="Horizontal"
                 Spacing="12"

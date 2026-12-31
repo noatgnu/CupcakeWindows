@@ -136,3 +136,12 @@ public sealed record AttachMetadataTableRequest
 {
     public required long MetadataTable { get; init; }
 }
+
+public sealed record InstrumentJobActionResponse
+{
+    public string? Message { get; init; }
+
+    public required InstrumentJobDto Job { get; init; }
+}
+
+public sealed record EmptyRequest;

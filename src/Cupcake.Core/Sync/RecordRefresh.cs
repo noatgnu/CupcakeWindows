@@ -1,9 +1,12 @@
+using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Sync;
+
+internal delegate Task ServerEdit(SyncConnection connection, SyncServices services, CancellationToken cancellationToken);
 
 public sealed class RecordRefresh
 {
@@ -24,6 +27,8 @@ public sealed class RecordRefresh
         folders = new AnnotationFolderSync(connection);
         files = new NoteFiles(connection);
     }
+
+    internal Uri ServerAddress => connection.Client.BaseUrl;
 
     public Task SessionAsync(Guid clientId, bool includesNotes, CancellationToken cancellationToken = default) => RunAsync(
         async token =>
@@ -136,14 +141,29 @@ public sealed class RecordRefresh
         },
         cancellationToken);
 
-    public Task<IReadOnlyList<SupportInformationDto>> SupportAsync(long instrumentServerId, CancellationToken cancellationToken = default) =>
+    internal Task<InstrumentManagement> ManagementAsync(long instrumentServerId, CancellationToken cancellationToken) => RunAsync(
+        async token =>
+        {
+            var detail = await connection.GetAsync<InstrumentSupportDetailDto>($"instruments/{instrumentServerId}/", token).ConfigureAwait(false);
+            return new InstrumentManagement(
+                detail.SupportInformation,
+                await connection.GetAllAsync<InstrumentPermissionDto>("instrument-permissions/", "instrument", instrumentServerId, token)
+                    .ConfigureAwait(false),
+                await connection.GetAllAsync<InstrumentFileDto>("instrument-annotations/", "instrument", instrumentServerId, token)
+                    .ConfigureAwait(false));
+        },
+        cancellationToken);
+
+    internal Task<IReadOnlyList<MaintenanceLogAnnotationDto>> MaintenanceAttachmentsAsync(long logServerId, CancellationToken cancellationToken) =>
         RunAsync(
-            async token => (await connection.GetAsync<InstrumentSupportDetailDto>($"instruments/{instrumentServerId}/", token)
-                .ConfigureAwait(false)).SupportInformation,
+            token => connection.GetAllAsync<MaintenanceLogAnnotationDto>("maintenance-log-annotations/", "maintenance_log", logServerId, token),
             cancellationToken);
 
     public Task<string> NoteFileAsync(NoteKind kind, Guid clientId, CancellationToken cancellationToken = default) =>
         RunAsync(token => files.OpenAsync(kind, clientId, token), cancellationToken);
+
+    internal Task EditAsync(ServerEdit edit, CancellationToken cancellationToken) =>
+        RunAsync(token => edit(connection, services, token), cancellationToken);
 
     internal async Task StopAsync()
     {

@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,7 @@ internal sealed class StoredReagentPage(BrowseSource source, Guid clientId) : Re
         var title = stored.ReagentName ?? reagent?.Name ?? "Unknown Reagent";
         var isLow = stored.LowStockThreshold is { } threshold && stored.CurrentQuantity <= threshold;
         var notes = HtmlReader.Read(stored.Notes);
+        var isSaved = stored.ServerId is not null && stored.MissingSince is null && Source.Sync is not null;
         return new DetailPage(
             title,
             [
@@ -72,14 +74,36 @@ internal sealed class StoredReagentPage(BrowseSource source, Guid clientId) : Re
                 new DetailSection("Metadata", await MetadataFields.LoadAsync(context, stored.MetadataTableServerId, cancellationToken)
                     .ConfigureAwait(false)) { EmptyMessage = "No metadata." },
                 new DetailSection("Documents", [
-                    .. documents.Where(row => !row.Scratched).Select(row => new EntryItem(HtmlReader.SingleLine(row.AnnotationText), row.FolderName)),
-                ]) { EmptyMessage = "No documents." },
+                    .. documents.Where(row => !row.Scratched).Select(row => new EntryItem(HtmlReader.SingleLine(row.AnnotationText), row.FolderName)
+                    {
+                        Edits = isSaved ? [new EditOption("Delete Document", new RecordEdit.DeleteDocument(row.ServerId)) { IsDestructive = true }] : [],
+                    }),
+                ])
+                {
+                    EmptyMessage = "No documents.",
+                    Edits = isSaved ? [new EditOption("Add Document", new RecordEdit.AddDocument(clientId)) { IsPrimary = true }] : [],
+                },
                 new DetailSection("Notifications", [
                     new FieldItem("Low Stock", subscription is { NotifyOnLowStock: true } ? "On" : "Off"),
                     new FieldItem("Expiry", subscription is { NotifyOnExpiry: true } ? "On" : "Off"),
-                ]),
+                ])
+                {
+                    Edits = isSaved
+                        ? [new EditOption("Change Notifications", new RecordEdit.ChangeStockNotifications(clientId)) { IsPrimary = true }]
+                        : [],
+                },
             ])
         {
+            Edits = stored.MissingSince is not null ? [] :
+            [
+                new EditOption("Record Action", new RecordEdit.RecordStock(clientId)) { IsPrimary = true },
+                new EditOption("Edit Reagent", new RecordEdit.EditStoredReagent(clientId)),
+                new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.StoredReagent(clientId))),
+                .. isSaved
+                    ? new[] { new EditOption("Share Link and QR Label", new RecordEdit.Share(new RecordLink.StoredReagent(clientId))) }
+                    : [],
+                new EditOption("Delete Stored Reagent", new RecordEdit.DeleteStoredReagent(clientId)) { IsDestructive = true },
+            ],
             Badges =
             [
                 .. isLow ? new[] { new Badge("Low stock", BadgeTone.Caution) } : [],

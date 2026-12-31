@@ -76,6 +76,14 @@ public sealed class HtmlReader
 
     private static bool IsHeading(string tag) => tag.Length == 2 && tag[0] == 'h' && char.IsAsciiDigit(tag[1]);
 
+    private static int StartIn(string attributes)
+    {
+        const string Name = " start=\"";
+        var index = attributes.IndexOf(Name, StringComparison.OrdinalIgnoreCase);
+        var value = index < 0 ? "" : attributes[(index + Name.Length)..];
+        return int.TryParse(value.Split('"')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var start) ? start : 1;
+    }
+
     private static string? LinkIn(string attributes)
     {
         var index = attributes.IndexOf("href", StringComparison.OrdinalIgnoreCase);
@@ -172,7 +180,7 @@ public sealed class HtmlReader
                 lists.Push(null);
                 break;
             case "ol":
-                lists.Push(0);
+                lists.Push(StartIn(attributes) - 1);
                 break;
             case "li":
                 StartListItem();

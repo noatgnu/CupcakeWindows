@@ -18,6 +18,8 @@ public abstract record RecordLink
 
     public sealed record Instrument(long ServerId) : RecordLink;
 
+    public sealed record MaintenanceLog(long ServerId) : RecordLink;
+
     public sealed record StoredReagent(Guid ClientId) : RecordLink;
 
     public sealed record Location(long ServerId) : RecordLink;

@@ -1,0 +1,123 @@
+using Cupcake.Core.Browsing;
+using Cupcake.Core.Editing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Cupcake.App.Controls;
+
+public sealed partial class EditBar : UserControl
+{
+    public static readonly DependencyProperty EditsProperty = DependencyProperty.Register(
+        nameof(Edits), typeof(IReadOnlyList<EditOption>), typeof(EditBar), new PropertyMetadata(null, OnEditsChanged));
+
+    public static readonly DependencyProperty SubjectProperty = DependencyProperty.Register(
+        nameof(Subject), typeof(string), typeof(EditBar), new PropertyMetadata("", (view, _) => ((EditBar)view).Update()));
+
+    private readonly WrapPanel buttons = new() { Spacing = 8 };
+    private readonly List<Button> primaryButtons = [];
+    private readonly Button more = new() { Content = new FontIcon { FontSize = 14, Glyph = "\uE712" } };
+
+    public EditBar()
+    {
+        IsTabStop = false;
+        Content = buttons;
+        ToolTipService.SetToolTip(more, "More actions");
+        Visibility = Visibility.Collapsed;
+    }
+
+    public event Action<EditOption>? Chosen;
+
+    public IReadOnlyList<EditOption>? Edits
+    {
+        get => (IReadOnlyList<EditOption>?)GetValue(EditsProperty);
+        set => SetValue(EditsProperty, value);
+    }
+
+    public string Subject
+    {
+        get => (string)GetValue(SubjectProperty);
+        set => SetValue(SubjectProperty, value);
+    }
+
+    private static void OnEditsChanged(DependencyObject view, DependencyPropertyChangedEventArgs change)
+    {
+        var before = change.OldValue as IReadOnlyList<EditOption> ?? [];
+        var after = change.NewValue as IReadOnlyList<EditOption> ?? [];
+        if (!before.SequenceEqual(after))
+        {
+            ((EditBar)view).Update();
+        }
+    }
+
+    private void Update()
+    {
+        var edits = Edits ?? [];
+        Visibility = edits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var primary = edits.Where(option => option.IsPrimary).ToList();
+        var others = edits.Where(option => !option.IsPrimary).ToList();
+        while (primaryButtons.Count < primary.Count)
+        {
+            var button = new Button();
+            button.Click += (_, _) => Chosen?.Invoke((EditOption)button.Tag);
+            buttons.Children.Insert(primaryButtons.Count, button);
+            primaryButtons.Add(button);
+        }
+
+        for (var index = 0; index < primary.Count; index++)
+        {
+            primaryButtons[index].Tag = primary[index];
+            primaryButtons[index].Content = primary[index].Label;
+            Identify(primaryButtons[index], "EditButton", primary[index].Label);
+        }
+
+        UpdateMenu(others);
+        while (primaryButtons.Count > primary.Count)
+        {
+            var last = primaryButtons[^1];
+            primaryButtons.Remove(last);
+            if (last.FocusState != FocusState.Unfocused)
+            {
+                (primaryButtons.Count > 0 ? primaryButtons[^1] : more).Focus(last.FocusState);
+            }
+
+            buttons.Children.Remove(last);
+        }
+    }
+
+    private void UpdateMenu(List<EditOption> others)
+    {
+        if (others.Count == 0)
+        {
+            buttons.Children.Remove(more);
+            return;
+        }
+
+        var menu = new MenuFlyout();
+        foreach (var option in others)
+        {
+            if (option.IsDestructive && menu.Items.Count > 0)
+            {
+                menu.Items.Add(new MenuFlyoutSeparator());
+            }
+
+            var item = new MenuFlyoutItem { Text = option.Label };
+            AutomationProperties.SetAutomationId(item, "EditMenuItem");
+            item.Click += (_, _) => Chosen?.Invoke(option);
+            menu.Items.Add(item);
+        }
+
+        more.Flyout = menu;
+        Identify(more, "MoreEditsButton", "More actions");
+        if (!buttons.Children.Contains(more))
+        {
+            buttons.Children.Add(more);
+        }
+    }
+
+    private void Identify(Button button, string id, string label)
+    {
+        AutomationProperties.SetAutomationId(button, id);
+        AutomationProperties.SetName(button, Subject.Length == 0 ? label : $"{label}, {Subject}");
+    }
+}

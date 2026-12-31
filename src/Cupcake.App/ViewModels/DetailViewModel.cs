@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cupcake.Core.Browsing;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 
 namespace Cupcake.App.ViewModels;
@@ -17,6 +18,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     private readonly DetailChoices selected = [];
     private RowList<DetailChoice> offered = [];
     private int refreshing;
+    private bool hasResumed;
 
     public DetailViewModel(BrowseSource source, RecordLink link)
     {
@@ -31,6 +33,9 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial IReadOnlyList<Badge> Badges { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial IReadOnlyList<EditOption> Edits { get; private set; } = [];
 
     [ObservableProperty]
     public partial IReadOnlyList<ChoiceViewModel> Choices { get; private set; } = [];
@@ -48,6 +53,8 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     public bool CanRefresh => source.IsConnected && !IsRefreshing;
 
     public bool HasServer => source.Sync is not null;
+
+    public Action<int>? ResumesAt { get; set; }
 
     public ObservableCollection<object> Items { get; } = [];
 
@@ -121,6 +128,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         {
             Title = "Not on this computer";
             Badges = [];
+            Edits = [];
             Choices = [];
             offered = [];
             Items.ReplaceWith([new DetailEmpty("This record isn't in this notebook. It may appear after the next sync.")]);
@@ -133,8 +141,33 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
             Badges = [.. loaded.Badges];
         }
 
+        if (!loaded.Edits.SequenceEqual(Edits))
+        {
+            Edits = [.. loaded.Edits];
+        }
+
         Offer(loaded.Choices);
         Items.ReplaceWith([.. loaded.Sections.SelectMany(Flatten)]);
+        Resume();
+    }
+
+    private void Resume()
+    {
+        if (hasResumed)
+        {
+            return;
+        }
+
+        hasResumed = true;
+        var first = Items.OfType<StepItem>().FirstOrDefault();
+        for (var index = 0; index < Items.Count; index++)
+        {
+            if (Items[index] is StepItem { IsLastViewed: true } step && step != first)
+            {
+                ResumesAt?.Invoke(index);
+                return;
+            }
+        }
     }
 
     private void Offer(RowList<DetailChoice> choices)
@@ -163,7 +196,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
 
     private IEnumerable<object> Flatten(DetailSection section) =>
     [
-        new DetailHeader(section.Title),
+        new DetailHeader(section.Title) { Edits = section.Edits },
         .. section.Items.Count == 0
             ? [new DetailEmpty(section.EmptyMessage)]
             : section.Items.Select(item => item is NoteItem note ? (object)new NoteEntry(note, files) : item),

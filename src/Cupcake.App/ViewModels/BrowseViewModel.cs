@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Records;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 
 namespace Cupcake.App.ViewModels;
@@ -18,6 +19,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     private readonly Reloader reloader;
     private long? location;
     private bool refetches;
+    private RowList<EditOption> localEdits = [];
     private bool isMerging;
     private string? selectedId;
 
@@ -27,6 +29,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
         this.source = source;
         this.sync = sync;
         this.browsers = browsers;
+        Editor = new RecordEditor(source);
         reloader = new Reloader(LoadAsync);
         ShowFilters();
         sync.PropertyChanged += OnSyncChanged;
@@ -51,14 +54,22 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
             }
 
             location = null;
+            localEdits = [];
             Search = "";
             IsToggled = false;
             CloseDetail();
             ShowFilters();
             OnPropertyChanged(nameof(SearchHint));
+            OnPropertyChanged(nameof(Edits));
             _ = reloader.RestartAsync();
         }
     }
+
+    public event Action? Moving;
+
+    public IReadOnlyList<EditOption> Edits => [.. Browser.Edits, .. localEdits];
+
+    public RecordEditor Editor { get; }
 
     public string SearchHint => Browser.SearchHint;
 
@@ -182,6 +193,43 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
         }
     }
 
+    public async Task FinishEditAsync(EditResult result, DetailViewModel? edited)
+    {
+        if (result.ClosesRecord && edited is not null && edited == Detail)
+        {
+            GoBack();
+        }
+
+        if (result.Opens is { } link)
+        {
+            if (edited is null)
+            {
+                CloseDetail();
+                selectedId = link switch
+                {
+                    RecordLink.Session(var id) => id.ToString(),
+                    RecordLink.Protocol(var id) => id.ToString(),
+                    RecordLink.StoredReagent(var id) => id.ToString(),
+                    RecordLink.Job(var id) => id.ToString(),
+                    RecordLink.Project(var id) => id.ToString(),
+                    RecordLink.Instrument(var id) => InstrumentBrowser.RowId(id),
+                    _ => null,
+                };
+            }
+
+            OpenLink(link);
+        }
+
+        reloader.Request();
+        if (result.Refreshes && edited is not null)
+        {
+            await edited.RefreshCommand.ExecuteAsync(null);
+        }
+
+        Detail?.Reload();
+        await sync.ReplayAsync();
+    }
+
     [RelayCommand]
     public async Task RefreshAsync()
     {
@@ -254,6 +302,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     private void MoveTo(long? place)
     {
+        Moving?.Invoke();
         CloseDetail();
         location = place;
         _ = reloader.RestartAsync();
@@ -341,6 +390,12 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
         SelectedRow = Rows.FirstOrDefault(row => row.Id == selectedId);
         isMerging = false;
         Notice = result.Notice;
+        if (!result.Edits.Equals(localEdits))
+        {
+            localEdits = result.Edits;
+            OnPropertyChanged(nameof(Edits));
+        }
+
         ToggleLabel = result.ToggleLabel;
         if (!result.Crumbs.SequenceEqual(Crumbs))
         {

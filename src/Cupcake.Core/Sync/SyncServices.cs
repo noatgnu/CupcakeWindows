@@ -4,7 +4,6 @@ namespace Cupcake.Core.Sync;
 
 internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler attachHandler)
 {
-    private readonly ProjectSync projects = new(connection);
     private readonly TranscriptionTermSync terms = new(connection);
     private readonly ReferenceSync references = new(connection);
     private readonly AttachSdrfSync attachments = new(connection, new InstrumentJobSync(connection), attachHandler);
@@ -14,6 +13,8 @@ internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler 
     public InventorySync Inventory { get; } = new(connection);
 
     public InstrumentSync Instruments { get; } = new(connection);
+
+    public ProjectSync Projects { get; } = new(connection);
 
     public InstrumentJobSync Jobs { get; } = new(connection);
 
@@ -44,7 +45,7 @@ internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler 
         ("reagent actions", Inventory.PullReagentActionsAsync),
         ("instruments", Instruments.PullInstrumentsAsync),
         ("instrument bookings", Instruments.PullUsageAsync),
-        ("projects", projects.PullAsync),
+        ("projects", Projects.PullAsync),
         ("jobs", Jobs.PullAsync),
         ("lab groups", references.PullLabGroupsAsync),
         ("table templates", references.PullTableTemplatesAsync),
@@ -68,7 +69,7 @@ internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler 
                 Inventory.DeleteStoredReagentAsync(OutboxPayload.Read<DeleteStoredReagentPayload>(entry).ServerId, cancellationToken),
             OutboxOperationType.CreateReagentAction => Inventory.SendReagentActionAsync(id, cancellationToken),
             OutboxOperationType.CreateInstrumentUsage => Instruments.SendUsageAsync(id, cancellationToken),
-            OutboxOperationType.CreateProject => projects.SendAsync(id, cancellationToken),
+            OutboxOperationType.CreateProject => Projects.SendAsync(id, cancellationToken),
             OutboxOperationType.CreateInstrumentJob => Jobs.SendAsync(id, cancellationToken),
             OutboxOperationType.CreateStepAudioAnnotation
                 or OutboxOperationType.CreateStepImageAnnotation

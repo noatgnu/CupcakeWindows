@@ -41,6 +41,56 @@ internal sealed class ProtocolSync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task UpdateAsync<TRequest>(Guid clientId, TRequest request, CancellationToken cancellationToken)
+    {
+        var serverId = await connection.ReadAsync(context => context.RequireServerIdAsync<CachedProtocol>(clientId, cancellationToken))
+            .ConfigureAwait(false);
+        var dto = await connection.PatchAsync<TRequest, ProtocolDto>($"protocols/{serverId}/", request, cancellationToken).ConfigureAwait(false);
+        await connection.LinkAsync<CachedProtocol>(clientId, dto.Id, row => Apply(row, dto), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task UpdateSectionAsync(Guid clientId, UpdateProtocolSectionRequest request, CancellationToken cancellationToken)
+    {
+        var serverId = await connection.ReadAsync(context => context.RequireServerIdAsync<CachedProtocolSection>(clientId, cancellationToken))
+            .ConfigureAwait(false);
+        await connection.PatchAsync<UpdateProtocolSectionRequest, SavedProtocolSectionDto>($"sections/{serverId}/", request, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.LinkAsync<CachedProtocolSection>(
+            clientId, serverId, row => row.SectionDescription = request.SectionDescription, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task UpdateStepAsync(Guid clientId, UpdateProtocolStepRequest request, CancellationToken cancellationToken)
+    {
+        var serverId = await connection.ReadAsync(context => context.RequireServerIdAsync<CachedProtocolStep>(clientId, cancellationToken))
+            .ConfigureAwait(false);
+        var dto = await connection.PatchAsync<UpdateProtocolStepRequest, ProtocolStepDto>($"steps/{serverId}/", request, cancellationToken)
+            .ConfigureAwait(false);
+        await connection.LinkAsync<CachedProtocolStep>(clientId, serverId, row => Apply(row, dto), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task RateAsync(RateProtocolRequest request, long userId, CancellationToken cancellationToken)
+    {
+        await RefreshRatingAsync(request.Protocol, userId, cancellationToken).ConfigureAwait(false);
+        var existing = await connection.ReadAsync(
+            context => context.ProtocolRatings.FirstOrDefaultAsync(row => row.ProtocolServerId == request.Protocol, cancellationToken))
+            .ConfigureAwait(false);
+        await (existing is null
+            ? connection.PostAsync<RateProtocolRequest, ProtocolRatingDto>("ratings/", request, cancellationToken)
+            : connection.PatchAsync<RateProtocolRequest, ProtocolRatingDto>($"ratings/{existing.ServerId}/", request, cancellationToken))
+            .ConfigureAwait(false);
+        await RefreshRatingAsync(request.Protocol, userId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Guid> ImportAsync(string url, CancellationToken cancellationToken)
+    {
+        var dto = await connection.PostAsync<ImportProtocolFromUrlRequest, ProtocolDto>(
+            "protocols-io/protocols/import/", new ImportProtocolFromUrlRequest { Url = url }, cancellationToken).ConfigureAwait(false);
+        await connection.SaveAsync(context => StoreAsync(context, [dto], cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await connection.ReadAsync(async context =>
+            (await context.Protocols.FirstAsync(row => row.ServerId == dto.Id, cancellationToken).ConfigureAwait(false)).ClientId)
+            .ConfigureAwait(false);
+    }
+
     public async Task SendProtocolAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();

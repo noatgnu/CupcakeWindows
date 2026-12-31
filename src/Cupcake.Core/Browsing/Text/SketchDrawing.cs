@@ -37,6 +37,9 @@ public sealed record SketchDrawing(double Width, double Height, IReadOnlyList<Sk
         }
     }
 
+    public string Write(DateTimeOffset at) => JsonSerializer.Serialize(
+        new { Width, Height, Strokes, BackgroundColor, Timestamp = at.ToUnixTimeMilliseconds() }, Options);
+
     private sealed class Stored
     {
         public required double Width { get; init; }
