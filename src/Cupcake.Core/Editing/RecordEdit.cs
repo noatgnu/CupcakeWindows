@@ -223,6 +223,12 @@ public abstract record RecordEdit
 
     public sealed record OpenColumnTemplates : RecordEdit;
 
+    public sealed record OpenMetadataTables : RecordEdit;
+
+    public sealed record NewMetadataTable : RecordEdit;
+
+    public sealed record DeleteMetadataTable(long ServerId, string Name) : RecordEdit;
+
     public sealed record NewColumnTemplate : RecordEdit;
 
     public sealed record EditColumnTemplate(long ServerId) : RecordEdit;

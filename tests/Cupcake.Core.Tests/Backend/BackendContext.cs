@@ -46,7 +46,7 @@ public sealed class BackendContext(HttpClient httpClient, Uri baseUrl, Cancellat
         Client.SendAsync<TBody, TResponse>(HttpMethod.Patch, path, body, null, authorization, CancellationToken);
 
     public Task<T> UploadAsync<T>(string path, MultipartForm form) =>
-        Client.SendMultipartAsync<T>(path, form, authorization, CancellationToken);
+        Client.SendMultipartAsync<T>(path, form, null, authorization, CancellationToken);
 
     public Task DeleteAsync(string path) =>
         Client.SendNoContentAsync(HttpMethod.Delete, path, null, authorization, CancellationToken);

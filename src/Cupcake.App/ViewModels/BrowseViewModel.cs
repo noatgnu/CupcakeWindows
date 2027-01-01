@@ -295,7 +295,8 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     private void ShowFilters() => Filters =
     [
-        .. Browser.Filters.Select(filter => new ChoiceViewModel(filter.Name, filter.Name, filter.Options, 0, () => _ = reloader.RestartAsync())),
+        .. Browser.Filters.Select(filter => new ChoiceViewModel(
+            new DetailChoice(filter.Name, filter.Name, filter.Options, 0), "", _ => reloader.RestartAsync())),
     ];
 
     private async Task SelectAsync(BrowseRow row)

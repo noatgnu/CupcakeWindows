@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Globalization;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
@@ -8,6 +10,8 @@ namespace Cupcake.Core.Sync;
 
 internal sealed class MetadataColumnSync(SyncConnection connection)
 {
+    private readonly ConcurrentDictionary<long, string> tableNames = [];
+
     public async Task SendValueAsync(Guid entryId, UpdateMetadataColumnValuePayload payload, CancellationToken cancellationToken)
     {
         RequireServerColumn(payload.ColumnServerId);
@@ -97,6 +101,53 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             save => MetadataRows.StoreColumnsAsync(save, dto.Id, dto.Columns, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<PaginatedResponse<MetadataTableDto>> FindTablesAsync(
+        MetadataTableSearch search, int limit, CancellationToken cancellationToken)
+    {
+        var page = await connection.Client.GetAsync<PaginatedResponse<MetadataTableDto>>(
+            "metadata-tables/",
+            [new("limit", limit.ToString(CultureInfo.InvariantCulture)), .. search.Query()],
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var table in page.Results)
+        {
+            tableNames[table.Id] = table.Name;
+        }
+
+        return page;
+    }
+
+    private async Task<MetadataTableDto> ReadTableAsync(long tableServerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await connection.GetAsync<MetadataTableDto>($"metadata-tables/{tableServerId}/", cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiHttpException problem) when (problem.StatusCode == HttpStatusCode.NotFound)
+        {
+            if (await FindSharedAsync(tableServerId, cancellationToken).ConfigureAwait(false) is { } shared)
+            {
+                return shared;
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<MetadataTableDto?> FindSharedAsync(long tableServerId, CancellationToken cancellationToken)
+    {
+        var name = tableNames.TryGetValue(tableServerId, out var listed)
+            ? listed
+            : await connection.ReadAsync(context => context.MetadataTables
+                .Where(row => row.ServerId == tableServerId)
+                .Select(row => row.Name)
+                .FirstOrDefaultAsync(cancellationToken)).ConfigureAwait(false);
+        return name is null
+            ? null
+            : (await connection.Client.GetAllAsync<MetadataTableDto>(
+                "metadata-tables/", new MetadataTableSearch { Text = name, IncludesShared = true }.Query(), cancellationToken: cancellationToken)
+                .ConfigureAwait(false)).FirstOrDefault(table => table.Id == tableServerId);
+    }
+
     public async Task RefreshTableAsync(long tableServerId, Guid? jobClientId, CancellationToken cancellationToken)
     {
         if (tableServerId < 0)
@@ -104,7 +155,7 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             return;
         }
 
-        var dto = await connection.GetAsync<MetadataTableDto>($"metadata-tables/{tableServerId}/", cancellationToken).ConfigureAwait(false);
+        var dto = await ReadTableAsync(tableServerId, cancellationToken).ConfigureAwait(false);
         await connection.SaveAsync(
             async context =>
             {

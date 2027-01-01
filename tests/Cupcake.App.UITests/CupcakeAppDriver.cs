@@ -172,11 +172,13 @@ public sealed class CupcakeAppDriver : IDisposable
         row.Patterns.SelectionItem.Pattern.Select();
     }
 
-    public void OpenLink(string title) => Retry.WhileNull(
+    public void OpenLink(string title) => WaitForLink(title).Patterns.Invoke.Pattern.Invoke();
+
+    public AutomationElement WaitForLink(string title) => Retry.WhileNull(
         () => Window.FindFirstDescendant(condition => condition.ByAutomationId("DetailLink").And(condition.ByName(title))),
         Timeout,
         throwOnTimeout: true,
-        timeoutMessage: $"\"{title}\" is not linked.").Result!.Patterns.Invoke.Pattern.Invoke();
+        timeoutMessage: $"\"{title}\" is not linked.").Result!;
 
     public void Choose(string automationId, int index) => WaitFor(automationId).AsComboBox().Select(index);
 
@@ -404,6 +406,12 @@ public sealed class CupcakeAppDriver : IDisposable
         Timeout,
         throwOnTimeout: true,
         timeoutMessage: $"{automationId} does not offer \"{item}\".");
+
+    public void ChooseIn(string label, string item) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByAutomationId("DetailPicker").And(condition.ByName(label)))?.AsComboBox().Select(item),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"{label} does not offer \"{item}\".");
 
     public void Type(string automationId, string text)
     {

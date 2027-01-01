@@ -18,7 +18,6 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     private readonly Reloader reloader;
     private readonly CancellationTokenSource closing = new();
     private readonly DetailChoices selected = [];
-    private RowList<DetailChoice> offered = [];
     private int refreshing;
     private bool hasResumed;
     private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
@@ -50,8 +49,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial IReadOnlyList<EditOption> Edits { get; private set; } = [];
 
-    [ObservableProperty]
-    public partial IReadOnlyList<ChoiceViewModel> Choices { get; private set; } = [];
+    public ObservableCollection<ChoiceViewModel> Choices { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSearch))]
@@ -259,8 +257,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
             SearchHint = "";
             Badges = [];
             Edits = [];
-            Choices = [];
-            offered = [];
+            Choices.Clear();
             Sheet.Show(null);
             ShowsGrid = false;
             Items.ReplaceWith([new DetailEmpty("This record isn't in this notebook. It may appear after the next sync.")]);
@@ -305,24 +302,24 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void Offer(RowList<DetailChoice> choices)
+    private void Offer(RowList<DetailChoice> choices) => Choices.ReplaceWith(
+    [
+        .. choices.Select(choice =>
+            Choices.FirstOrDefault(shown => shown.Shows(choice)) ?? new ChoiceViewModel(choice, selected.Text(choice.Key), Choose)),
+    ]);
+
+    private async void Choose(ChoiceViewModel choice)
     {
-        if (choices.Select(Shape).SequenceEqual(offered.Select(Shape)))
+        if (choice.IsText)
         {
+            selected.Texts[choice.Key] = choice.Text;
+            await reloader.RestartAsync();
             return;
         }
 
-        offered = choices;
-        Choices = [.. choices.Select(choice => new ChoiceViewModel(choice.Key, choice.Label, choice.Options, choice.Selected, Choose))];
-
-        static (string, RowList<string>) Shape(DetailChoice choice) => (choice.Key, choice.Options);
-    }
-
-    private async void Choose()
-    {
-        foreach (var choice in Choices)
+        foreach (var shown in Choices.Where(shown => !shown.IsText))
         {
-            selected[choice.Key] = choice.Selected;
+            selected[shown.Key] = shown.Selected;
         }
 
         page.Remember(selected);

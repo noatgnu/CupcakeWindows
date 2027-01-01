@@ -84,31 +84,45 @@
             </controls:DetailTemplates.Image>
             <controls:DetailTemplates.Link>
                 <DataTemplate x:DataType="browsing:LinkItem">
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        AutomationProperties.AutomationId="DetailLink"
-                        AutomationProperties.Name="{x:Bind Title}"
-                        Click="OnLink"
-                        Tag="{x:Bind Link}">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind Detail}"
-                                    Visibility="{x:Bind controls:Show.IfText(Detail)}" />
-                            </StackPanel>
-                            <controls:BadgeList Grid.Column="1" VerticalAlignment="Center" Badges="{x:Bind Badges}" />
-                            <FontIcon Grid.Column="2" AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE76C;" />
-                        </Grid>
-                    </Button>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.AutomationId="DetailLink"
+                            AutomationProperties.Name="{x:Bind Title}"
+                            Click="OnLink"
+                            Tag="{x:Bind Link}">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind Detail}"
+                                        Visibility="{x:Bind controls:Show.IfText(Detail)}" />
+                                </StackPanel>
+                                <controls:BadgeList Grid.Column="1" VerticalAlignment="Center" Badges="{x:Bind Badges}" />
+                                <FontIcon Grid.Column="2" AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE76C;" />
+                            </Grid>
+                        </Button>
+                        <controls:EditBar
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Chosen="OnEdit"
+                            Edits="{x:Bind Edits}"
+                            Subject="{x:Bind Title}"
+                            Visibility="{x:Bind controls:Show.IfAny(Edits.Count)}" />
+                    </Grid>
                 </DataTemplate>
             </controls:DetailTemplates.Link>
             <controls:DetailTemplates.Entry>
@@ -343,6 +357,13 @@
                                 Content="{x:Bind Label}"
                                 IsChecked="{x:Bind IsOn, Mode=TwoWay}"
                                 Visibility="{x:Bind IsToggle}" />
+                            <TextBox
+                                Width="200"
+                                AutomationProperties.AutomationId="{x:Bind Key}"
+                                AutomationProperties.Name="{x:Bind Label}"
+                                PlaceholderText="{x:Bind Label}"
+                                Text="{x:Bind Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                Visibility="{x:Bind IsText}" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

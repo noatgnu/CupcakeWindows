@@ -25,6 +25,7 @@ public static class BackendScenarios
             ["history"] = EditScenario.RunHistoryAsync,
             ["templates"] = EditScenario.RunTemplatesAsync,
             ["schemas"] = EditScenario.RunSchemasAsync,
+            ["tables"] = EditScenario.RunTablesAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

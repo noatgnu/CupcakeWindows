@@ -199,7 +199,77 @@ internal sealed class MetadataForms(BrowseSource source)
                         await services.Columns.RefreshTableAsync(tableId, null, running).ConfigureAwait(false);
                     },
                     token).ConfigureAwait(false);
+                source.MetadataTableChanges++;
                 return new EditResult();
+            },
+        };
+    }
+
+    public EditForm DeleteTable(RecordEdit.DeleteMetadataTable edit) => new()
+    {
+        Title = "Delete Table?",
+        Message = $"“{edit.Name}” and all its columns and values are deleted from the server. This can't be undone.",
+        SubmitLabel = "Delete",
+        IsDestructive = true,
+        Submit = async (_, token) =>
+        {
+            await source.OnServerAsync(
+                async (connection, _, running) =>
+                {
+                    await connection.DeleteAsync($"metadata-tables/{edit.ServerId}/", running).ConfigureAwait(false);
+                    await connection.SaveAsync(context => MetadataRows.RemoveTableAsync(context, edit.ServerId, running), running).ConfigureAwait(false);
+                },
+                token).ConfigureAwait(false);
+            source.MetadataTableChanges++;
+            return new EditResult();
+        },
+    };
+
+    public async Task<EditForm> NewTableAsync(CancellationToken cancellationToken)
+    {
+        var (templates, groups) = await source.ReadAsync(
+            async (context, _) => (
+                await context.MetadataTableTemplates.OrderBy(row => row.Name).ToListAsync(cancellationToken).ConfigureAwait(false),
+                await LabGroupOptions.LoadAsync(context, [], cancellationToken).ConfigureAwait(false)),
+            cancellationToken).ConfigureAwait(false);
+        return new EditForm
+        {
+            Title = "New Table from Template",
+            SubmitLabel = "Create",
+            Fields =
+            [
+                new ChoiceField(
+                    Template, "Template", [.. templates.Select(row => new FormOption(Text(row.ServerId), $"{row.Name} ({row.ColumnCount} columns)"))])
+                {
+                    IsRequired = true, EmptyMessage = "No metadata table templates are available.",
+                },
+                new TextField(Name, "Table name", "") { IsRequired = true },
+                new TextField(Description, "Description (optional)", "") { IsMultiline = true },
+                new NumberField(Samples, "Number of samples", 1) { IsRequired = true },
+                new ChoiceField(Group, "Lab group", [new FormOption("", "None"), .. groups], ""),
+            ],
+            Check = SampleCountProblem,
+            Submit = async (values, token) =>
+            {
+                MetadataTableDto? table = null;
+                await source.OnServerAsync(
+                    async (connection, services, running) =>
+                    {
+                        table = await connection.PostAsync<CreateTableFromTemplateRequest, MetadataTableDto>(
+                            "metadata-table-templates/create_table_from_template/",
+                            new CreateTableFromTemplateRequest
+                            {
+                                Name = values.Text(Name),
+                                TemplateId = long.Parse(values.Choice(Template)!, CultureInfo.InvariantCulture),
+                                Description = values.Text(Description) is { Length: > 0 } description ? description : null,
+                                SampleCount = (int)values.Number(Samples)!.Value,
+                                LabGroupId = long.TryParse(values.Choice(Group), CultureInfo.InvariantCulture, out var group) ? group : null,
+                            },
+                            running).ConfigureAwait(false);
+                    },
+                    token).ConfigureAwait(false);
+                source.MetadataTableChanges++;
+                return new EditResult(new RecordLink.MetadataTable(table!.Id));
             },
         };
     }

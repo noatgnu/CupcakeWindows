@@ -40,7 +40,7 @@ public sealed partial class RecordWindow : Window
     private static SizeInt32 SizeOf(RecordLink link) => link switch
     {
         RecordLink.MetadataTable => new SizeInt32(700, 800),
-        RecordLink.Favourites or RecordLink.ColumnTemplates => new SizeInt32(500, 600),
+        RecordLink.Favourites or RecordLink.ColumnTemplates or RecordLink.MetadataTables => new SizeInt32(500, 600),
         RecordLink.Job => new SizeInt32(500, 600),
         RecordLink.ProtocolStep or RecordLink.SessionStep => new SizeInt32(420, 500),
         _ => new SizeInt32(600, 700),

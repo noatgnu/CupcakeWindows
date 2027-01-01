@@ -11,6 +11,7 @@ internal delegate Task StorePage<TDto>(NotebookContext context, IReadOnlyList<TD
 
 internal sealed class SyncConnection(ApiClient client, Notebook notebook)
 {
+    private const string TablePath = "metadata-tables/";
     private readonly SemaphoreSlim storing = new(1, 1);
     private readonly SemaphoreSlim sending = new(1, 1);
 
@@ -21,13 +22,13 @@ internal sealed class SyncConnection(ApiClient client, Notebook notebook)
     public PendingAttachments Attachments { get; } = new(notebook.Paths);
 
     public Task<TResponse> PostAsync<TBody, TResponse>(string path, TBody body, CancellationToken cancellationToken) =>
-        Client.SendAsync<TBody, TResponse>(HttpMethod.Post, path, body, cancellationToken: cancellationToken);
+        Client.SendAsync<TBody, TResponse>(HttpMethod.Post, path, body, QueryFor(path), cancellationToken: cancellationToken);
 
     public Task<TResponse> PatchAsync<TBody, TResponse>(string path, TBody body, CancellationToken cancellationToken) =>
-        Client.SendAsync<TBody, TResponse>(HttpMethod.Patch, path, body, cancellationToken: cancellationToken);
+        Client.SendAsync<TBody, TResponse>(HttpMethod.Patch, path, body, QueryFor(path), cancellationToken: cancellationToken);
 
     public Task<TResponse> GetAsync<TResponse>(string path, CancellationToken cancellationToken) =>
-        Client.GetAsync<TResponse>(path, cancellationToken: cancellationToken);
+        Client.GetAsync<TResponse>(path, QueryFor(path), cancellationToken: cancellationToken);
 
     public async Task<TResult> ReadAsync<TResult>(Func<NotebookContext, Task<TResult>> read)
     {
@@ -38,10 +39,16 @@ internal sealed class SyncConnection(ApiClient client, Notebook notebook)
     public Task<IReadOnlyList<TDto>> GetAllAsync<TDto>(string path, string filter, long value, CancellationToken cancellationToken) =>
         Client.GetAllAsync<TDto>(path, [Filter(filter, value)], cancellationToken: cancellationToken);
 
+    public Task<TResponse> UploadAsync<TResponse>(string path, MultipartForm form, CancellationToken cancellationToken) =>
+        Client.SendMultipartAsync<TResponse>(path, form, QueryFor(path), cancellationToken: cancellationToken);
+
+    private static KeyValuePair<string, string>[]? QueryFor(string path) =>
+        path.StartsWith(TablePath, StringComparison.Ordinal) && path.Length > TablePath.Length ? [new("admin_view", "true")] : null;
+
     public static KeyValuePair<string, string> Filter(string name, long value) => new(name, value.ToString(CultureInfo.InvariantCulture));
 
     public Task DeleteAsync(string path, CancellationToken cancellationToken) =>
-        Client.SendNoContentAsync(HttpMethod.Delete, path, cancellationToken: cancellationToken);
+        Client.SendNoContentAsync(HttpMethod.Delete, path, QueryFor(path), cancellationToken: cancellationToken);
 
     public async Task WithoutSendingAsync(Func<Task> work, CancellationToken cancellationToken)
     {

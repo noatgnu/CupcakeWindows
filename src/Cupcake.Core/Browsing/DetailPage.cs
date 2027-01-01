@@ -27,12 +27,18 @@ public sealed record DetailSection(string Title, RowList<DetailItem> Items)
 
 public sealed record DetailChoice(string Key, string Label, RowList<string> Options, int Selected)
 {
-    public bool IsToggle => Options.Count == 0;
+    public bool IsText { get; init; }
+
+    public bool IsToggle => Options.Count == 0 && !IsText;
 }
 
 public sealed class DetailChoices : Dictionary<string, int>
 {
     public string Search { get; set; } = "";
+
+    public Dictionary<string, string> Texts { get; } = [];
+
+    public string Text(string key) => Texts.TryGetValue(key, out var value) ? value.Trim() : "";
 
     public int Get(string key) => TryGetValue(key, out var value) ? value : 0;
 

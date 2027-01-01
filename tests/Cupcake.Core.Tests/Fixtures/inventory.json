@@ -6,63 +6,63 @@
       "PathAndQuery": "/api/v1/auth/login/",
       "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
       "Status": 200,
-      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2027-01-01T18:12:22.723236+00:00\", \"last_login\": \"2027-01-01T18:13:00.731905+00:00\"}}"
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2027-01-01T20:27:13.239647+00:00\", \"last_login\": \"2027-01-01T20:27:39.990002+00:00\"}}"
     },
     {
       "Method": "POST",
       "PathAndQuery": "/api/v1/device-tokens/",
       "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
       "Status": 201,
-      "ResponseBody": "{\"id\":4,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2027-01-01T18:13:00.747243Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+      "ResponseBody": "{\"id\":4,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2027-01-01T20:27:40.005329Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
     },
     {
       "Method": "POST",
       "PathAndQuery": "/api/v1/storage-objects/",
       "RequestBody": "{\"object_name\":\"Freezer A\",\"object_type\":\"freezer\"}",
       "Status": 201,
-      "ResponseBody": "{\"id\":2,\"object_type\":\"freezer\",\"object_name\":\"Freezer A\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Freezer A\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2027-01-01T18:13:00.762807Z\",\"updated_at\":\"2027-01-01T18:13:00.762812Z\"}"
+      "ResponseBody": "{\"id\":2,\"object_type\":\"freezer\",\"object_name\":\"Freezer A\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Freezer A\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2027-01-01T20:27:40.019692Z\",\"updated_at\":\"2027-01-01T20:27:40.019697Z\"}"
     },
     {
       "Method": "POST",
       "PathAndQuery": "/api/v1/reagents/",
       "RequestBody": "{\"name\":\"NaCl\",\"unit\":\"g\"}",
       "Status": 201,
-      "ResponseBody": "{\"id\":3,\"name\":\"NaCl\",\"unit\":\"g\",\"created_at\":\"2027-01-01T18:13:00.781476Z\",\"updated_at\":\"2027-01-01T18:13:00.781482Z\"}"
+      "ResponseBody": "{\"id\":3,\"name\":\"NaCl\",\"unit\":\"g\",\"created_at\":\"2027-01-01T20:27:40.036805Z\",\"updated_at\":\"2027-01-01T20:27:40.036811Z\"}"
     },
     {
       "Method": "POST",
       "PathAndQuery": "/api/v1/stored-reagents/",
       "RequestBody": "{\"reagent\":3,\"storage_object\":2,\"quantity\":100.5,\"barcode\":\"ABC-1\",\"expiration_date\":\"2027-06-30\",\"shareable\":false,\"access_all\":false,\"notify_on_low_stock\":false}",
       "Status": 201,
-      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":100.5,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":\"ABC-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":\"2027-06-30\",\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T18:13:00.799339Z\",\"updated_at\":\"2027-01-01T18:13:00.799346Z\"}"
+      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":100.5,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":\"ABC-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":\"2027-06-30\",\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T20:27:40.055389Z\",\"updated_at\":\"2027-01-01T20:27:40.055395Z\"}"
     },
     {
       "Method": "POST",
       "PathAndQuery": "/api/v1/reagent-actions/",
       "RequestBody": "{\"reagent\":3,\"action_type\":\"reserve\",\"quantity\":12.25}",
       "Status": 201,
-      "ResponseBody": "{\"id\":2,\"reagent\":3,\"reagent_name\":\"NaCl\",\"user\":1,\"user_username\":\"recorder\",\"action_type\":\"reserve\",\"action_type_display\":\"Reserve\",\"quantity\":12.25,\"notes\":null,\"session\":null,\"session_name\":null,\"step\":null,\"step_description\":null,\"step_reagent\":null,\"is_within_deletion_window\":true,\"is_deletable\":true,\"created_at\":\"2027-01-01T18:13:00.825941Z\",\"updated_at\":\"2027-01-01T18:13:00.825947Z\"}"
+      "ResponseBody": "{\"id\":2,\"reagent\":3,\"reagent_name\":\"NaCl\",\"user\":1,\"user_username\":\"recorder\",\"action_type\":\"reserve\",\"action_type_display\":\"Reserve\",\"quantity\":12.25,\"notes\":null,\"session\":null,\"session_name\":null,\"step\":null,\"step_description\":null,\"step_reagent\":null,\"is_within_deletion_window\":true,\"is_deletable\":true,\"created_at\":\"2027-01-01T20:27:40.083917Z\",\"updated_at\":\"2027-01-01T20:27:40.083923Z\"}"
     },
     {
       "Method": "GET",
       "PathAndQuery": "/api/v1/stored-reagents/3/",
       "RequestBody": null,
       "Status": 200,
-      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":\"ABC-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":\"2027-06-30\",\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T18:13:00.799339Z\",\"updated_at\":\"2027-01-01T18:13:00.799346Z\"}"
+      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":\"ABC-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":\"2027-06-30\",\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T20:27:40.055389Z\",\"updated_at\":\"2027-01-01T20:27:40.055395Z\"}"
     },
     {
       "Method": "PATCH",
       "PathAndQuery": "/api/v1/stored-reagents/3/",
       "RequestBody": "{\"barcode\":null,\"expiration_date\":null,\"low_stock_threshold\":null,\"molecular_weight\":null,\"notes\":null,\"shareable\":true,\"access_all\":false,\"access_users\":[],\"access_lab_groups\":[],\"notify_on_low_stock\":false,\"png_base64\":null}",
       "Status": 200,
-      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T18:13:00.799339Z\",\"updated_at\":\"2027-01-01T18:13:00.870793Z\"}"
+      "ResponseBody": "{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T20:27:40.055389Z\",\"updated_at\":\"2027-01-01T20:27:40.129657Z\"}"
     },
     {
       "Method": "GET",
       "PathAndQuery": "/api/v1/stored-reagents/?limit=50",
       "RequestBody": null,
       "Status": 200,
-      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T18:13:00.799339Z\",\"updated_at\":\"2027-01-01T18:13:00.870793Z\"},{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"storage_object\":1,\"storage_object_name\":\"Freezer B\",\"quantity\":500.0,\"molecular_weight\":\"60.0600\",\"current_quantity\":480.0,\"notes\":\"Keep dry\",\"user\":1,\"png_base64\":null,\"barcode\":\"UREA-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":3,\"metadata_table_name\":\"Urea (Freezer B) Specifications\",\"metadata_table_id\":3,\"created_at\":\"2027-01-01T18:12:56.148504Z\",\"updated_at\":\"2027-01-01T18:12:57.815207Z\"}]}"
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":88.25,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T20:27:40.055389Z\",\"updated_at\":\"2027-01-01T20:27:40.129657Z\"},{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"storage_object\":1,\"storage_object_name\":\"Freezer B\",\"quantity\":500.0,\"molecular_weight\":\"60.0600\",\"current_quantity\":480.0,\"notes\":\"Keep dry\",\"user\":1,\"png_base64\":null,\"barcode\":\"UREA-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":3,\"metadata_table_name\":\"Urea (Freezer B) Specifications\",\"metadata_table_id\":3,\"created_at\":\"2027-01-01T20:27:35.678134Z\",\"updated_at\":\"2027-01-01T20:27:37.300029Z\"}]}"
     },
     {
       "Method": "DELETE",

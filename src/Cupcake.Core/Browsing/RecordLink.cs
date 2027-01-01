@@ -8,7 +8,7 @@ public abstract record RecordLink
     {
     }
 
-    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites or ColumnTemplates or ProtocolStep or SessionStep;
+    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites or ColumnTemplates or MetadataTables or ProtocolStep or SessionStep;
 
     public sealed record Protocol(Guid ClientId) : RecordLink;
 
@@ -29,6 +29,8 @@ public abstract record RecordLink
     public sealed record MaintenanceLog(long ServerId) : RecordLink;
 
     public sealed record MetadataTable(long ServerId) : RecordLink;
+
+    public sealed record MetadataTables : RecordLink;
 
     public sealed record SamplePools(long TableServerId) : RecordLink;
 

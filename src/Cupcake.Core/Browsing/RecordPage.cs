@@ -25,6 +25,7 @@ public abstract class RecordPage
         RecordLink.Instrument(var id) => new InstrumentPage(source, id),
         RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
         RecordLink.MetadataTable(var id) => new MetadataTablePage(source, id),
+        RecordLink.MetadataTables => new MetadataTablesPage(source),
         RecordLink.SamplePools(var id) => new SamplePoolsPage(source, id),
         RecordLink.Favourites => new FavouritesPage(source),
         RecordLink.ColumnTemplates => new ColumnTemplatesPage(source),

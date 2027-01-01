@@ -121,9 +121,10 @@ public sealed class ApiClient
     public Task<TResponse> SendMultipartAsync<TResponse>(
         string path,
         MultipartForm form,
+        IEnumerable<KeyValuePair<string, string>>? query = null,
         AuthenticationHeaderValue? authorization = null,
         CancellationToken cancellationToken = default) =>
-        ReadAsync<TResponse>(HttpMethod.Post, UrlFor(path), form.ToContent(), authorization, cancellationToken);
+        ReadAsync<TResponse>(HttpMethod.Post, UrlFor(path, query), form.ToContent(), authorization, cancellationToken);
 
     public async Task SendNoContentAsync(
         HttpMethod method,

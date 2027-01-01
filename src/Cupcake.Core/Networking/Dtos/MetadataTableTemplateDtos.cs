@@ -42,6 +42,19 @@ public sealed record CreateMetadataTableTemplateRequest
     public string Visibility { get; init; } = "private";
 }
 
+public sealed record CreateTableFromTemplateRequest
+{
+    public required string Name { get; init; }
+
+    public required long TemplateId { get; init; }
+
+    public string? Description { get; init; }
+
+    public required int SampleCount { get; init; }
+
+    public long? LabGroupId { get; init; }
+}
+
 public sealed record CreateMetadataTableTemplateFromSchemaRequest
 {
     public required string Name { get; init; }

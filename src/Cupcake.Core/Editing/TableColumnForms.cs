@@ -241,8 +241,8 @@ internal sealed class TableColumnForms(BrowseSource source, TableFileForms files
         addFields(form);
         T? reply = default;
         await source.OnServerAsync(
-            async (connection, _, running) => reply = await connection.Client.SendMultipartAsync<T>(
-                $"metadata-tables/{file.TableId}/{action}/", form, cancellationToken: running).ConfigureAwait(false),
+            async (connection, _, running) => reply = await connection.UploadAsync<T>(
+                $"metadata-tables/{file.TableId}/{action}/", form, running).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
         return reply!;
     }

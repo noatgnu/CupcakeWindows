@@ -33,6 +33,15 @@ internal static class MetadataRows
         row.InstrumentJobClientId = jobClientId ?? row.InstrumentJobClientId;
     }
 
+    public static async Task RemoveTableAsync(NotebookContext context, long tableId, CancellationToken cancellationToken)
+    {
+        context.RemoveRange(await context.MetadataTables.Where(row => row.ServerId == tableId).ToListAsync(cancellationToken).ConfigureAwait(false));
+        context.RemoveRange(
+            await context.MetadataColumns.Where(row => row.MetadataTableServerId == tableId).ToListAsync(cancellationToken).ConfigureAwait(false));
+        context.RemoveRange(
+            await context.SamplePools.Where(row => row.MetadataTableServerId == tableId).ToListAsync(cancellationToken).ConfigureAwait(false));
+    }
+
     public static async Task StoreColumnsAsync(
         NotebookContext context, long tableId, IReadOnlyList<MetadataColumnDto> columns, CancellationToken cancellationToken,
         IReadOnlySet<long>? edited = null)
