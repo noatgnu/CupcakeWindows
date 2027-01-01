@@ -16,8 +16,6 @@ namespace Cupcake.Core.Editing;
 
 internal sealed class MetadataForms(BrowseSource source)
 {
-    private const string Column = "column";
-    private const string Schema = "schema";
     private const string Name = "name";
     private const string Type = "type";
     private const string Ontology = "ontology";
@@ -31,8 +29,6 @@ internal sealed class MetadataForms(BrowseSource source)
     private const string Published = "published";
     private const string Locked = "locked";
     private const string Template = "template";
-    private const string Templates = "templates";
-    private const int MinimumColumnSearch = 3;
     private const string Limit = "20";
 
     public async Task<EditForm> ValueAsync(long columnId, bool forSamples, int? sample, CancellationToken cancellationToken)
@@ -64,50 +60,6 @@ internal sealed class MetadataForms(BrowseSource source)
             return new ProjectValues([.. notes], [.. found.Values.Except(notes)]);
         };
     }
-
-    public EditForm AddColumn(long tableId) => new()
-    {
-        Title = "Add Column",
-        Message = "Type at least three letters, then choose a column from the list.",
-        SubmitLabel = "Add",
-        Fields =
-        [
-            new TextField(Column, "Column") { IsRequired = true, Search = SearchColumnsAsync },
-            new TextField(Schema, "Schema (optional)"),
-            new LinkField(Templates, "Manage My Templates…", new RecordLink.ColumnTemplates()),
-        ],
-        Submit = async (values, token) =>
-        {
-            await source.OnServerAsync(
-                async (connection, services, running) =>
-                {
-                    NewColumn? template = null;
-                    try
-                    {
-                        template = await FindTemplateAsync(connection, values.Text(Column), values.Text(Schema), running).ConfigureAwait(false);
-                        await services.Columns.SendColumnAsync(
-                            new AddMetadataColumnPayload(
-                                tableId, template.ColumnName, template.ColumnType, template.OntologyType, template.DefaultValue),
-                            running).ConfigureAwait(false);
-                    }
-                    catch (ApiTransportException)
-                    {
-                        template ??= await FindTemplateOfflineAsync(values.Text(Column), values.Text(Schema), running).ConfigureAwait(false);
-                        if (template is null)
-                        {
-                            throw;
-                        }
-
-                        await connection.SaveAsync(context => AddLaterAsync(context, tableId, template, running), running).ConfigureAwait(false);
-                        return;
-                    }
-
-                    await services.Columns.RefreshTableAsync(tableId, null, running).ConfigureAwait(false);
-                },
-                token).ConfigureAwait(false);
-            return new EditResult();
-        },
-    };
 
     public async Task<EditForm> ColumnAsync(long columnId, CancellationToken cancellationToken)
     {
@@ -359,61 +311,12 @@ internal sealed class MetadataForms(BrowseSource source)
                     column.ServerId, column.MetadataTableServerId, [.. samples.Select(sample => new SampleValue(sample, value))], column.UpdatedAt),
                 cancellationToken);
 
-    private static async Task AddLaterAsync(
-        NotebookContext context, long tableId, NewColumn template, CancellationToken cancellationToken)
-    {
-        var lowest = await context.MetadataColumns.MinAsync(row => (long?)row.ServerId, cancellationToken).ConfigureAwait(false) ?? 0;
-        var last = await context.MetadataColumns
-            .Where(row => row.MetadataTableServerId == tableId)
-            .MaxAsync(row => (int?)row.ColumnPosition, cancellationToken)
-            .ConfigureAwait(false) ?? -1;
-        var id = Math.Min(lowest, 0) - 1;
-        context.Add(new CachedMetadataColumn
-        {
-            ServerId = id, MetadataTableServerId = tableId, Name = template.ColumnName, Type = template.ColumnType,
-            OntologyType = template.OntologyType, Value = template.DefaultValue, ColumnPosition = last + 1,
-        });
-        await context.EnqueueAsync(
-            new AddMetadataColumnPayload(tableId, template.ColumnName, template.ColumnType, template.OntologyType, template.DefaultValue, id),
-            Guid.NewGuid(),
-            cancellationToken).ConfigureAwait(false);
-    }
-
     private static int CategoryOf(CachedMetadataTableTemplate template, CachedInstrumentJob job) =>
         template.Visibility == "private" ? 0
         : template.Visibility == "group" && job.LabGroupServerId is { } group && template.LabGroupServerId == group ? 1
         : 2;
 
     private static string Text(long id) => id.ToString(CultureInfo.InvariantCulture);
-
-    private async Task<NewColumn?> FindTemplateOfflineAsync(string name, string schema, CancellationToken cancellationToken)
-    {
-        var known = (await source.OfflineTerms.SearchTemplatesAsync(name, cancellationToken).ConfigureAwait(false))
-            .Where(template => template.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        return (schema.Length > 0 ? known.FirstOrDefault(template => schema.Equals(template.SourceSchema, StringComparison.OrdinalIgnoreCase)) : known.FirstOrDefault())
-            is { } found
-            ? new NewColumn(found.ColumnName, found.ColumnType, found.OntologyType, found.DefaultValue)
-            : null;
-    }
-
-    private static async Task<NewColumn> FindTemplateAsync(
-        SyncConnection connection, string name, string schema, CancellationToken cancellationToken)
-    {
-        List<KeyValuePair<string, string>> query = [new("search", name), new("limit", Limit)];
-        if (schema.Length > 0)
-        {
-            query.Add(new("source_schema", schema));
-        }
-
-        var found = await connection.Client.GetAsync<PaginatedResponse<MetadataColumnTemplateDto>>(
-            "column-templates/", query, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return found.Results.FirstOrDefault(row => row.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } template
-            ? new NewColumn(template.ColumnName, template.ColumnType, template.OntologyType, template.DefaultValue)
-            : throw new SyncException(schema.Length > 0
-                ? $"There is no column \"{name}\" in the schema \"{schema}\"."
-                : $"There is no column template for \"{name}\". Choose a column from the list.");
-    }
 
     internal static async Task<CachedMetadataColumn> RequireColumnAsync(NotebookContext context, long id, CancellationToken cancellationToken) =>
         await context.MetadataColumns.FirstOrDefaultAsync(row => row.ServerId == id, cancellationToken).ConfigureAwait(false)
@@ -464,40 +367,6 @@ internal sealed class MetadataForms(BrowseSource source)
         }
     }
 
-    private Task<IReadOnlyList<SuggestedText>> SearchColumnsAsync(string search, CancellationToken cancellationToken) =>
-        search.Length < MinimumColumnSearch
-            ? Task.FromResult<IReadOnlyList<SuggestedText>>([])
-            : WithOfflineAsync(() => SearchColumnsOnServerAsync(search, cancellationToken), () => SearchColumnsOfflineAsync(search, cancellationToken));
-
-    private async Task<IReadOnlyList<SuggestedText>> SearchColumnsOfflineAsync(string search, CancellationToken cancellationToken) =>
-    [
-        .. (await source.OfflineTerms.SearchTemplatesAsync(search, cancellationToken).ConfigureAwait(false)).Select(template =>
-            new SuggestedText(
-                template.ColumnName, template.ColumnName,
-                string.IsNullOrEmpty(template.SourceSchema) ? template.ColumnType : template.SourceSchema)
-            {
-                Fills = [new FormOption(Schema, template.SourceSchema ?? "")],
-            }),
-    ];
-
-    private async Task<IReadOnlyList<SuggestedText>> SearchColumnsOnServerAsync(string search, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<GroupedColumnTemplateDto> found = [];
-        await source.OnServerAsync(
-            async (connection, _, running) => found = (await connection.Client.GetAsync<PaginatedResponse<GroupedColumnTemplateDto>>(
-                "column-templates/grouped_by_column/", [new("search", search), new("limit", Limit)], cancellationToken: running)
-                .ConfigureAwait(false)).Results,
-            cancellationToken).ConfigureAwait(false);
-        return
-        [
-            .. found.SelectMany(group => (group.Schemas.Count == 0 ? [""] : group.Schemas).Select(schema =>
-                new SuggestedText(group.ColumnName, group.ColumnName, schema.Length > 0 ? schema : group.ColumnType)
-                {
-                    Fills = [new FormOption(Schema, schema)],
-                })),
-        ];
-    }
-
     private Task<CachedMetadataColumn> ReadColumnAsync(long id, CancellationToken cancellationToken) =>
         source.ReadAsync((context, _) => RequireColumnAsync(context, id, cancellationToken), cancellationToken);
 
@@ -546,6 +415,4 @@ internal sealed class MetadataForms(BrowseSource source)
 
         return changed;
     }
-
-    private sealed record NewColumn(string ColumnName, string ColumnType, string? OntologyType, string? DefaultValue);
 }

@@ -1,6 +1,8 @@
 using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 
 namespace Cupcake.Core.Sync;
 
@@ -43,6 +45,7 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
         var local = payload.LocalColumnServerId is { } localId
             ? await context.MetadataColumns.FindAsync([localId], cancellationToken).ConfigureAwait(false)
             : null;
+        var template = payload.TemplateServerId ?? await FindTemplateIdAsync(payload, cancellationToken).ConfigureAwait(false);
         var response = await connection.PostAsync<AddColumnWithAutoReorderRequest, AddColumnWithAutoReorderResponse>(
             $"metadata-tables/{payload.TableServerId}/add_column_with_auto_reorder/",
             new AddColumnWithAutoReorderRequest
@@ -53,6 +56,7 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
                     Type = payload.Type,
                     OntologyType = payload.OntologyType,
                     Value = local?.Value ?? payload.Value,
+                    TemplateId = template,
                 },
             },
             cancellationToken).ConfigureAwait(false);
@@ -110,7 +114,71 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
                 await MetadataRows.StoreColumnsAsync(context, dto.Id, dto.Columns, cancellationToken, edited).ConfigureAwait(false);
             },
             cancellationToken).ConfigureAwait(false);
+        await LearnSchemasAsync(tableServerId, cancellationToken).ConfigureAwait(false);
     }
+
+    public async Task<IReadOnlyList<MetadataColumnTemplateDto>> FindTemplatesAsync(string columnName, CancellationToken cancellationToken) =>
+    [
+        .. (await connection.Client.GetAllAsync<MetadataColumnTemplateDto>(
+            "column-templates/", [new("search", columnName)], cancellationToken: cancellationToken).ConfigureAwait(false))
+            .Where(template => template.ColumnName.Equals(columnName, StringComparison.OrdinalIgnoreCase)),
+    ];
+
+    public async Task LearnSchemasAsync(long tableServerId, CancellationToken cancellationToken)
+    {
+        using var context = connection.Notebook.CreateContext();
+        var unknown = (await context.MetadataColumns
+            .Where(column => column.MetadataTableServerId == tableServerId && column.TemplateServerId != null)
+            .Select(column => column.TemplateServerId!.Value)
+            .Distinct()
+            .Where(id => !context.ColumnTemplateSchemas.Any(known => known.TemplateServerId == id))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false)).ToHashSet();
+        while (unknown.Count > 0)
+        {
+            var learned = await ReadSchemaAsync(unknown.Min(), cancellationToken).ConfigureAwait(false);
+            await connection.SaveAsync(
+                async save =>
+                {
+                    foreach (var (id, schema) in learned)
+                    {
+                        if (await save.ColumnTemplateSchemas.FindAsync([id], cancellationToken).ConfigureAwait(false) is { } row)
+                        {
+                            row.SchemaName = schema;
+                        }
+                        else
+                        {
+                            save.Add(new CachedColumnTemplateSchema { TemplateServerId = id, SchemaName = schema });
+                        }
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
+            unknown.ExceptWith(learned.Keys);
+        }
+    }
+
+    private async Task<Dictionary<long, string>> ReadSchemaAsync(long templateId, CancellationToken cancellationToken)
+    {
+        MetadataColumnTemplateDto template;
+        try
+        {
+            template = await connection.GetAsync<MetadataColumnTemplateDto>($"column-templates/{templateId}/", cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiHttpException problem) when (problem.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+        {
+            return new() { [templateId] = "" };
+        }
+
+        IReadOnlyList<MetadataColumnTemplateDto> related = template.Schema is { } schema
+            ? await connection.GetAllAsync<MetadataColumnTemplateDto>("column-templates/", "schema_id", schema, cancellationToken).ConfigureAwait(false)
+            : [];
+        return related.Append(template).DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.OwnSchema);
+    }
+
+    private async Task<long?> FindTemplateIdAsync(AddMetadataColumnPayload payload, CancellationToken cancellationToken) =>
+        payload.SchemaName is not { } schema ? null
+        : (await FindTemplatesAsync(payload.Name, cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(template => template.ColumnType == payload.Type && template.OwnSchema.Equals(schema, StringComparison.OrdinalIgnoreCase))?.Id;
 
     public async Task<IReadOnlyList<SamplePoolDto>> RefreshPoolsAsync(long tableServerId, CancellationToken cancellationToken)
     {

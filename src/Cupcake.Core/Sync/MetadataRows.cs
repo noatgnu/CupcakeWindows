@@ -68,6 +68,7 @@ internal static class MetadataRows
         row.Name = dto.Name;
         row.DisplayName = dto.DisplayName;
         row.Type = dto.Type;
+        row.TemplateServerId = dto.Template;
         row.ColumnPosition = dto.ColumnPosition ?? row.ColumnPosition;
         row.Mandatory = dto.Mandatory;
         row.Hidden = dto.Hidden;

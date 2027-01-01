@@ -20,6 +20,8 @@ public sealed record MetadataColumnDto
 
     public required string Type { get; init; }
 
+    public long? Template { get; init; }
+
     public int? ColumnPosition { get; init; }
 
     public string? Value { get; init; }
@@ -278,7 +280,14 @@ public sealed record MetadataColumnTemplateDto
 
     public string? Category { get; init; }
 
+    public long? Schema { get; init; }
+
     public string? SchemaName { get; init; }
+
+    public string? SourceSchema { get; init; }
+
+    [JsonIgnore]
+    public string OwnSchema => string.IsNullOrEmpty(SourceSchema) ? SchemaName ?? "" : SourceSchema;
 
     public required bool IsSystemTemplate { get; init; }
 
@@ -413,6 +422,8 @@ public sealed record AddColumnDataRequest
     public string? OntologyType { get; init; }
 
     public string? Value { get; init; }
+
+    public long? TemplateId { get; init; }
 }
 
 public sealed record AddColumnWithAutoReorderRequest

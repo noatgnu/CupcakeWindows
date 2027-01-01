@@ -312,6 +312,20 @@ public sealed class CupcakeAppDriver : IDisposable
         throwOnTimeout: true,
         timeoutMessage: $"\"{name}\" is not offered.").Result!.Patterns.SelectionItem.Pattern.AddToSelection();
 
+    public void WaitForSuggestion(string name) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" is not suggested.");
+
+    public void MoveFocusTo(string automationId)
+    {
+        var target = WaitFor(automationId);
+        var editor = target.FindFirstDescendant(condition => condition.ByControlType(ControlType.Edit)) ?? target;
+        editor.Focus();
+        Retry.WhileFalse(() => editor.Properties.HasKeyboardFocus.Value, Timeout, throwOnTimeout: true, timeoutMessage: $"{automationId} did not take the focus.");
+    }
+
     public void ChooseSuggestion(string name) => Retry.WhileNull(
         () => Window.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
         Timeout,

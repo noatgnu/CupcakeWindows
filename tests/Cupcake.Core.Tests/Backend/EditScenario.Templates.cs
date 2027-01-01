@@ -28,12 +28,12 @@ public sealed partial class EditScenario
         Assert.Equal("public", values.Choice("visibility"));
 
         await ChooseAsync(await TemplateAsync("Cage"), "Duplicate");
-        Assert.Equal($"{Cage}_copy · Private", (await TemplateAsync("Cage (Copy)")).Detail);
+        Assert.Equal($"{Cage} · Private", (await TemplateAsync("Cage (Copy)")).Detail);
 
         var page = RecordPage.For(source, list);
         var found = (await page.LoadAsync(new DetailChoices { ["view"] = 1, Search = "template cage" }, backend.CancellationToken))!;
         var group = Assert.IsType<LinkItem>(found.Sections[0].Items.Single(item => item is LinkItem { Title: "Cage" })).Link;
-        Assert.Equal("Cage", Assert.IsType<EntryItem>(Assert.Single((await RefreshAsync(group)).Sections[0].Items)).Title);
+        Assert.Equal(["Cage", "Cage (Copy)"], (await RefreshAsync(group)).Sections[0].Items.Cast<EntryItem>().Select(row => row.Title).Order());
 
         var shares = Assert.IsType<RecordLink.ColumnTemplateShares>((await ChooseAsync(await TemplateAsync("Cage"), "Share")).Opens);
         var add = Assert.Single((await RefreshAsync(shares)).Sections[0].Edits).Edit;

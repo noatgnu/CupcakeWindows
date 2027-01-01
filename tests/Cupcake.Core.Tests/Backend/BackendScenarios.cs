@@ -24,6 +24,7 @@ public static class BackendScenarios
             ["favourites"] = EditScenario.RunFavouritesAsync,
             ["history"] = EditScenario.RunHistoryAsync,
             ["templates"] = EditScenario.RunTemplatesAsync,
+            ["schemas"] = EditScenario.RunSchemasAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)
@@ -267,8 +268,8 @@ public static class BackendScenarios
             "column-templates/",
             new CreateColumnTemplateRequest
             {
-                Name = "Organism",
-                ColumnName = "characteristics[organism]",
+                Name = "Sex",
+                ColumnName = "characteristics[sex]",
                 ColumnType = "characteristics",
                 Visibility = "private",
             });

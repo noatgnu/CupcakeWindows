@@ -1,5 +1,6 @@
 using Cupcake.Core.Navigation;
 using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
 using FlaUI.Core.Tools;
 using FlaUI.Core.WindowsAPI;
@@ -414,8 +415,13 @@ public sealed class EditMetadataTests
     internal static async Task AddTemplatesAsync(Uri server, string name)
     {
         using var client = await TestServer.SignInAsync(server);
-        await client.PostAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
-            "column-templates/", new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics" });
+        var known = await client.GetAsync<PaginatedResponse<MetadataColumnTemplateDto>>("column-templates/", "search", Column);
+        if (!known.Results.Any(template => template.ColumnName == Column))
+        {
+            await client.PostAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
+                "column-templates/", new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics" });
+        }
+
         await client.PostAsync<CreateMetadataTableTemplateRequest, MetadataTableTemplateDto>(
             "metadata-table-templates/", new CreateMetadataTableTemplateRequest { Name = name });
     }

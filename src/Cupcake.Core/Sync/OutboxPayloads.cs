@@ -51,7 +51,9 @@ public sealed record AddMetadataColumnPayload(
     string Type,
     string? OntologyType = null,
     string? Value = null,
-    long? LocalColumnServerId = null) : IOutboxPayload
+    long? LocalColumnServerId = null,
+    long? TemplateServerId = null,
+    string? SchemaName = null) : IOutboxPayload
 {
     public static OutboxOperationType Operation => OutboxOperationType.AddMetadataColumn;
 }

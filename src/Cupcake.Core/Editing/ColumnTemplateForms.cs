@@ -59,7 +59,7 @@ internal sealed class ColumnTemplateForms(BrowseSource source)
                     Path,
                     new CreateColumnTemplateRequest
                     {
-                        Name = $"{template.Name} (Copy)", Description = template.Description, ColumnName = $"{template.ColumnName}_copy",
+                        Name = $"{template.Name} (Copy)", Description = template.Description, ColumnName = template.ColumnName,
                         ColumnType = template.ColumnType, OntologyType = template.OntologyType, DefaultValue = template.DefaultValue,
                         DefaultPosition = template.DefaultPosition, LabGroup = template.LabGroup, Category = template.Category,
                         EnableTypeahead = template.EnableTypeahead, NotAvailable = template.NotAvailable,

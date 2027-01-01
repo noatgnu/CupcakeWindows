@@ -113,7 +113,7 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
         RecordEdit.CreateMetadataTable(var id) => metadata.CreateAsync(id, cancellationToken),
         RecordEdit.EditMetadataTable(var id) => metadata.TableAsync(id, cancellationToken),
         RecordEdit.RemoveSamples(var id) => metadata.RemoveSamplesAsync(id, cancellationToken),
-        RecordEdit.AddMetadataColumn(var id) => Task.FromResult(metadata.AddColumn(id)),
+        RecordEdit.AddMetadataColumn(var id) => Task.FromResult(new AddColumnForm(source, id).Open()),
         RecordEdit.EditMetadataColumn(var id) => metadata.ColumnAsync(id, cancellationToken),
         RecordEdit.RemoveMetadataColumn(var id) => metadata.RemoveColumnAsync(id, cancellationToken),
         RecordEdit.AutofillColumn(var id) => autofill.FillAsync(id, cancellationToken),

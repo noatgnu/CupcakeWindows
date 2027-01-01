@@ -31,6 +31,8 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
 
     public DbSet<CachedMaintenanceLog> MaintenanceLogs => Set<CachedMaintenanceLog>();
 
+    public DbSet<CachedColumnTemplateSchema> ColumnTemplateSchemas => Set<CachedColumnTemplateSchema>();
+
     public DbSet<CachedMetadataColumn> MetadataColumns => Set<CachedMetadataColumn>();
 
     public DbSet<CachedMetadataTable> MetadataTables => Set<CachedMetadataTable>();
@@ -100,6 +102,7 @@ public sealed class NotebookContext(DbContextOptions<NotebookContext> options) :
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         KeyedByServer<CachedAnnotationFolder>(modelBuilder, row => row.ServerId, nameof(CachedAnnotationFolder.SessionServerId));
+        KeyedByServer<CachedColumnTemplateSchema>(modelBuilder, row => row.TemplateServerId);
         KeyedByServer<CachedFolderAnnotation>(modelBuilder, row => row.ServerId, nameof(CachedFolderAnnotation.FolderServerId));
         KeyedByServer<CachedInstrument>(modelBuilder, row => row.ServerId);
         KeyedByServer<CachedInstrumentJobAnnotation>(

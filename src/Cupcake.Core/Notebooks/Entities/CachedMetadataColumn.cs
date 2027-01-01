@@ -14,6 +14,8 @@ public sealed class CachedMetadataColumn : IServerKeyed
 
     public required string Type { get; set; }
 
+    public long? TemplateServerId { get; set; }
+
     public int ColumnPosition { get; set; }
 
     public string? Value { get; set; }

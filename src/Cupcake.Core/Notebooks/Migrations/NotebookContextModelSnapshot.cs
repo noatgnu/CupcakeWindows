@@ -50,6 +50,20 @@ namespace Cupcake.Core.Notebooks.Migrations
                     b.ToTable("AnnotationFolders");
                 });
 
+            modelBuilder.Entity("Cupcake.Core.Notebooks.Entities.CachedColumnTemplateSchema", b =>
+                {
+                    b.Property<long>("TemplateServerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SchemaName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("TemplateServerId");
+
+                    b.ToTable("ColumnTemplateSchemas");
+                });
+
             modelBuilder.Entity("Cupcake.Core.Notebooks.Entities.CachedFavouriteMetadataOption", b =>
                 {
                     b.Property<Guid>("ClientId")
@@ -555,6 +569,9 @@ namespace Cupcake.Core.Notebooks.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("StaffOnly")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("TemplateServerId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Type")

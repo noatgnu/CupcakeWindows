@@ -23,6 +23,7 @@ public sealed partial class SuggestBox : UserControl
     private readonly AutoSuggestBox box;
     private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
     private readonly ComboBox match = new() { Header = "Match", ItemsSource = new[] { "Contains", "Starts With" }, SelectedIndex = 0 };
+    private IReadOnlyList<SuggestedText> found = [];
     private CancellationTokenSource? searching;
 
     public SuggestBox(TextField text, Action<SuggestedText> chosen)
@@ -43,6 +44,7 @@ public sealed partial class SuggestBox : UserControl
             Warn();
             if (change.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
             {
+                found = [];
                 ShowKnown();
                 await SearchAsync();
             }
@@ -51,6 +53,7 @@ public sealed partial class SuggestBox : UserControl
         {
             if (query.ChosenSuggestion is SuggestedText option)
             {
+                found = [];
                 box.Text = option.Value;
                 chosen(option);
             }
@@ -70,14 +73,18 @@ public sealed partial class SuggestBox : UserControl
     public string Text
     {
         get => TypedText.Of(box);
-        set => box.Text = value;
+        set
+        {
+            found = [];
+            box.Text = value;
+        }
     }
 
     private IEnumerable<SuggestedText> Known => text.Suggestions
         .Where(known => known.Contains(box.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) && known != box.Text)
         .Select(known => new SuggestedText(known, known, ""));
 
-    private void ShowKnown() => Show([.. Known]);
+    private void ShowKnown() => Show([.. Known, .. found]);
 
     private void Show(List<SuggestedText> options)
     {
@@ -106,9 +113,10 @@ public sealed partial class SuggestBox : UserControl
         try
         {
             await Task.Delay(TypingPause, current.Token);
-            var found = await search(box.Text.Trim(), current.Token);
+            var results = await search(box.Text.Trim(), current.Token);
             current.Token.ThrowIfCancellationRequested();
-            Show([.. Known, .. found]);
+            found = results;
+            ShowKnown();
         }
         catch (OperationCanceledException)
         {
