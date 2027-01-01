@@ -245,6 +245,12 @@ public sealed class CupcakeAppDriver : IDisposable
         PressNamed("EditMenuItem", label);
     }
 
+    public void ChooseListEdit(string label)
+    {
+        PressNamed("MoreEditsButton", "More list actions");
+        PressNamed("EditMenuItem", label);
+    }
+
     public void ChooseEditStarting(string start)
     {
         PressNamed("MoreEditsButton", "More actions");
@@ -255,6 +261,12 @@ public sealed class CupcakeAppDriver : IDisposable
             throwOnTimeout: true,
             timeoutMessage: $"\"{start}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
     }
+
+    public void PressFavourite(string name) => Retry.WhileNull(
+        () => Find("FavouriteList")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"The favourite \"{name}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
 
     public void PressKey(string name) => Retry.WhileNull(
         () => Find("EditDialog")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.Button).And(condition.ByName(name))),

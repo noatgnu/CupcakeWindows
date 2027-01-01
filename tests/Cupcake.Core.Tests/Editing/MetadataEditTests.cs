@@ -129,7 +129,7 @@ public sealed class MetadataEditTests : IDisposable
         Assert.Equal("31Y6M0D", await ValueOfAsync(5));
         await RunAsync(new RecordEdit.EditColumnValue(6), ("MT", "Variable"));
         Assert.Equal("NT=Oxidation;AC=UNIMOD:35;MT=Variable", await ValueOfAsync(6));
-        Assert.Equal("value", Assert.Single((await OpenAsync(new RecordEdit.EditColumnValue(7))).Fields).Key);
+        Assert.Equal("value", Assert.Single((await OpenAsync(new RecordEdit.EditColumnValue(7))).Fields, field => field is not FavouritesField).Key);
         var values = (await OpenAsync(new RecordEdit.EditColumnValue(5))).CreateValues();
         values["years"] = 1.5;
         Assert.Equal("Enter the age in whole numbers.", (await OpenAsync(new RecordEdit.EditColumnValue(5))).ProblemWith(values));

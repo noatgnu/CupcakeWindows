@@ -42,9 +42,10 @@ internal sealed class FavouriteSync(SyncConnection connection)
     {
         KeyValuePair<string, string> filter = owner switch
         {
-            FavouriteOwner.User(var id) => SyncConnection.Filter("user_id", id),
+            FavouriteOwner.User({ } id) => SyncConnection.Filter("user_id", id),
             FavouriteOwner.LabGroup(var id) => SyncConnection.Filter("lab_group_id", id),
-            _ => new("is_global", "true"),
+            FavouriteOwner.Everyone => new("is_global", "true"),
+            _ => throw new SyncException("Sign in to a server to do this."),
         };
         IEnumerable<KeyValuePair<string, string>> query = columnName is null ? [filter] : [filter, new("name", columnName)];
         var known = await connection.ReadAsync(context => Owned(context, owner, columnName).Select(row => row.ServerId).ToListAsync(cancellationToken))
@@ -94,13 +95,7 @@ internal sealed class FavouriteSync(SyncConnection connection)
 
     private static IQueryable<CachedFavouriteMetadataOption> Owned(NotebookContext context, FavouriteOwner owner, string? columnName)
     {
-        var rows = context.FavouriteMetadataOptions.Where(row => row.ServerId != null && !row.PendingDeletion);
-        rows = owner switch
-        {
-            FavouriteOwner.User(var id) => rows.Where(row => row.UserId == id && row.LabGroupId == null && !row.IsGlobal),
-            FavouriteOwner.LabGroup(var id) => rows.Where(row => row.LabGroupId == id && !row.IsGlobal),
-            _ => rows.Where(row => row.IsGlobal),
-        };
+        var rows = owner.Of(context.FavouriteMetadataOptions).Where(row => row.ServerId != null && !row.PendingDeletion);
         return columnName is null ? rows : rows.Where(row => row.Name.ToLower().Contains(columnName.ToLower()));
     }
 

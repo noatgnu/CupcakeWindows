@@ -108,6 +108,11 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
             reference.Changed += OnStoreChanged;
         }
 
+        if (page.Favourites is { } favourites)
+        {
+            favourites.Changed += OnStoreChanged;
+        }
+
         if (source?.Sync is { } sync)
         {
             subscriptions = [.. page.Topics.Select(topic => sync.Live.Subscribe(topic, change => dispatcher.TryEnqueue(() => Follow(change))))];
@@ -145,6 +150,11 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         if (page.Reference is { } reference)
         {
             reference.Changed -= OnStoreChanged;
+        }
+
+        if (page.Favourites is { } favourites)
+        {
+            favourites.Changed -= OnStoreChanged;
         }
 
         foreach (var subscription in subscriptions)

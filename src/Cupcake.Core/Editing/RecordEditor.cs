@@ -32,6 +32,7 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
     private readonly StorageForms storage = new(source);
     private readonly StoredReagentForms stock = new(source);
     private readonly ShareForms sharing = new(source);
+    private readonly FavouriteForms favourites = new(source);
 
     public Task<EditForm> OpenAsync(RecordEdit edit, CancellationToken cancellationToken = default) => edit switch
     {
@@ -134,6 +135,8 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
         RecordEdit.FillCells(var table, var range) => Task.FromResult(SheetForms.Fill(table, range)),
         RecordEdit.PasteCells paste => Task.FromResult(SheetForms.Paste(paste, source.OfflineTerms)),
         RecordEdit.ReplaceInCells replace => Task.FromResult(SheetForms.Replace(replace)),
+        RecordEdit.OpenFavourites => Task.FromResult(FavouriteForms.Open()),
+        RecordEdit.DeleteFavourite(var id) => favourites.DeleteAsync(id, cancellationToken),
         RecordEdit.OpenSdrfDocuments => Task.FromResult(SdrfLibrary.Open(new DocumentWindow())),
         RecordEdit.OpenSdrfDocument(var id) => Task.FromResult(SdrfLibrary.Open(new DocumentWindow(id))),
         RecordEdit.NewProject => Task.FromResult(projects.New()),

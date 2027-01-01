@@ -1,0 +1,565 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2027-01-01T15:27:00.154747+00:00\", \"last_login\": \"2027-01-01T15:29:39.498121+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":10,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2027-01-01T15:29:39.513274Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/column-templates/",
+      "RequestBody": "{\"name\":\"characteristics[favourite strain]\",\"column_name\":\"characteristics[favourite strain]\",\"column_type\":\"characteristics\",\"default_value\":\"N2\",\"visibility\":\"private\",\"enable_typeahead\":true,\"not_available\":false,\"excel_validation\":true,\"tags\":[]}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"description\":null,\"column_name\":\"characteristics[favourite strain]\",\"column_type\":\"characteristics\",\"default_value\":\"N2\",\"default_position\":null,\"ontology_type\":null,\"custom_ontology_filters\":{},\"enable_typeahead\":true,\"not_available\":false,\"excel_validation\":true,\"custom_validation_rules\":{},\"api_enhancements\":{},\"visibility\":\"private\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"schema\":null,\"schema_name\":null,\"source_schema\":null,\"is_system_template\":false,\"is_active\":true,\"usage_count\":0,\"tags\":[],\"category\":null,\"created_at\":\"2027-01-01T15:29:39.582750Z\",\"updated_at\":\"2027-01-01T15:29:39.582758Z\",\"last_used_at\":null,\"can_edit\":true,\"can_delete\":true,\"validators\":[],\"input_type\":\"text\",\"units\":[],\"possible_default_values\":[],\"ontology_options\":null,\"not_applicable\":false,\"base_column\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-table-templates/",
+      "RequestBody": "{\"name\":\"Favourite template\",\"visibility\":\"private\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"name\":\"Favourite template\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2027-01-01T15:29:39.600454Z\",\"updated_at\":\"2027-01-01T15:29:39.600458Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/",
+      "RequestBody": "{\"name\":\"Favourite group\",\"allow_member_invites\":true,\"allow_process_jobs\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T15:29:39.618893Z\",\"updated_at\":\"2027-01-01T15:29:39.618900Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/protocols/",
+      "RequestBody": "{\"protocol_title\":\"Favouring\",\"enabled\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:39.641251Z\",\"protocol_doi\":null,\"protocol_title\":\"Favouring\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":false,\"model_hash\":null,\"owner\":1,\"editors\":[],\"viewers\":[],\"remote_id\":null,\"remote_host\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:39.641241Z\",\"updated_at\":\"2027-01-01T15:29:39.641246Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/protocols/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":7,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:39.641251Z\",\"protocol_doi\":null,\"protocol_title\":\"Favouring\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":false,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[],\"ratings\":[],\"steps_count\":0,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:39.641241Z\",\"updated_at\":\"2027-01-01T15:29:39.641246Z\"},{\"id\":6,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:35.459798Z\",\"protocol_doi\":null,\"protocol_title\":\"Overriding\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":false,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[],\"ratings\":[],\"steps_count\":0,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:35.459787Z\",\"updated_at\":\"2027-01-01T15:29:35.459793Z\"},{\"id\":4,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:06.352458Z\",\"protocol_doi\":null,\"protocol_title\":\"Staining\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":4,\"protocol\":4,\"section_description\":\"Fix\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":4,\"protocol\":4,\"step_id\":null,\"step_description\":\"Add fixative\",\"step_section\":4,\"section_description\":\"Fix\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2027-01-01T15:29:06.392310Z\",\"updated_at\":\"2027-01-01T15:29:06.392316Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":4,\"step_description\":\"Add fixative\",\"order\":0}],\"first_step\":{\"id\":4,\"step_description\":\"Add fixative\"},\"last_step\":{\"id\":4,\"step_description\":\"Add fixative\"},\"created_at\":\"2027-01-01T15:29:06.371696Z\",\"updated_at\":\"2027-01-01T15:29:06.371702Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:06.352446Z\",\"updated_at\":\"2027-01-01T15:29:06.352453Z\"},{\"id\":3,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:03.581844Z\",\"protocol_doi\":null,\"protocol_title\":\"Imaging\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":3,\"protocol\":3,\"section_description\":\"Mount\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":3,\"protocol\":3,\"step_id\":null,\"step_description\":\"Place slide\",\"step_section\":3,\"section_description\":\"Mount\",\"step_duration\":null,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2027-01-01T15:29:03.627140Z\",\"updated_at\":\"2027-01-01T15:29:03.627145Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":3,\"step_description\":\"Place slide\",\"order\":0}],\"first_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"last_step\":{\"id\":3,\"step_description\":\"Place slide\"},\"created_at\":\"2027-01-01T15:29:03.605304Z\",\"updated_at\":\"2027-01-01T15:29:03.605310Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[{\"id\":1,\"protocol\":3,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"complexity_rating\":4,\"duration_rating\":2,\"created_at\":\"2027-01-01T15:29:03.647125Z\",\"updated_at\":\"2027-01-01T15:29:03.647131Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_count\":1,\"average_complexity\":4.0,\"average_duration\":2.0,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:03.581832Z\",\"updated_at\":\"2027-01-01T15:29:03.581839Z\"},{\"id\":2,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:29:01.786067Z\",\"protocol_doi\":null,\"protocol_title\":\"Sample prep\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":2,\"protocol\":2,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":2,\"protocol\":2,\"step_id\":null,\"step_description\":\"Label tubes\",\"step_section\":2,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2027-01-01T15:29:01.825918Z\",\"updated_at\":\"2027-01-01T15:29:01.825924Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":2,\"step_description\":\"Label tubes\",\"order\":0}],\"first_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"last_step\":{\"id\":2,\"step_description\":\"Label tubes\"},\"created_at\":\"2027-01-01T15:29:01.805765Z\",\"updated_at\":\"2027-01-01T15:29:01.805771Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:01.786056Z\",\"updated_at\":\"2027-01-01T15:29:01.786062Z\"},{\"id\":1,\"protocol_id\":null,\"protocol_created_on\":\"2027-01-01T15:28:53.906544Z\",\"protocol_doi\":null,\"protocol_title\":\"Lysis\",\"protocol_url\":null,\"protocol_version_uri\":null,\"protocol_description\":null,\"enabled\":true,\"model_hash\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"sections\":[{\"id\":1,\"protocol\":1,\"section_description\":\"Setup\",\"section_duration\":null,\"order\":0,\"steps\":[{\"id\":1,\"protocol\":1,\"step_id\":null,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"step_section\":1,\"section_description\":\"Setup\",\"step_duration\":60,\"order\":0,\"previous_step\":null,\"next_steps\":[],\"has_next\":false,\"has_previous\":false,\"original\":true,\"branch_from\":null,\"created_at\":\"2027-01-01T15:28:54.060455Z\",\"updated_at\":\"2027-01-01T15:28:54.060460Z\",\"remote_id\":null,\"remote_host\":null}],\"steps_in_order\":[{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"order\":0}],\"first_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"last_step\":{\"id\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\"},\"created_at\":\"2027-01-01T15:28:53.991290Z\",\"updated_at\":\"2027-01-01T15:28:53.991294Z\",\"remote_id\":null,\"remote_host\":null}],\"ratings\":[],\"steps_count\":1,\"average_complexity\":null,\"average_duration\":null,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:28:53.906534Z\",\"updated_at\":\"2027-01-01T15:28:53.906540Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sessions/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"unique_id\":\"3e289a2b-12f4-43b0-83aa-b9e1271fcfaa\",\"name\":\"Slides\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[3],\"projects\":[],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2027-01-01T15:29:03.666164Z\",\"updated_at\":\"2027-01-01T15:29:03.666170Z\"},{\"id\":2,\"unique_id\":\"0535922b-7ae7-4ff9-9b84-a0c2ba996378\",\"name\":\"Run 1\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[2],\"projects\":[2],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2027-01-01T15:29:01.873295Z\",\"updated_at\":\"2027-01-01T15:29:01.873300Z\"},{\"id\":1,\"unique_id\":\"cc480446-8b81-44d6-94c5-e025be1d4dc9\",\"name\":\"Run 7\",\"enabled\":true,\"processing\":false,\"started_at\":null,\"ended_at\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"editors\":[],\"editors_usernames\":[],\"viewers\":[],\"viewers_usernames\":[],\"protocols\":[1],\"projects\":[],\"protocol_count\":1,\"duration\":null,\"is_running\":false,\"status\":\"ready\",\"import_info\":{\"is_imported\":false,\"import_source_info\":null},\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"created_at\":\"2027-01-01T15:28:54.113700Z\",\"updated_at\":\"2027-01-01T15:28:54.113703Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-annotations/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":7,\"next\":null,\"previous\":null,\"results\":[{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"step\":3,\"step_description\":\"Place slide\",\"annotation\":17,\"annotation_type\":\"booking\",\"annotation_text\":\"Booking\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[3],\"order\":0,\"created_at\":\"2027-01-01T15:29:03.876427Z\",\"updated_at\":\"2027-01-01T15:29:03.876432Z\"},{\"id\":1,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":1,\"annotation_type\":\"text\",\"annotation_text\":\"Step text\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2027-01-01T15:28:54.285532Z\",\"updated_at\":\"2027-01-01T15:28:54.285538Z\"},{\"id\":6,\"session\":2,\"session_name\":\"Run 1\",\"step\":2,\"step_description\":\"Label tubes\",\"annotation\":14,\"annotation_type\":\"text\",\"annotation_text\":\"Gloves are on.\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"instrument_usage_ids\":[],\"order\":0,\"created_at\":\"2027-01-01T15:29:01.903268Z\",\"updated_at\":\"2027-01-01T15:29:01.903273Z\"},{\"id\":2,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":2,\"annotation_type\":\"audio\",\"annotation_text\":\"Uploaded file: step.m4a\",\"transcribed\":true,\"transcription\":\"Spin twice\",\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/2/download/?token=2:1:annotations/step.m4a:1xjeZX:W5SZBjs3aZpyD1VYuHmbzS4Nmqz3uEHad9Q6GrE9jbs\",\"instrument_usage_ids\":[],\"order\":1,\"created_at\":\"2027-01-01T15:28:54.349159Z\",\"updated_at\":\"2027-01-01T15:28:59.650873Z\"},{\"id\":3,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":3,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: step.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/3/download/?token=3:1:annotations/step.jpg:1xjeZX:WsjY56q2FMYN4aruYzmnXyKUaZsBVbluVXZPJ2tcWC0\",\"instrument_usage_ids\":[],\"order\":2,\"created_at\":\"2027-01-01T15:28:54.481600Z\",\"updated_at\":\"2027-01-01T15:28:54.481604Z\"},{\"id\":4,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":4,\"annotation_type\":\"video\",\"annotation_text\":\"Uploaded file: step.mp4\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/4/download/?token=4:1:annotations/step.mp4:1xjeZX:wNFD52s7Xzi680DK6VLIDii4ocmSSq6wHMj3OYpeWYU\",\"instrument_usage_ids\":[],\"order\":3,\"created_at\":\"2027-01-01T15:28:54.520721Z\",\"updated_at\":\"2027-01-01T15:28:54.520725Z\"},{\"id\":5,\"session\":1,\"session_name\":\"Run 7\",\"step\":1,\"step_description\":\"Add %1.quantity% %1.unit% %1.name%\",\"annotation\":5,\"annotation_type\":\"sketch\",\"annotation_text\":\"Uploaded file: step.json\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/5/download/?token=5:1:annotations/step.json:1xjeZX:C3k3KEfeTYzBA6vWIdEMj_HZ5mdltCHjpGZRlRtapzY\",\"instrument_usage_ids\":[],\"order\":4,\"created_at\":\"2027-01-01T15:28:54.556619Z\",\"updated_at\":\"2027-01-01T15:28:54.556623Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotations/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":7,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":6,\"annotation_type\":\"text\",\"annotation_text\":\"Session text\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"order\":0,\"metadata_table\":2,\"metadata_table_name\":\"SessionAnnotation-Run 7-6\",\"metadata_table_id\":2,\"metadata_columns_count\":1,\"created_at\":\"2027-01-01T15:28:54.598859Z\",\"updated_at\":\"2027-01-01T15:28:54.850583Z\"},{\"id\":6,\"session\":2,\"session_name\":\"Run 1\",\"annotation\":15,\"annotation_type\":\"text\",\"annotation_text\":\"Started late\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":null,\"order\":0,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:29:01.924185Z\",\"updated_at\":\"2027-01-01T15:29:01.924192Z\"},{\"id\":7,\"session\":3,\"session_name\":\"Slides\",\"annotation\":20,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: gel.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/20/download/?token=20:1:annotations/gel.jpg:1xjeZX:aZlPgfbT0v0ZU6p1sAAhYnhLpZZKRmGPXGJWOxEUzew\",\"order\":0,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:29:04.733222Z\",\"updated_at\":\"2027-01-01T15:29:04.733227Z\"},{\"id\":2,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":7,\"annotation_type\":\"audio\",\"annotation_text\":\"Uploaded file: session.m4a\",\"transcribed\":true,\"transcription\":\"Pellet is fine\",\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/7/download/?token=7:1:annotations/session.m4a:1xjeZX:EOPHY2undX1pdLRk2wwC3YXYtU9bU-iStLBCAxoTw6U\",\"order\":1,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:28:54.645791Z\",\"updated_at\":\"2027-01-01T15:28:59.681328Z\"},{\"id\":3,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":8,\"annotation_type\":\"image\",\"annotation_text\":\"Uploaded file: session.jpg\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/8/download/?token=8:1:annotations/session.jpg:1xjeZX:tu5jcaOtLAIA8iWhWu6fE05rdeVDz6Y26Z41L3oEQcs\",\"order\":2,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:28:54.708145Z\",\"updated_at\":\"2027-01-01T15:28:54.708150Z\"},{\"id\":4,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":9,\"annotation_type\":\"video\",\"annotation_text\":\"Uploaded file: session.mp4\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/9/download/?token=9:1:annotations/session.mp4:1xjeZX:EdVwgBTQ3pmnjXAzjvCeyLynL-EoXwZ8MzPW7IJr5AM\",\"order\":3,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:28:54.745307Z\",\"updated_at\":\"2027-01-01T15:28:54.745311Z\"},{\"id\":5,\"session\":1,\"session_name\":\"Run 7\",\"annotation\":10,\"annotation_type\":\"sketch\",\"annotation_text\":\"Uploaded file: session.json\",\"transcribed\":false,\"transcription\":null,\"language\":null,\"translation\":null,\"scratched\":false,\"annotation_owner\":1,\"annotation_owner_username\":\"recorder\",\"file_url\":\"http://127.0.0.1:18002/api/v1/annotations/10/download/?token=10:1:annotations/session.json:1xjeZX:bfJ9KVT_CvgHkiq99XiyVoaOT5aSp63DsuQkic0GGM8\",\"order\":4,\"metadata_table\":null,\"metadata_table_name\":null,\"metadata_table_id\":null,\"metadata_columns_count\":0,\"created_at\":\"2027-01-01T15:28:54.779751Z\",\"updated_at\":\"2027-01-01T15:28:54.779755Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/session-annotations/1/metadata_table/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":2,\"name\":\"SessionAnnotation-Run 7-6\",\"description\":\"Metadata table for session annotation: Run 7\",\"sample_count\":0,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":1,\"metadata_table\":2,\"metadata_table_name\":\"SessionAnnotation-Run 7-6\",\"template\":null,\"template_name\":null,\"name\":\"pH\",\"display_name\":\"pH\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"7.6\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T15:28:54.852542Z\",\"updated_at\":\"2027-01-01T15:28:54.852548Z\"}],\"sample_pools\":[],\"column_count\":1,\"sample_range\":\"0\",\"can_edit\":false,\"source_app\":\"ccrv\",\"share_token\":null,\"created_at\":\"2027-01-01T15:28:54.847858Z\",\"updated_at\":\"2027-01-01T15:28:54.847865Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/step-reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"step\":1,\"reagent\":{\"id\":1,\"name\":\"Urea\",\"unit\":\"g\",\"created_at\":\"2027-01-01T15:28:54.201080Z\",\"updated_at\":\"2027-01-01T15:28:54.201085Z\"},\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"quantity\":4.2,\"scalable\":false,\"scalable_factor\":1.0,\"scaled_quantity\":4.2,\"created_at\":\"2027-01-01T15:28:54.234470Z\",\"updated_at\":\"2027-01-01T15:28:54.234478Z\",\"remote_id\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/storage-objects/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"object_type\":\"box\",\"object_name\":\"Slide box\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Slide box\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:03.995557Z\",\"updated_at\":\"2027-01-01T15:29:03.995564Z\"},{\"id\":2,\"object_type\":\"freezer\",\"object_name\":\"Freezer A\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Freezer A\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[],\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:02.289884Z\",\"updated_at\":\"2027-01-01T15:29:02.289890Z\"},{\"id\":1,\"object_type\":\"freezer\",\"object_name\":\"Freezer B\",\"object_description\":null,\"stored_at\":null,\"stored_at_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Freezer B\"}],\"remote_id\":null,\"remote_host\":null,\"can_delete\":false,\"png_base64\":null,\"user\":1,\"user_username\":\"recorder\",\"access_lab_groups\":[1],\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:28:51.974941Z\",\"updated_at\":\"2027-01-01T15:28:59.529366Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Mounting medium\",\"unit\":\"mL\",\"created_at\":\"2027-01-01T15:29:04.011985Z\",\"updated_at\":\"2027-01-01T15:29:04.011990Z\"},{\"id\":3,\"name\":\"NaCl\",\"unit\":\"g\",\"created_at\":\"2027-01-01T15:29:02.307458Z\",\"updated_at\":\"2027-01-01T15:29:02.307464Z\"},{\"id\":5,\"name\":\"Taq\",\"unit\":\"uL\",\"created_at\":\"2027-01-01T15:29:11.976518Z\",\"updated_at\":\"2027-01-01T15:29:11.976526Z\"},{\"id\":2,\"name\":\"Tris\",\"unit\":\"mL\",\"created_at\":\"2027-01-01T15:28:55.315769Z\",\"updated_at\":\"2027-01-01T15:28:55.315775Z\"},{\"id\":6,\"name\":\"Trypsin\",\"unit\":\"ug\",\"created_at\":\"2027-01-01T15:29:14.457151Z\",\"updated_at\":\"2027-01-01T15:29:14.457158Z\"},{\"id\":1,\"name\":\"Urea\",\"unit\":\"g\",\"created_at\":\"2027-01-01T15:28:54.201080Z\",\"updated_at\":\"2027-01-01T15:28:54.201085Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/stored-reagents/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":3,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"reagent\":4,\"reagent_name\":\"Mounting medium\",\"reagent_unit\":\"mL\",\"storage_object\":3,\"storage_object_name\":\"Slide box\",\"quantity\":10.0,\"molecular_weight\":null,\"current_quantity\":10.0,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":10,\"metadata_table_name\":\"Mounting medium (Slide box) Specifications\",\"metadata_table_id\":10,\"created_at\":\"2027-01-01T15:29:04.028382Z\",\"updated_at\":\"2027-01-01T15:29:04.028389Z\"},{\"id\":3,\"reagent\":3,\"reagent_name\":\"NaCl\",\"reagent_unit\":\"g\",\"storage_object\":2,\"storage_object_name\":\"Freezer A\",\"quantity\":100.5,\"molecular_weight\":null,\"current_quantity\":100.5,\"notes\":null,\"user\":1,\"png_base64\":null,\"barcode\":null,\"shareable\":true,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":6,\"metadata_table_name\":\"NaCl (Freezer A) Specifications\",\"metadata_table_id\":6,\"created_at\":\"2027-01-01T15:29:02.326143Z\",\"updated_at\":\"2027-01-01T15:29:02.396118Z\"},{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"reagent_unit\":\"g\",\"storage_object\":1,\"storage_object_name\":\"Freezer B\",\"quantity\":500.0,\"molecular_weight\":\"60.0600\",\"current_quantity\":480.0,\"notes\":\"Keep dry\",\"user\":1,\"png_base64\":null,\"barcode\":\"UREA-1\",\"shareable\":false,\"access_users\":[],\"access_lab_groups\":[],\"access_all\":false,\"expiration_date\":null,\"low_stock_threshold\":null,\"notify_on_low_stock\":false,\"last_notification_sent\":null,\"metadata_table\":3,\"metadata_table_name\":\"Urea (Freezer B) Specifications\",\"metadata_table_id\":3,\"created_at\":\"2027-01-01T15:28:55.250084Z\",\"updated_at\":\"2027-01-01T15:28:59.452420Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/reagent-actions/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"reagent\":1,\"reagent_name\":\"Urea\",\"user\":1,\"user_username\":\"recorder\",\"action_type\":\"reserve\",\"action_type_display\":\"Reserve\",\"quantity\":20.0,\"notes\":null,\"session\":null,\"session_name\":null,\"step\":null,\"step_description\":null,\"step_reagent\":null,\"is_within_deletion_window\":true,\"is_deletable\":true,\"created_at\":\"2027-01-01T15:28:55.389377Z\",\"updated_at\":\"2027-01-01T15:28:55.389383Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instruments/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":4,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"instrument_name\":\"Astral\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":1,\"metadata_table_name\":\"Astral Specifications\",\"metadata_table_id\":1,\"maintenance_overdue\":false,\"created_at\":\"2027-01-01T15:28:52.002079Z\",\"updated_at\":\"2027-01-01T15:28:52.002086Z\"},{\"id\":2,\"instrument_name\":\"Orbitrap\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":false,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":7,\"metadata_table_name\":\"Orbitrap Specifications\",\"metadata_table_id\":7,\"maintenance_overdue\":false,\"created_at\":\"2027-01-01T15:29:02.670503Z\",\"updated_at\":\"2027-01-01T15:29:02.670509Z\"},{\"id\":4,\"instrument_name\":\"Slide scanner\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":11,\"metadata_table_name\":\"Slide scanner Specifications\",\"metadata_table_id\":11,\"maintenance_overdue\":false,\"created_at\":\"2027-01-01T15:29:06.410424Z\",\"updated_at\":\"2027-01-01T15:29:06.410429Z\"},{\"id\":3,\"instrument_name\":\"Timer scope\",\"instrument_description\":null,\"image\":null,\"enabled\":true,\"remote_id\":null,\"remote_host\":null,\"remote_host_name\":null,\"max_days_ahead_pre_approval\":0,\"max_days_within_usage_pre_approval\":0,\"support_information\":[],\"support_information_count\":0,\"last_warranty_notification_sent\":null,\"last_maintenance_notification_sent\":null,\"days_before_warranty_notification\":30,\"days_before_maintenance_notification\":14,\"accepts_bookings\":true,\"allow_overlapping_bookings\":true,\"user\":1,\"owner_username\":\"recorder\",\"is_vaulted\":false,\"metadata_table\":9,\"metadata_table_name\":\"Timer scope Specifications\",\"metadata_table_id\":9,\"maintenance_overdue\":false,\"created_at\":\"2027-01-01T15:29:03.797964Z\",\"updated_at\":\"2027-01-01T15:29:03.797971Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-usage/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":5,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"user\":1,\"user_username\":\"recorder\",\"instrument\":4,\"instrument_name\":\"Slide scanner\",\"time_started\":\"2027-03-10T13:00:00Z\",\"time_ended\":\"2027-03-10T15:00:00Z\",\"usage_hours\":\"2.00\",\"description\":\"\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2027-01-01T15:29:07.424106Z\",\"updated_at\":\"2027-01-01T15:29:07.424109Z\"},{\"id\":6,\"user\":1,\"user_username\":\"recorder\",\"instrument\":4,\"instrument_name\":\"Slide scanner\",\"time_started\":\"2027-03-10T12:00:00Z\",\"time_ended\":null,\"usage_hours\":\"0.00\",\"description\":\"Slides B\",\"approved\":false,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2027-01-01T15:29:22.343888Z\",\"updated_at\":\"2027-01-01T15:29:22.343891Z\"},{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"instrument\":1,\"instrument_name\":\"Astral\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Kinase run\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2027-01-01T15:28:55.446380Z\",\"updated_at\":\"2027-01-01T15:28:55.446383Z\"},{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":3,\"instrument_name\":\"Timer scope\",\"time_started\":\"2027-02-01T09:00:00Z\",\"time_ended\":\"2027-02-01T10:00:00Z\",\"usage_hours\":\"1.00\",\"description\":\"Slides\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2027-01-01T15:29:03.851813Z\",\"updated_at\":\"2027-01-01T15:29:03.851816Z\"},{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":2,\"instrument_name\":\"Orbitrap\",\"time_started\":\"2027-01-04T09:00:00Z\",\"time_ended\":\"2027-01-04T11:30:00Z\",\"usage_hours\":\"2.50\",\"description\":\"HEp-3 run\",\"approved\":true,\"maintenance\":false,\"approved_by\":null,\"approved_by_username\":null,\"remote_id\":null,\"remote_host\":null,\"created_at\":\"2027-01-01T15:29:02.700082Z\",\"updated_at\":\"2027-01-01T15:29:02.700085Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/projects/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"project_name\":\"Rab10\",\"project_description\":\"Phosphorylation – α\",\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[2],\"session_count\":1,\"active_session_count\":1,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:29:01.768506Z\",\"updated_at\":\"2027-01-01T15:29:01.768513Z\"},{\"id\":1,\"project_name\":\"Kinases\",\"project_description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"owner_display_name\":\"Rec Order\",\"sessions\":[],\"session_count\":0,\"active_session_count\":0,\"remote_id\":null,\"remote_host\":null,\"remote_host_info\":null,\"is_vaulted\":false,\"created_at\":\"2027-01-01T15:28:55.498263Z\",\"updated_at\":\"2027-01-01T15:28:55.498267Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":6,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Overrides\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":16,\"metadata_table_name\":\"Overrides - Metadata\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:35.986892Z\",\"updated_at\":\"2027-01-01T15:29:35.986896Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true},{\"id\":5,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Digest\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":15,\"metadata_table_name\":\"Digest samples\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:24.521007Z\",\"updated_at\":\"2027-01-01T15:29:24.521011Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true},{\"id\":4,\"user\":1,\"user_username\":\"recorder\",\"instrument\":4,\"instrument_name\":\"Slide scanner\",\"instrument_usage\":null,\"lab_group\":3,\"lab_group_name\":\"Imaging core\",\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Slides B\",\"status\":\"cancelled\",\"status_display\":\"Cancelled\",\"sample_number\":2,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":\"DIA-NN\",\"search_engine_version\":\"2.0\",\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"MRC\",\"cost_center\":\"K-1\",\"assigned\":false,\"staff\":[1],\"staff_usernames\":[\"recorder\"],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":14,\"metadata_table_name\":\"Slides\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:21.665297Z\",\"updated_at\":\"2027-01-01T15:29:23.410376Z\",\"submitted_at\":\"2027-01-01T15:29:22.737510Z\",\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true},{\"id\":3,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Slides\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:03.914853Z\",\"updated_at\":\"2027-01-01T15:29:03.914858Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false},{\"id\":2,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"HEp-3 follow-up\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":\"Wellcome\",\"cost_center\":\"CC-1\",\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:02.763385Z\",\"updated_at\":\"2027-01-01T15:29:02.789195Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false},{\"id\":1,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":1,\"project_name\":\"Kinases\",\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Time course\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":5,\"metadata_table_name\":\"Time course - Metadata\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:28:55.545890Z\",\"updated_at\":\"2027-01-01T15:28:55.866836Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":4,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T15:29:39.618893Z\",\"updated_at\":\"2027-01-01T15:29:39.618900Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T15:29:21.145760Z\",\"updated_at\":\"2027-01-01T15:29:21.145765Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T15:29:01.443326Z\",\"updated_at\":\"2027-01-01T15:29:01.443332Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T15:28:52.040507Z\",\"updated_at\":\"2027-01-01T15:28:52.040516Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-table-templates/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":4,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"Digest template\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2027-01-01T15:29:24.023685Z\",\"updated_at\":\"2027-01-01T15:29:24.023691Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]},{\"id\":4,\"name\":\"Favourite template\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2027-01-01T15:29:39.600454Z\",\"updated_at\":\"2027-01-01T15:29:39.600458Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]},{\"id\":1,\"name\":\"Lab default\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2027-01-01T15:29:03.319880Z\",\"updated_at\":\"2027-01-01T15:29:03.319885Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]},{\"id\":3,\"name\":\"Override template\",\"description\":null,\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"user_columns\":[],\"field_mask_mapping\":{},\"visibility\":\"private\",\"is_default\":false,\"column_count\":0,\"created_at\":\"2027-01-01T15:29:35.436155Z\",\"updated_at\":\"2027-01-01T15:29:35.436163Z\",\"can_edit\":true,\"can_delete\":true,\"schema_names\":[]}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/transcription-terms/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/notifications/unread/?system_only=true&limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-jobs/",
+      "RequestBody": "{\"job_type\":\"analysis\",\"job_name\":\"Favourites\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-job-annotations/?instrument_job=7&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":null,\"metadata_table_name\":null,\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":false,\"can_edit_staff_only_columns\":false,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/create_metadata_from_template/",
+      "RequestBody": "{\"template_id\":4,\"sample_count\":2}",
+      "Status": 201,
+      "ResponseBody": "{\"message\":\"Metadata table created successfully from template\",\"metadata_table\":{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"},\"job_id\":7}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":17,\"metadata_table_name\":\"Favourites - Metadata\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/17/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-jobs/7/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":7,\"user\":1,\"user_username\":\"recorder\",\"instrument\":null,\"instrument_name\":null,\"instrument_usage\":null,\"lab_group\":null,\"lab_group_name\":null,\"project\":null,\"project_name\":null,\"job_type\":\"analysis\",\"job_type_display\":\"Analysis\",\"job_name\":\"Favourites\",\"status\":\"draft\",\"status_display\":\"Draft\",\"sample_number\":null,\"sample_type\":\"other\",\"sample_type_display\":\"Other\",\"injection_volume\":null,\"injection_unit\":\"uL\",\"search_engine\":null,\"search_engine_version\":null,\"search_details\":null,\"method\":null,\"location\":null,\"funder\":null,\"cost_center\":null,\"assigned\":false,\"staff\":[],\"staff_usernames\":[],\"metadata_table_template\":null,\"metadata_table_template_name\":null,\"metadata_table\":17,\"metadata_table_name\":\"Favourites - Metadata\",\"stored_reagent\":null,\"instrument_start_time\":null,\"instrument_end_time\":null,\"personnel_start_time\":null,\"personnel_end_time\":null,\"created_at\":\"2027-01-01T15:29:40.148390Z\",\"updated_at\":\"2027-01-01T15:29:40.148394Z\",\"submitted_at\":null,\"completed_at\":null,\"can_edit\":true,\"can_delete\":true,\"can_edit_metadata\":true,\"can_edit_staff_only_columns\":true,\"user_details\":{\"id\":1,\"username\":\"recorder\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"email\":\"recorder@example.org\"},\"instrument_details\":null,\"staff_details\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/17/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/instrument-job-annotations/?instrument_job=7&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/async-tasks/?limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"ac5c5e31-c5b1-4923-87ad-7217889d3fa5\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"FAILURE\",\"status_display\":\"Failure\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":16,\"metadata_table_name\":\"Overrides - Metadata\",\"progress_percentage\":50.0,\"progress_description\":\"Performing column reordering\",\"created_at\":\"2027-01-01T15:29:38.203299Z\",\"started_at\":\"2027-01-01T15:29:38.231162Z\",\"completed_at\":\"2027-01-01T15:29:38.256701Z\",\"duration\":0.025539,\"error_message\":\"Column reordering failed: [Errno 2] No such file or directory: '/app/media/schemas/missing-file.yml'\"},{\"id\":\"5fa4d528-827b-4333-9877-ab002af4c258\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"SUCCESS\",\"status_display\":\"Success\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":15,\"metadata_table_name\":\"Digest samples\",\"progress_percentage\":100,\"progress_description\":\"\",\"created_at\":\"2027-01-01T15:29:32.832529Z\",\"started_at\":\"2027-01-01T15:29:32.859802Z\",\"completed_at\":\"2027-01-01T15:29:32.899065Z\",\"duration\":0.039263,\"error_message\":\"\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/17/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sample-pools/?metadata_table_id=17&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/column-templates/?search=characteristics%5Bfavourite%20strain%5D&limit=20",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"description\":null,\"column_name\":\"characteristics[favourite strain]\",\"column_type\":\"characteristics\",\"default_value\":\"N2\",\"default_position\":null,\"ontology_type\":null,\"custom_ontology_filters\":{},\"enable_typeahead\":true,\"not_available\":false,\"excel_validation\":true,\"custom_validation_rules\":{},\"api_enhancements\":{},\"visibility\":\"private\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"schema\":null,\"schema_name\":null,\"source_schema\":null,\"is_system_template\":false,\"is_active\":true,\"usage_count\":0,\"tags\":[],\"category\":null,\"created_at\":\"2027-01-01T15:29:39.582750Z\",\"updated_at\":\"2027-01-01T15:29:39.582758Z\",\"last_used_at\":null,\"can_edit\":true,\"can_delete\":true,\"validators\":[],\"input_type\":\"text\",\"units\":[],\"possible_default_values\":[],\"ontology_options\":null,\"not_applicable\":false,\"base_column\":false}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/17/add_column_with_auto_reorder/",
+      "RequestBody": "{\"column_data\":{\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"value\":\"N2\"}}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column added and positions normalized (no schemas found)\",\"column\":{\"id\":17,\"metadata_table\":17,\"metadata_table_name\":\"Favourites - Metadata\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[favourite strain]\",\"display_name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"N2\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T15:29:40.459281Z\",\"updated_at\":\"2027-01-01T15:29:40.459289Z\"},\"reordered\":true,\"schema_ids_used\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/17/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":17,\"metadata_table\":17,\"metadata_table_name\":\"Favourites - Metadata\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[favourite strain]\",\"display_name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"N2\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T15:29:40.459281Z\",\"updated_at\":\"2027-01-01T15:29:40.459289Z\"}],\"sample_pools\":[],\"column_count\":1,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/async-tasks/?limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"ac5c5e31-c5b1-4923-87ad-7217889d3fa5\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"FAILURE\",\"status_display\":\"Failure\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":16,\"metadata_table_name\":\"Overrides - Metadata\",\"progress_percentage\":50.0,\"progress_description\":\"Performing column reordering\",\"created_at\":\"2027-01-01T15:29:38.203299Z\",\"started_at\":\"2027-01-01T15:29:38.231162Z\",\"completed_at\":\"2027-01-01T15:29:38.256701Z\",\"duration\":0.025539,\"error_message\":\"Column reordering failed: [Errno 2] No such file or directory: '/app/media/schemas/missing-file.yml'\"},{\"id\":\"5fa4d528-827b-4333-9877-ab002af4c258\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"SUCCESS\",\"status_display\":\"Success\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":15,\"metadata_table_name\":\"Digest samples\",\"progress_percentage\":100,\"progress_description\":\"\",\"created_at\":\"2027-01-01T15:29:32.832529Z\",\"started_at\":\"2027-01-01T15:29:32.859802Z\",\"completed_at\":\"2027-01-01T15:29:32.899065Z\",\"duration\":0.039263,\"error_message\":\"\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/17/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":17,\"name\":\"Favourites - Metadata\",\"description\":\"Metadata table for job: Favourites - No Instrument\",\"sample_count\":2,\"version\":\"1.0\",\"owner\":1,\"owner_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":17,\"metadata_table\":17,\"metadata_table_name\":\"Favourites - Metadata\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[favourite strain]\",\"display_name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"N2\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T15:29:40.459281Z\",\"updated_at\":\"2027-01-01T15:29:40.459289Z\"}],\"sample_pools\":[],\"column_count\":1,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccm\",\"share_token\":null,\"created_at\":\"2027-01-01T15:29:40.249499Z\",\"updated_at\":\"2027-01-01T15:29:40.249506Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sample-pools/?metadata_table_id=17&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/favourite-options/",
+      "RequestBody": "{\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"value\":\"CB4856\",\"display_value\":\"Hawaiian\",\"user\":1,\"is_global\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"CB4856\",\"display_value\":\"Hawaiian\",\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.574474Z\",\"updated_at\":\"2027-01-01T15:29:40.574478Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/favourite-options/",
+      "RequestBody": "{\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"value\":\"JU258\",\"lab_group\":4,\"is_global\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"JU258\",\"display_value\":null,\"user\":null,\"user_username\":null,\"lab_group\":4,\"lab_group_name\":\"Favourite group\",\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.607437Z\",\"updated_at\":\"2027-01-01T15:29:40.607442Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/favourite-options/",
+      "RequestBody": "{\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"value\":\"N2\",\"display_value\":\"Bristol\",\"is_global\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"N2\",\"display_value\":\"Bristol\",\"user\":null,\"user_username\":null,\"lab_group\":null,\"lab_group_name\":null,\"is_global\":true,\"created_at\":\"2027-01-01T15:29:40.632800Z\",\"updated_at\":\"2027-01-01T15:29:40.632806Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"CB4856\",\"display_value\":\"Hawaiian\",\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.574474Z\",\"updated_at\":\"2027-01-01T15:29:40.574478Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=4&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"JU258\",\"display_value\":null,\"user\":null,\"user_username\":null,\"lab_group\":4,\"lab_group_name\":\"Favourite group\",\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.607437Z\",\"updated_at\":\"2027-01-01T15:29:40.607442Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=3&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=2&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=1&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&name=characteristics%5Bfavourite%20strain%5D&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"N2\",\"display_value\":\"Bristol\",\"user\":null,\"user_username\":null,\"lab_group\":null,\"lab_group_name\":null,\"is_global\":true,\"created_at\":\"2027-01-01T15:29:40.632800Z\",\"updated_at\":\"2027-01-01T15:29:40.632806Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":3,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"CB4856\",\"display_value\":\"Hawaiian\",\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.574474Z\",\"updated_at\":\"2027-01-01T15:29:40.574478Z\"},{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:04.070748Z\",\"updated_at\":\"2027-01-01T15:29:04.070754Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=4&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"JU258\",\"display_value\":null,\"user\":null,\"user_username\":null,\"lab_group\":4,\"lab_group_name\":\"Favourite group\",\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.607437Z\",\"updated_at\":\"2027-01-01T15:29:40.607442Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=2&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"N2\",\"display_value\":\"Bristol\",\"user\":null,\"user_username\":null,\"lab_group\":null,\"lab_group_name\":null,\"is_global\":true,\"created_at\":\"2027-01-01T15:29:40.632800Z\",\"updated_at\":\"2027-01-01T15:29:40.632806Z\"}]}"
+    },
+    {
+      "Method": "DELETE",
+      "PathAndQuery": "/api/v1/favourite-options/3/",
+      "RequestBody": null,
+      "Status": 204,
+      "ResponseBody": ""
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:04.070748Z\",\"updated_at\":\"2027-01-01T15:29:04.070754Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=4&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"JU258\",\"display_value\":null,\"user\":null,\"user_username\":null,\"lab_group\":4,\"lab_group_name\":\"Favourite group\",\"is_global\":false,\"created_at\":\"2027-01-01T15:29:40.607437Z\",\"updated_at\":\"2027-01-01T15:29:40.607442Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=2&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"N2\",\"display_value\":\"Bristol\",\"user\":null,\"user_username\":null,\"lab_group\":null,\"lab_group_name\":null,\"is_global\":true,\"created_at\":\"2027-01-01T15:29:40.632800Z\",\"updated_at\":\"2027-01-01T15:29:40.632806Z\"}]}"
+    },
+    {
+      "Method": "DELETE",
+      "PathAndQuery": "/api/v1/favourite-options/4/",
+      "RequestBody": null,
+      "Status": 204,
+      "ResponseBody": ""
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:04.070748Z\",\"updated_at\":\"2027-01-01T15:29:04.070754Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=4&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=2&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"name\":\"characteristics[favourite strain]\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"N2\",\"display_value\":\"Bristol\",\"user\":null,\"user_username\":null,\"lab_group\":null,\"lab_group_name\":null,\"is_global\":true,\"created_at\":\"2027-01-01T15:29:40.632800Z\",\"updated_at\":\"2027-01-01T15:29:40.632806Z\"}]}"
+    },
+    {
+      "Method": "DELETE",
+      "PathAndQuery": "/api/v1/favourite-options/5/",
+      "RequestBody": null,
+      "Status": 204,
+      "ResponseBody": ""
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?user_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"name\":\"organism\",\"type\":\"characteristics\",\"column_template\":null,\"value\":\"homo sapiens\",\"display_value\":null,\"user\":1,\"user_username\":\"recorder\",\"lab_group\":null,\"lab_group_name\":null,\"is_global\":false,\"created_at\":\"2027-01-01T15:29:04.070748Z\",\"updated_at\":\"2027-01-01T15:29:04.070754Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=4&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=3&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=2&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?lab_group_id=1&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/favourite-options/?is_global=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    }
+  ]
+}

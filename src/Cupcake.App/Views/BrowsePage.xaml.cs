@@ -24,7 +24,7 @@ public sealed partial class BrowsePage : Page
     public BrowsePage()
     {
         InitializeComponent();
-        flow = new EditFlow(this);
+        flow = new EditFlow(this, OnLink);
     }
 
     public BrowseViewModel? ViewModel { get; private set; }

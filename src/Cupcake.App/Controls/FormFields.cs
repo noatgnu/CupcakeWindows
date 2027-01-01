@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
 using Microsoft.UI.Xaml;
@@ -11,13 +12,15 @@ public sealed class FormFields
     private const double MultilineHeight = 120;
     private const double MultilineMaximum = 320;
     private readonly FormValues values;
+    private readonly Action<RecordLink>? openLink;
     private readonly List<Func<string?>> checks = [];
     private readonly List<Func<Task>> commits = [];
     private readonly Dictionary<string, Action<string>> texts = [];
 
-    public FormFields(EditForm form, FormValues values)
+    public FormFields(EditForm form, FormValues values, Action<RecordLink>? openLink = null)
     {
         this.values = values;
+        this.openLink = openLink;
         var views = form.Fields.ToDictionary(field => field.Key, Create);
         Views = [.. form.Fields.Select(field => views[field.Key])];
         foreach (var field in form.Fields.Where(field => field.ShownWhen.Length > 0))
@@ -87,6 +90,7 @@ public sealed class FormFields
                 values[mapping.Key] = chosen;
                 Changed?.Invoke();
             }),
+            FavouritesField favourites => CreateFavourites(favourites),
             TableLinkField link => new TableLinkPanel(link),
             FileField file => CreateFile(file),
             VariationsField variations => new VariationList(variations, chosen =>
@@ -151,16 +155,37 @@ public sealed class FormFields
         return box;
     }
 
+    private void Set(FormOption fill)
+    {
+        if (texts.TryGetValue(fill.Id, out var set))
+        {
+            set(fill.Label);
+        }
+    }
+
+    private FavouritesPanel CreateFavourites(FavouritesField field) => new(
+        field,
+        async () =>
+        {
+            await CommitAsync();
+            return field.ValueOf(values);
+        },
+        fields =>
+        {
+            foreach (var fill in fields)
+            {
+                Set(fill);
+            }
+        },
+        openLink);
+
     private SuggestBox CreateSuggesting(TextField field)
     {
         var box = new SuggestBox(field, option =>
         {
             foreach (var fill in option.Fills)
             {
-                if (texts.TryGetValue(fill.Id, out var set))
-                {
-                    set(fill.Label);
-                }
+                Set(fill);
             }
         });
         texts[field.Key] = text => box.Text = text;
@@ -186,6 +211,7 @@ public sealed class FormFields
         }
 
         box.ValueChanged += (_, _) => Changed?.Invoke();
+        texts[field.Key] = text => box.Value = double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : double.NaN;
         Commit(() => values[field.Key] = double.IsFinite(box.Value) ? box.Value : null);
         return box;
     }

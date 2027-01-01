@@ -12,6 +12,8 @@ namespace Cupcake.Core.Browsing;
 
 public sealed class BrowseSource(Notebook notebook, NotebookSync? sync, Func<bool> worksOffline, TimeProvider clock, ViewPreferences? preferences = null, SdrfDocuments? documents = null, ReferenceStore? reference = null)
 {
+    public Favourites Favourites => field ??= new Favourites(this);
+
     public Moments Moments { get; } = new(clock);
 
     public NotebookSync? Sync { get; } = sync;

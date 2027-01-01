@@ -31,6 +31,8 @@ public sealed partial class EditBar : UserControl
 
     public event Action<EditOption>? Chosen;
 
+    public string MoreLabel { get; set; } = "More actions";
+
     public IReadOnlyList<EditOption>? Edits
     {
         get => (IReadOnlyList<EditOption>?)GetValue(EditsProperty);
@@ -119,7 +121,7 @@ public sealed partial class EditBar : UserControl
         }
 
         more.Flyout = menu;
-        Identify(more, "MoreEditsButton", "More actions");
+        Identify(more, "MoreEditsButton", MoreLabel);
         if (!buttons.Children.Contains(more))
         {
             buttons.Children.Add(more);

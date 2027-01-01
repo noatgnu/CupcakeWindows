@@ -63,6 +63,12 @@ public sealed class OutboxChanges(Notebook notebook, AttachSdrfHandler? attachHa
         }
 
         context.Remove(entry);
+        if (entry.OperationType == OutboxOperationType.DeleteFavouriteMetadataOption
+            && await context.FavouriteMetadataOptions.FindAsync([entry.RelatedClientId], cancellationToken).ConfigureAwait(false) is { } favourite)
+        {
+            favourite.PendingDeletion = false;
+        }
+
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (AttachPayload(entry) is { } payload)
         {

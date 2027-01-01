@@ -217,6 +217,10 @@ public abstract record RecordEdit
 
     public sealed record ReplaceInCells(SheetTable Table, long? ColumnServerId, bool InWholeTable) : RecordEdit;
 
+    public sealed record OpenFavourites : RecordEdit;
+
+    public sealed record DeleteFavourite(Guid ClientId) : RecordEdit;
+
     public sealed record OpenSdrfDocuments : RecordEdit;
 
     public sealed record OpenSdrfDocument(Guid Id) : RecordEdit;

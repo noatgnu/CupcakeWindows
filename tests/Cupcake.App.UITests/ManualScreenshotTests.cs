@@ -118,7 +118,7 @@ public sealed class ManualScreenshotTests
         app.Submit();
         app.OpenRow(freezer);
         app.WaitForFocus("Add Reagent");
-        app.ChooseEdit("Share Link and QR Label");
+        app.ChooseListEdit("Share Link and QR Label");
         app.WaitForText("STORAGE");
         app.Press("CopyLinkButton");
         app.WaitForText("Link copied.");
@@ -134,7 +134,7 @@ public sealed class ManualScreenshotTests
         }
 
         app.Press("CloseButton");
-        app.ChooseEdit("Delete Location");
+        app.ChooseListEdit("Delete Location");
         app.Submit();
         app.WaitForText("Storage");
         app.WaitForNoText(freezer);

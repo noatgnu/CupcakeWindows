@@ -24,6 +24,7 @@ public abstract class RecordPage
         RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
         RecordLink.MetadataTable(var id) => new MetadataTablePage(source, id),
         RecordLink.SamplePools(var id) => new SamplePoolsPage(source, id),
+        RecordLink.Favourites => new FavouritesPage(source),
         RecordLink.ServerTasks => new ServerTasksPage(source),
         RecordLink.ValidationReport(var id, var again) => new ValidationReportPage(source, id, again),
         RecordLink.StoredReagent(var id) => new StoredReagentPage(source, id),
@@ -47,6 +48,8 @@ public abstract class RecordPage
     public virtual SdrfDocuments? Documents => null;
 
     public virtual ReferenceStore? Reference => null;
+
+    public virtual Favourites? Favourites => null;
 
     public virtual Task<bool> FollowAsync(LiveEvent change, CancellationToken cancellationToken = default) => Task.FromResult(false);
 

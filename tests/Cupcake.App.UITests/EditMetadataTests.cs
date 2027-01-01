@@ -410,7 +410,7 @@ public sealed class EditMetadataTests
         }
     }
 
-    private static async Task AddTemplatesAsync(Uri server, string name)
+    internal static async Task AddTemplatesAsync(Uri server, string name)
     {
         var cancellation = TestContext.Current.CancellationToken;
         using var http = new HttpClient();

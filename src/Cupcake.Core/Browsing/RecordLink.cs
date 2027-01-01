@@ -8,7 +8,7 @@ public abstract record RecordLink
     {
     }
 
-    public bool OnlyHasOwnWindow => this is MetadataTable;
+    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites;
 
     public sealed record Protocol(Guid ClientId) : RecordLink;
 
@@ -29,6 +29,8 @@ public abstract record RecordLink
     public sealed record SamplePools(long TableServerId) : RecordLink;
 
     public sealed record ServerTasks : RecordLink;
+
+    public sealed record Favourites : RecordLink;
 
     public sealed record ValidationReport(string TaskId, RecordEdit? Again = null) : RecordLink;
 

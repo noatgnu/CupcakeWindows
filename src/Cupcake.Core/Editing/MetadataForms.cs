@@ -36,23 +36,15 @@ internal sealed class MetadataForms(BrowseSource source)
 
     public async Task<EditForm> ValueAsync(long columnId, bool forSamples, int? sample, CancellationToken cancellationToken)
     {
-        var (column, table, favourites) = await source.ReadAsync(
-            async (context, viewer) =>
-            {
-                var (row, owner) = await MetadataTablePage.RequireEditableAsync(context, viewer, columnId, cancellationToken).ConfigureAwait(false);
-                var known = await context.FavouriteMetadataOptions
-                    .Where(option => option.Name == row.Name && !option.PendingDeletion && option.Value != null)
-                    .Select(option => option.Value!)
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
-                return (row, owner, known);
-            },
+        var (column, table) = await source.ReadAsync(
+            (context, viewer) => MetadataTablePage.RequireEditableAsync(context, viewer, columnId, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         var template = (await source.OfflineTerms.TemplatesAsync([column.Name], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(column.Name);
         var rules = ColumnRules.Of(column, template);
         return ColumnValueForm.Open(
-            column, rules, table.SampleCount, forSamples, sample, favourites, (isModification, match) => SearchFor(column, rules, isModification, match),
-            (samples, value, token) => SaveValueAsync(columnId, samples, value, token));
+            column, rules, table.SampleCount, forSamples, sample, [], (isModification, match) => SearchFor(column, rules, isModification, match),
+            (samples, value, token) => SaveValueAsync(columnId, samples, value, token),
+            source.Favourites);
     }
 
     public EditForm AddColumn(long tableId) => new()

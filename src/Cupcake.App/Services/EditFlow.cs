@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml;
 
 namespace Cupcake.App.Services;
 
-public sealed class EditFlow(FrameworkElement owner)
+public sealed class EditFlow(FrameworkElement owner, Action<RecordLink>? openLink = null)
 {
     private EditOption? running;
     private Task dialogClosed = Task.CompletedTask;
@@ -28,10 +28,10 @@ public sealed class EditFlow(FrameworkElement owner)
         try
         {
             var form = await editor.OpenAsync(option.Edit);
-            var result = await EditDialog.ShowAsync(owner, form);
+            var result = await EditDialog.ShowAsync(owner, form, openLink);
             while (result?.Next is { } step)
             {
-                result = await EditDialog.ShowAsync(owner, step);
+                result = await EditDialog.ShowAsync(owner, step, openLink);
             }
 
             if (result?.Report is { } report)

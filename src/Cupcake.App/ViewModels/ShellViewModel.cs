@@ -4,6 +4,7 @@ using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Navigation;
+using Microsoft.UI.Dispatching;
 
 namespace Cupcake.App.ViewModels;
 
@@ -11,6 +12,7 @@ public sealed partial class ShellViewModel : IDisposable
 {
     private readonly AccountSession session;
     private readonly IAppNavigator navigator;
+    private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
 
     public ShellViewModel(AccountSession session, IAppNavigator navigator, ReferenceDataViewModel reference, bool offersImport, bool offersReferenceData)
     {
@@ -24,6 +26,7 @@ public sealed partial class ShellViewModel : IDisposable
             session.Notebook!, session.Sync, () => Sync.WorksOffline, TimeProvider.System, session.Preferences, session.Documents,
             session.Reference);
         Timers = new TimerWatcher(Source);
+        Source.Favourites.Changed += OnFavouritesChanged;
     }
 
     public BrowseSource Source { get; }
@@ -56,6 +59,7 @@ public sealed partial class ShellViewModel : IDisposable
 
     public void Dispose()
     {
+        Source.Favourites.Changed -= OnFavouritesChanged;
         Timers.Dispose();
         Sync.Dispose();
     }
@@ -74,4 +78,6 @@ public sealed partial class ShellViewModel : IDisposable
         await Sync.ShowChangesAsync();
         await Sync.ReplayAsync();
     }
+
+    private void OnFavouritesChanged() => dispatcher.TryEnqueue(() => _ = Sync.ShowChangesAsync());
 }

@@ -181,6 +181,7 @@ internal sealed class SessionNoteSync(SyncConnection connection) : NoteSync<Cach
         return await context.SessionAnnotations
             .Where(note => note.ServerId != null && context.SessionAnnotationMetadataLinks.Any(
                 link => link.SessionAnnotationClientId == note.ClientId && link.MetadataTableServerId > 0))
+            .OrderBy(note => note.ServerId)
             .Select(note => note.ServerId!.Value)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -1,6 +1,7 @@
 using Cupcake.Core.Browsing.Text;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Networking.Metadata;
+using Cupcake.Core.Notebooks.Entities;
 
 namespace Cupcake.Core.Editing;
 
@@ -95,6 +96,27 @@ public sealed record ShareField(string Key, string Label, ShareLabel Share) : Fo
 public sealed record ColumnMappingField(string Key, string Label, ColumnOverrideMapping Mapping) : FormField(Key, Label)
 {
     internal override object InitialValue => Mapping;
+}
+
+public sealed record FavouritesField(string Key, string Label, string ColumnName, Favourites Favourites) : FormField(Key, Label)
+{
+    public required Func<FormValues, string> ValueOf { get; init; }
+
+    public required Func<string, RowList<FormOption>> Fill { get; init; }
+
+    public required string ColumnType { get; init; }
+
+    internal override object? InitialValue => null;
+
+    public Task AddAsync(FavouriteScope scope, long? labGroup, string value, string displayName, CancellationToken cancellationToken = default) =>
+        Favourites.AddAsync(
+            scope,
+            labGroup,
+            new CachedFavouriteMetadataOption
+            {
+                Name = ColumnName, Type = ColumnType, Value = value, DisplayValue = displayName.Trim() is { Length: > 0 } shown ? shown : null,
+            },
+            cancellationToken);
 }
 
 public sealed record TableLinkField(string Key, string Label, string? Link) : FormField(Key, Label)

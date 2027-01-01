@@ -19,7 +19,7 @@ public sealed partial class RecordWindow : Window
         ViewModel = viewModel;
         shown = viewModel.Detail;
         InitializeComponent();
-        flow = new EditFlow(Root);
+        flow = new EditFlow(Root, OnLink);
         AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
         Title = "Cupcake";
         Root.Loaded += (_, _) => AppWindow.Fit(Root, SizeOf(link));
@@ -40,6 +40,7 @@ public sealed partial class RecordWindow : Window
     private static SizeInt32 SizeOf(RecordLink link) => link switch
     {
         RecordLink.MetadataTable => new SizeInt32(700, 800),
+        RecordLink.Favourites => new SizeInt32(500, 600),
         RecordLink.Job => new SizeInt32(500, 600),
         _ => new SizeInt32(600, 700),
     };

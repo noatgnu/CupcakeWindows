@@ -45,7 +45,7 @@
                         <FontIcon FontSize="14" Glyph="&#xE72C;" />
                     </Button>
                 </Grid>
-                <controls:EditBar x:Name="ListEdits" Chosen="OnListEdit" Edits="{x:Bind ViewModel.Edits, Mode=OneWay}" />
+                <controls:EditBar x:Name="ListEdits" MoreLabel="More list actions" Chosen="OnListEdit" Edits="{x:Bind ViewModel.Edits, Mode=OneWay}" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="ViewPicker"

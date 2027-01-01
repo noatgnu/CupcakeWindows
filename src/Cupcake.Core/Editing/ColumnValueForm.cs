@@ -17,6 +17,7 @@ internal static class ColumnValueForm
     private const string Months = "months";
     private const string Days = "days";
     private const string Samples = "samples";
+    private const string Saved = "favourites";
 
     public static EditForm Open(
         CachedMetadataColumn column,
@@ -26,7 +27,8 @@ internal static class ColumnValueForm
         int? sample,
         IReadOnlyList<string> known,
         Func<bool, OntologyMatch, TextSearch?> searchFor,
-        ColumnValueSave save)
+        ColumnValueSave save,
+        Favourites? favourites = null)
     {
         var keys = SdrfSyntax.KeysFor(column.Name, column.Type);
         var isAge = keys is null && SdrfSyntax.IsAge(column.Name, column.Type);
@@ -46,25 +48,57 @@ internal static class ColumnValueForm
                 : forSamples ? "Only the samples you name get this value."
                 : ScopeOf(column, sampleCount),
             SubmitLabel = "Save",
-            Fields = forSamples && chosen is null
-                ? [new TextField(Samples, $"Samples (1 to {sampleCount}, for example 1-3, 5)") { IsRequired = true }, .. fields]
-                : fields,
+            Fields =
+            [
+                .. forSamples && chosen is null
+                    ? new[] { new TextField(Samples, $"Samples (1 to {sampleCount}, for example 1-3, 5)") { IsRequired = true } }
+                    : [],
+                .. fields,
+                .. favourites is null
+                    ? Array.Empty<FormField>()
+                    : [new FavouritesField(Saved, "Favourites", column.Name, favourites) { ColumnType = column.Type, ValueOf = ValueOf, Fill = Fill }],
+            ],
             Submit = async (values, token) =>
-            {
-                var value = !isStructured ? values.Text(Value)
-                    : keys is not null ? SdrfSyntax.Format(keys, key => values.Text(key))
-                    : string.Create(CultureInfo.InvariantCulture, $"{Whole(values, Years)}Y{Whole(values, Months)}M{Whole(values, Days)}D");
-                return new EditResult { Changed = await save(forSamples ? SamplesIn(values) : null, value, token).ConfigureAwait(false) };
-            },
+                new EditResult { Changed = await save(forSamples ? SamplesIn(values) : null, isStructured && isAge ? AgeOf(values) : ValueOf(values), token).ConfigureAwait(false) },
             Check = values => forSamples && SamplesIn(values).Count == 0 ? $"Enter sample numbers from 1 to {sampleCount}."
-                : isStructured && isAge
-                && new[] { Years, Months, Days }.Any(key => values.Number(key) is < 0 or > 1000 || (values.Number(key) is { } part && !double.IsInteger(part)))
+                : isStructured && isAge && !HasWholeAge(values)
                 ? "Enter the age in whole numbers."
                 : null,
         };
 
+        string ValueOf(FormValues values) => !isStructured ? values.Text(Value)
+            : keys is not null ? SdrfSyntax.Format(keys, key => values.Text(key))
+            : !HasWholeAge(values) || new[] { Years, Months, Days }.All(key => values.Number(key) is null) ? ""
+            : AgeOf(values);
+
+        RowList<FormOption> Fill(string value)
+        {
+            if (!isStructured)
+            {
+                return [new FormOption(Value, value)];
+            }
+
+            if (keys is not null)
+            {
+                var parsed = SdrfSyntax.Parse(value, keys);
+                return parsed.Count == 0 ? [] : [.. keys.Select(key => new FormOption(key.Key, parsed.GetValueOrDefault(key.Key) ?? ""))];
+            }
+
+            return SdrfSyntax.ParseAge(value) is { } age
+                ? [new FormOption(Years, Number(age.Years)), new FormOption(Months, Number(age.Months)), new FormOption(Days, Number(age.Days))]
+                : [];
+        }
+
         IReadOnlyList<int> SamplesIn(FormValues values) => chosen is { } only ? [only] : [.. SampleIndexes.Read(values.Text(Samples), sampleCount).Distinct().Order()];
     }
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string AgeOf(FormValues values) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Whole(values, Years)}Y{Whole(values, Months)}M{Whole(values, Days)}D");
+
+    private static bool HasWholeAge(FormValues values) => new[] { Years, Months, Days }
+        .All(key => values.Number(key) is null or (>= 0 and <= 1000) && double.IsInteger(values.Number(key) ?? 0));
 
     private static int Whole(FormValues values, string key) => (int)(values.Number(key) ?? 0);
 

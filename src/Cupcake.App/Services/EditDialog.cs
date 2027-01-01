@@ -1,4 +1,5 @@
 using Cupcake.App.Controls;
+using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Sync;
 using Microsoft.UI.Xaml;
@@ -12,7 +13,7 @@ public static class EditDialog
     private const double FormWidth = 440;
     private const double WideMaximum = 900;
 
-    public static async Task<EditResult?> ShowAsync(FrameworkElement owner, EditForm form)
+    public static async Task<EditResult?> ShowAsync(FrameworkElement owner, EditForm form, Action<RecordLink>? openLink = null)
     {
         if (form.RunsAtOnce)
         {
@@ -22,7 +23,7 @@ public static class EditDialog
         var values = form.CreateValues();
         var problem = new InfoBar { IsClosable = false, Severity = InfoBarSeverity.Error };
         AutomationProperties.SetAutomationId(problem, "EditProblem");
-        var fields = new FormFields(form, values);
+        var fields = new FormFields(form, values, openLink);
         var content = new StackPanel { Spacing = 16 };
         AddText(content, form.Destination, "CaptionTextBlockStyle");
         AddText(content, form.Message, "BodyTextBlockStyle");

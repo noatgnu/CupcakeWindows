@@ -236,7 +236,7 @@ public sealed class SheetEditorTests : IDisposable
         await SaveAsync(table, organism);
         worksOffline = true;
         var form = await new RecordEditor(Source).OpenAsync(new RecordEdit.EditSampleValues(5, 2), Cancellation);
-        Assert.Equal(("Only sample 2 gets this value.", "mouse"), (form.Message, Assert.IsType<TextField>(Assert.Single(form.Fields)).Value));
+        Assert.Equal(("Only sample 2 gets this value.", "mouse"), (form.Message, Assert.IsType<TextField>(Assert.Single(form.Fields, field => field is not FavouritesField)).Value));
         var values = form.CreateValues();
         values["value"] = "rat";
         var result = await form.SubmitAsync(values, Cancellation);
