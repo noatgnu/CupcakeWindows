@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cupcake.App.Services;
 using Cupcake.Core.Auth;
+using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
 
 namespace Cupcake.App.ViewModels;
@@ -101,6 +102,9 @@ public sealed partial class SignInViewModel : ObservableObject
             IsSigningIn = false;
         }
     }
+
+    [RelayCommand]
+    private void ShowSdrfDocuments() => navigator.ShowSdrfDocuments(new DocumentWindow());
 
     [RelayCommand]
     private void ContinueOffline() => OpenNotebook(() =>

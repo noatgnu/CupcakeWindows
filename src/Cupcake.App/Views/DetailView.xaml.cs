@@ -14,6 +14,15 @@ public sealed partial class DetailView : UserControl
     public static readonly DependencyProperty CanGoBackProperty = DependencyProperty.Register(
         nameof(CanGoBack), typeof(bool), typeof(DetailView), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty ShowsHeadingProperty = DependencyProperty.Register(
+        nameof(ShowsHeading), typeof(bool), typeof(DetailView), new PropertyMetadata(true));
+
+    public static readonly DependencyProperty ExtraProperty = DependencyProperty.Register(
+        nameof(Extra), typeof(UIElement), typeof(DetailView), new PropertyMetadata(null));
+
+    public static readonly DependencyProperty OffersWindowProperty = DependencyProperty.Register(
+        nameof(OffersWindow), typeof(bool), typeof(DetailView), new PropertyMetadata(false));
+
     public DetailView()
     {
         InitializeComponent();
@@ -22,6 +31,8 @@ public sealed partial class DetailView : UserControl
     public event Action<RecordLink>? LinkOpened;
 
     public event Action? BackRequested;
+
+    public event Action<RecordLink>? WindowRequested;
 
     public event Action<EditOption>? EditChosen;
 
@@ -35,6 +46,24 @@ public sealed partial class DetailView : UserControl
     {
         get => (bool)GetValue(CanGoBackProperty);
         set => SetValue(CanGoBackProperty, value);
+    }
+
+    public bool ShowsHeading
+    {
+        get => (bool)GetValue(ShowsHeadingProperty);
+        set => SetValue(ShowsHeadingProperty, value);
+    }
+
+    public UIElement? Extra
+    {
+        get => (UIElement?)GetValue(ExtraProperty);
+        set => SetValue(ExtraProperty, value);
+    }
+
+    public bool OffersWindow
+    {
+        get => (bool)GetValue(OffersWindowProperty);
+        set => SetValue(OffersWindowProperty, value);
     }
 
     private void OnRecordChanged()
@@ -72,6 +101,14 @@ public sealed partial class DetailView : UserControl
         if (sender is FrameworkElement { Tag: StepLine { Edit: { } edit } })
         {
             EditChosen?.Invoke(edit);
+        }
+    }
+
+    private void OnWindow(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.Window is { } link)
+        {
+            WindowRequested?.Invoke(link);
         }
     }
 

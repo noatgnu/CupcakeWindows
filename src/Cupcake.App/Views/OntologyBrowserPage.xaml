@@ -1,0 +1,156 @@
+<Page
+    x:Class="Cupcake.App.Views.OntologyBrowserPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cupcake.App.Controls"
+    xmlns:viewModels="using:Cupcake.App.ViewModels">
+    <Grid Padding="36,24,36,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                AutomationProperties.AutomationId="BackToSettings"
+                AutomationProperties.Name="Back to Settings"
+                Click="OnBack"
+                Style="{StaticResource NavigationBackButtonNormalStyle}" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SectionTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="Ontology Browser" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                AutomationProperties.AutomationId="OntologyBrowserSearch"
+                AutomationProperties.Name="Search ontology terms"
+                PlaceholderText="Search ontology terms"
+                Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <ComboBox
+                Grid.Column="1"
+                AutomationProperties.AutomationId="OntologyBrowserMode"
+                AutomationProperties.Name="Mode"
+                SelectedIndex="{x:Bind ViewModel.Mode, Mode=TwoWay}"
+                Visibility="{x:Bind ViewModel.CanSearchOnline, Mode=OneWay}">
+                <x:String>Offline</x:String>
+                <x:String>Online</x:String>
+            </ComboBox>
+            <ComboBox
+                Grid.Column="2"
+                AutomationProperties.AutomationId="OntologyBrowserMatch"
+                AutomationProperties.Name="Match"
+                SelectedIndex="{x:Bind ViewModel.Match, Mode=TwoWay}">
+                <x:String>Contains</x:String>
+                <x:String>Starts With</x:String>
+            </ComboBox>
+            <Button Grid.Column="3" AutomationProperties.AutomationId="OntologyDatabasesButton" Content="Databases">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                        <ScrollViewer MaxHeight="420">
+                            <ItemsControl
+                                AutomationProperties.AutomationId="OntologyDatabaseList"
+                                ItemsSource="{x:Bind ViewModel.Databases, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewModels:OntologyDatabaseViewModel">
+                                        <CheckBox
+                                            AutomationProperties.AutomationId="OntologyDatabase"
+                                            AutomationProperties.Name="{x:Bind Name}"
+                                            IsChecked="{x:Bind Checked, Mode=TwoWay}"
+                                            IsEnabled="{x:Bind IsAvailable}">
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Bind Name}" />
+                                                <TextBlock
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Text="Not imported. Enable in Offline Ontology Data"
+                                                    Visibility="{x:Bind controls:Show.IfNot(IsAvailable)}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+        <InfoBar
+            Grid.Row="2"
+            AutomationProperties.AutomationId="OntologyBrowserError"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+            Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            Severity="Error" />
+        <StackPanel
+            Grid.Row="3"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="4"
+            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+            <TextBlock HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" />
+            <TextBlock HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}" TextWrapping="Wrap" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="3" Margin="0,0,-36,0" Padding="0,0,36,24">
+            <ItemsControl AutomationProperties.AutomationId="OntologyResults" ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:OntologyResults">
+                        <StackPanel Margin="0,0,0,16" Spacing="4">
+                            <TextBlock
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Title}" />
+                            <ItemsControl ItemsSource="{x:Bind Terms}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewModels:OntologyResult">
+                                        <Button
+                                            Margin="0,0,0,4"
+                                            Padding="12,8"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            AutomationProperties.AutomationId="OntologyResult"
+                                            AutomationProperties.Name="{x:Bind Title}"
+                                            Click="OnTerm">
+                                            <StackPanel Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind Badge}"
+                                                        Visibility="{x:Bind controls:Show.IfText(Badge)}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    MaxLines="4"
+                                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                                    Text="{x:Bind Summary}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="Wrap"
+                                                    Visibility="{x:Bind controls:Show.IfText(Summary)}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -3,6 +3,7 @@ using Cupcake.Core.Editing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 namespace Cupcake.App.Controls;
 
@@ -16,6 +17,8 @@ public sealed partial class EditBar : UserControl
 
     private readonly WrapPanel buttons = new() { Spacing = 8 };
     private readonly List<Button> primaryButtons = [];
+    private readonly MenuFlyout menu = new();
+    private readonly List<MenuFlyoutItem> menuItems = [];
     private readonly Button more = new() { Content = new FontIcon { FontSize = 14, Glyph = "\uE712" } };
 
     public EditBar()
@@ -76,11 +79,7 @@ public sealed partial class EditBar : UserControl
         {
             var last = primaryButtons[^1];
             primaryButtons.Remove(last);
-            if (last.FocusState != FocusState.Unfocused)
-            {
-                (primaryButtons.Count > 0 ? primaryButtons[^1] : more).Focus(last.FocusState);
-            }
-
+            PassFocusOn(last, primaryButtons.LastOrDefault() ?? (others.Count > 0 ? more : null));
             buttons.Children.Remove(last);
         }
     }
@@ -89,22 +88,34 @@ public sealed partial class EditBar : UserControl
     {
         if (others.Count == 0)
         {
+            PassFocusOn(more, primaryButtons.LastOrDefault());
             buttons.Children.Remove(more);
             return;
         }
 
-        var menu = new MenuFlyout();
-        foreach (var option in others)
+        if (!menuItems.Select(item => ((EditOption)item.Tag).IsDestructive).SequenceEqual(others.Select(option => option.IsDestructive)))
         {
-            if (option.IsDestructive && menu.Items.Count > 0)
+            menu.Items.Clear();
+            menuItems.Clear();
+            foreach (var option in others)
             {
-                menu.Items.Add(new MenuFlyoutSeparator());
-            }
+                if (option.IsDestructive && menu.Items.Count > 0)
+                {
+                    menu.Items.Add(new MenuFlyoutSeparator());
+                }
 
-            var item = new MenuFlyoutItem { Text = option.Label };
-            AutomationProperties.SetAutomationId(item, "EditMenuItem");
-            item.Click += (_, _) => Chosen?.Invoke(option);
-            menu.Items.Add(item);
+                var item = new MenuFlyoutItem { Tag = option };
+                AutomationProperties.SetAutomationId(item, "EditMenuItem");
+                item.Click += (_, _) => Chosen?.Invoke((EditOption)item.Tag);
+                menuItems.Add(item);
+                menu.Items.Add(item);
+            }
+        }
+
+        for (var index = 0; index < others.Count; index++)
+        {
+            menuItems[index].Tag = others[index];
+            menuItems[index].Text = others[index].Label;
         }
 
         more.Flyout = menu;
@@ -113,6 +124,18 @@ public sealed partial class EditBar : UserControl
         {
             buttons.Children.Add(more);
         }
+    }
+
+    private void PassFocusOn(Button leaving, Button? next)
+    {
+        if (leaving.FocusState == FocusState.Unfocused || XamlRoot is null)
+        {
+            return;
+        }
+
+        var target = next ?? FocusManager.FindNextElement(
+            FocusNavigationDirection.Previous, new FindNextElementOptions { SearchRoot = XamlRoot.Content }) as Control;
+        target?.Focus(leaving.FocusState);
     }
 
     private void Identify(Button button, string id, string label)

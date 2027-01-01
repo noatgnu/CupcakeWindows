@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Reference;
 
 namespace Cupcake.Core.Metadata;
 
@@ -26,21 +27,34 @@ public sealed partial class ColumnRules
     private readonly string? accessionPattern;
     private readonly string versionPattern;
 
-    private ColumnRules(CachedMetadataColumn column)
+    private ColumnRules(CachedMetadataColumn column, OfflineColumnTemplate? template)
     {
         var validators = ValidatorsOf(column.ValidatorsJson);
         var custom = ObjectOf(column.CustomValidationRulesJson);
-        inputType = column.InputType;
-        hasOntology = !string.IsNullOrEmpty(column.OntologyType)
-            || column.OntologyOptions.Count > 0
+        inputType = column.InputType ?? template?.InputType;
+        var options = column.OntologyOptions.Count > 0 ? column.OntologyOptions : ListOf(template?.OntologyOptions);
+        var defaults = column.PossibleDefaultValues.Count > 0 ? column.PossibleDefaultValues : ListOf(template?.PossibleDefaultValues);
+        OntologyType = string.IsNullOrEmpty(column.OntologyType) ? template?.OntologyType ?? "" : column.OntologyType;
+        Ontologies =
+        [
+            .. options.Prepend(OntologyType)
+                .Concat(validators.Where(validator => validator.Type == Ontology).SelectMany(validator => TextsOf(validator.Parameters, "ontologies")))
+                .Where(name => name.Length > 0)
+                .Distinct(),
+        ];
+        OntologyFilters = template?.OntologyFilters;
+        hasOntology = OntologyType.Length > 0
+            || options.Count > 0
             || Is(Ontology);
         isNumberWithUnit = Is(NumberWithUnit);
         isVersion = Is(Semver);
         isAccession = Is(Accession);
         AllowedValues = First(validators, "values", "values") is { Count: > 0 } values ? values
-            : inputType == "select" ? column.PossibleDefaultValues
+            : inputType == "select" ? defaults
             : [];
-        units = First(validators, NumberWithUnit, "units") is { Count: > 0 } listed ? listed : column.Units;
+        units = First(validators, NumberWithUnit, "units") is { Count: > 0 } listed ? listed
+            : column.Units.Count > 0 ? column.Units
+            : ListOf(template?.Units);
         special = [.. TextsOf(custom, "special_values"), .. validators.SelectMany(validator => TextsOf(validator.Parameters, "special_values"))];
         pattern = FirstText(validators, "pattern", "pattern") ?? TextOf(custom, "pattern");
         accessionPattern = AccessionPattern(
@@ -53,9 +67,21 @@ public sealed partial class ColumnRules
 
     public IReadOnlyList<string> AllowedValues { get; }
 
-    public static ColumnRules Of(CachedMetadataColumn column) => new(column);
+    internal string OntologyType { get; }
 
-    public string? ProblemWith(string value)
+    internal IReadOnlyList<string> Ontologies { get; }
+
+    internal string? OntologyFilters { get; }
+
+    internal bool HasOntology => hasOntology;
+
+    public static ColumnRules Of(CachedMetadataColumn column) => new(column, null);
+
+    internal static ColumnRules Of(CachedMetadataColumn column, OfflineColumnTemplate? template) => new(column, template);
+
+    public string? ProblemWith(string value) => ProblemWith(value, null);
+
+    internal string? ProblemWith(string value, TermVerdicts? verdicts)
     {
         var text = value.Trim();
         if (text.Length == 0 || Contains(SpecialValues, text) || Contains(special, text))
@@ -72,11 +98,13 @@ public sealed partial class ColumnRules
             ?? (pattern is not null && Matches(text, pattern) == false ? "Does not match required pattern" : null)
             ?? (isVersion && Matches(text, versionPattern) == false ? "Expected semantic version (e.g. 1.0.0)" : null)
             ?? (isAccession && accessionPattern is not null && Matches(text, accessionPattern) == false ? "Expected accession format" : null)
-            ?? (hasOntology ? TermProblem(text) : null);
+            ?? (hasOntology ? TermProblem(text) ?? verdicts?.ProblemWith(this, text) : null);
     }
 
+    internal static bool IsStructured(string text) => text.Contains("NT=", StringComparison.Ordinal) || text.Contains("AC=", StringComparison.Ordinal);
+
     private static string? TermProblem(string text) =>
-        (text.Contains("NT=", StringComparison.Ordinal) || text.Contains("AC=", StringComparison.Ordinal))
+        IsStructured(text)
         && !text.Split(';', StringSplitOptions.TrimEntries).Any(pair => pair.StartsWith("NT=", StringComparison.Ordinal) && pair.Length > 3)
             ? "Missing ontology term name (NT=...)"
             : null;
@@ -135,6 +163,10 @@ public sealed partial class ColumnRules
         parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(key, out var found) && found.ValueKind == JsonValueKind.Array
             ? [.. found.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)]
             : [];
+
+    private static List<string> ListOf(string? json) => ObjectOf(json) is { ValueKind: JsonValueKind.Array } list
+        ? [.. list.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)]
+        : [];
 
     private static List<Validator> ValidatorsOf(string? json)
     {

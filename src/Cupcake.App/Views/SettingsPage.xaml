@@ -39,6 +39,22 @@
                     Command="{x:Bind ViewModel.LeaveCommand, Mode=OneWay}"
                     Content="{x:Bind ViewModel.LeaveLabel, Mode=OneWay}" />
             </StackPanel>
+            <StackPanel HorizontalAlignment="Left" Spacing="8">
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="Ontologies" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button
+                        AutomationProperties.AutomationId="OfflineOntologyDataButton"
+                        Click="OnReferenceData"
+                        Content="Offline Ontology Data" />
+                    <Button
+                        AutomationProperties.AutomationId="OntologyBrowserButton"
+                        Click="OnOntologyBrowser"
+                        Content="Ontology Browser" />
+                </StackPanel>
+            </StackPanel>
             <StackPanel
                 MaxWidth="640"
                 HorizontalAlignment="Left"

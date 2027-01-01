@@ -26,7 +26,12 @@ public sealed class RecordRefresh
         bookings = new BookingLinks(connection, services.Instruments);
         folders = new AnnotationFolderSync(connection);
         files = new NoteFiles(connection);
+        services.Tasks.WorkFound += work => _ = RunQuietlyAsync(work);
     }
+
+    public event Action? TimersRefreshed;
+
+    internal ServerTaskSync Tasks => services.Tasks;
 
     internal Uri ServerAddress => connection.Client.BaseUrl;
 
@@ -42,11 +47,42 @@ public sealed class RecordRefresh
                 includesNotes ? () => services.Sessions.PullAsync(token) : null,
                 includesNotes ? () => services.SessionNotes.PullAsync(token) : null,
                 includesNotes ? () => services.StepNotes.PullAsync(token) : null,
-                () => services.TimeKeepers.RefreshAsync(clientId, serverId, token),
+                async () =>
+                {
+                    await services.TimeKeepers.RefreshAsync(clientId, serverId, token).ConfigureAwait(false);
+                    TimersRefreshed?.Invoke();
+                },
                 () => RefreshVariationsAsync(serverId, token),
                 () => bookings.LinkSessionAsync(clientId, token)).ConfigureAwait(false);
         },
         cancellationToken);
+
+    internal Task TimersAsync(Guid sessionClientId, CancellationToken cancellationToken) => RunAsync(
+        async token =>
+        {
+            if (await ServerIdAsync<CachedSession>(sessionClientId, token).ConfigureAwait(false) is { } serverId)
+            {
+                await services.TimeKeepers.RefreshAsync(sessionClientId, serverId, token).ConfigureAwait(false);
+                TimersRefreshed?.Invoke();
+            }
+        },
+        cancellationToken);
+
+    internal Task<IReadOnlyDictionary<long, (NoteKind Kind, long ServerId)>> SessionNotesAsync(
+        long sessionServerId, CancellationToken cancellationToken) => RunAsync(
+        async token =>
+        {
+            var written = await services.StepNotes.RefreshSessionAsync(sessionServerId, token).ConfigureAwait(false);
+            var others = await services.SessionNotes.RefreshSessionAsync(sessionServerId, token).ConfigureAwait(false);
+            return (IReadOnlyDictionary<long, (NoteKind, long)>)written.Select(dto => (dto.Annotation, (NoteKind.Step, dto.Id)))
+                .Concat(others.Where(dto => dto.Annotation is not null).Select(dto => (dto.Annotation!.Value, (NoteKind.Session, dto.Id))))
+                .DistinctBy(note => note.Item1)
+                .ToDictionary(note => note.Item1, note => note.Item2);
+        },
+        cancellationToken);
+
+    internal Task JobNotesAsync(Guid jobClientId, long jobServerId, CancellationToken cancellationToken) =>
+        RunAsync(token => services.JobNotes.RefreshAsync(jobClientId, jobServerId, token), cancellationToken);
 
     public Task JobAsync(Guid clientId, CancellationToken cancellationToken = default) => RunAsync(
         async token =>
@@ -119,6 +155,12 @@ public sealed class RecordRefresh
     public Task MetadataTableAsync(long serverId, CancellationToken cancellationToken = default) =>
         RunAsync(token => services.Columns.RefreshTableAsync(serverId, null, token), cancellationToken);
 
+    internal Task<PaginatedResponse<AsyncTaskDto>> TasksAsync(CancellationToken cancellationToken) =>
+        RunAsync(services.Tasks.ListAsync, cancellationToken);
+
+    internal Task<TableValidationTaskDto> TaskAsync(string taskId, CancellationToken cancellationToken) =>
+        RunAsync(token => services.Tasks.ReadAsync(taskId, token), cancellationToken);
+
     internal Task<IReadOnlyList<SamplePoolDto>> SamplePoolsAsync(long tableServerId, CancellationToken cancellationToken) =>
         RunAsync(token => services.Columns.RefreshPoolsAsync(tableServerId, token), cancellationToken);
 
@@ -188,6 +230,17 @@ public sealed class RecordRefresh
         lock (runLock)
         {
             stopping = new CancellationTokenSource();
+        }
+    }
+
+    private async Task RunQuietlyAsync(Func<CancellationToken, Task> work)
+    {
+        try
+        {
+            await RunAsync(work, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+        {
         }
     }
 

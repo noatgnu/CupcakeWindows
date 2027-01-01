@@ -1,6 +1,8 @@
 using Cupcake.App.Services;
+using Cupcake.App.ViewModels;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Notebooks;
+using Cupcake.Core.Reference;
 using Microsoft.UI.Xaml;
 
 namespace Cupcake.App;
@@ -16,15 +18,19 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        var paths = LaunchOptions.DataPaths(Environment.GetCommandLineArgs());
+        var arguments = Environment.GetCommandLineArgs();
+        var paths = LaunchOptions.DataPaths(arguments);
+        var client = new HttpClient();
         var session = new AccountSession(
-            new HttpClient(),
+            client,
             new InstanceRegistry(paths.InstancesFile),
             new CredentialLockerStore(),
             new NotebookLibrary(paths),
             $"Cupcake Windows ({Environment.MachineName})",
             TimeProvider.System);
-        window = new MainWindow(session);
+        var loader = new ReferenceLoader(
+            new ReferenceRelease(client, LaunchOptions.ReferenceRelease(arguments)), session.Reference, paths.StagingDirectory);
+        window = new MainWindow(session, new ReferenceDataViewModel(loader), LaunchOptions.OffersReferenceData(arguments));
         window.Activate();
     }
 }

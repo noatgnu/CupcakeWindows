@@ -1,20 +1,68 @@
 using System.Globalization;
 using Cupcake.Core.Browsing.Text;
 using Cupcake.Core.Editing;
+using Cupcake.Core.Metadata.Documents;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(source)
+internal sealed class JobPage(BrowseSource source, Guid clientId) : NotebookPage(source)
 {
     internal const string ShowsCrossedOut = "showsCrossedOut";
     private readonly NoteItems notes = new(source);
 
     public override Task RefreshAsync(DetailChoices choices, bool includesNotes, CancellationToken cancellationToken = default) =>
         Source.Sync?.Records.JobAsync(clientId, cancellationToken) ?? Task.CompletedTask;
+
+    public override IReadOnlyList<LiveTopic> Topics => [LiveTopic.Notifications];
+
+    public override SdrfDocuments? Documents => Source.Documents;
+
+    public override async Task<bool> FollowAsync(LiveEvent change, CancellationToken cancellationToken = default)
+    {
+        if (Source.Sync is { } connected && change is LiveEvent.Connected && notes.Transcribing.Count > 0)
+        {
+            await connected.Records.JobAsync(clientId, cancellationToken).ConfigureAwait(false);
+            notes.Transcribing = new HashSet<(NoteKind, long)>();
+            return true;
+        }
+
+        if (Source.Sync is not { } sync || change is not LiveEvent.TranscriptChanged transcript)
+        {
+            return false;
+        }
+
+        var found = await Source.ReadAsync(
+            async (context, _) => await context.InstrumentJobNotes
+                .Where(row => row.InstrumentJobClientId == clientId && row.AnnotationServerId == transcript.AnnotationServerId && row.ServerId != null)
+                .Join(
+                    context.InstrumentJobs,
+                    note => note.InstrumentJobClientId,
+                    job => job.ClientId,
+                    (note, job) => new { Note = note.ServerId!.Value, Job = job.ServerId })
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+        if (found?.Job is not { } jobId)
+        {
+            return false;
+        }
+
+        var note = (NoteKind.Job, found.Note);
+        if (transcript.State == TranscriptState.Started)
+        {
+            notes.Transcribing = notes.Transcribing.Append(note).ToHashSet();
+            return true;
+        }
+
+        notes.Transcribing = notes.Transcribing.Where(other => other != note).ToHashSet();
+        await sync.Records.JobNotesAsync(clientId, jobId, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 
     private protected override async Task<DetailPage?> ReadAsync(
         NotebookContext context, Viewer viewer, DetailChoices choices, CancellationToken cancellationToken)
@@ -112,9 +160,25 @@ internal sealed class JobPage(BrowseSource source, Guid clientId) : RecordPage(s
         }
     }
 
-    private static async Task<DetailSection> MetadataAsync(
+    private static DetailSection Waiting(SdrfDocument document) => new("Metadata Table", [
+        new FieldItem("Name", document.Name),
+        new FieldItem("Status", "Waiting to attach", BadgeTone.Caution),
+        new FieldItem("Samples", Number(document.SampleCount)),
+        new FieldItem("Columns", Number(document.Columns.Count)),
+        new FieldItem("Required Empty Cells", Number(document.EmptyRequiredCells), document.EmptyRequiredCells > 0 ? BadgeTone.Caution : BadgeTone.Good),
+    ])
+    {
+        Edits = [new EditOption("Open Pending SDRF Editor", new RecordEdit.OpenSdrfDocument(document.Id)) { IsPrimary = true }],
+    };
+
+    private async Task<DetailSection> MetadataAsync(
         NotebookContext context, CachedInstrumentJob job, bool canEdit, CancellationToken cancellationToken)
     {
+        if (Source.Documents?.WaitingFor(job.ClientId) is { } waiting)
+        {
+            return Waiting(waiting);
+        }
+
         var table = await context.MetadataTables.FirstOrDefaultAsync(row => row.ServerId == job.MetadataTableServerId, cancellationToken)
             .ConfigureAwait(false);
         if (table is null)

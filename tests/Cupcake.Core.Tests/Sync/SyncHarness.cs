@@ -1,4 +1,5 @@
 using System.Net;
+using Cupcake.Core.Auth;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
@@ -18,11 +19,15 @@ public sealed class SyncHarness : IDisposable
     public SyncHarness(AttachSdrfHandler? attachHandler = null)
     {
         Notebook = Open("first");
-        var client = new ApiClient(new HttpClient(new StubHandler(Respond)), new Uri("https://lab.example.org/api/v1/"));
-        Sync = new NotebookSync(client, Notebook, attachHandler);
+        Client = new ApiClient(new HttpClient(new StubHandler(Respond)), new Uri("https://lab.example.org/api/v1/"), AuthService.DeviceAuthorization("device+token"));
+        Sync = new NotebookSync(Client, Notebook, attachHandler, Live.ConnectAsync, TimeSpan.FromMilliseconds(10));
     }
 
     public Notebook Notebook { get; }
+
+    public ApiClient Client { get; }
+
+    public LiveServer Live { get; } = new();
 
     public NotebookSync Sync { get; }
 

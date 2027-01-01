@@ -28,6 +28,8 @@ public sealed record TextItem(RichText Text) : DetailItem;
 
 public sealed record NoticeItem(string Text, BadgeTone Tone) : DetailItem;
 
+public sealed record ProgressItem(double Percent, string Text) : DetailItem;
+
 public sealed record ImageItem(string PngBase64, string Description) : DetailItem;
 
 public sealed record LinkItem(string Title, RecordLink Link) : DetailItem

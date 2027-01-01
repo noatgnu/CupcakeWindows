@@ -11,6 +11,8 @@ internal sealed class NoteItems(BrowseSource source)
 {
     public const string Booking = "booking";
 
+    public IReadOnlySet<(NoteKind Kind, long ServerId)> Transcribing { get; set; } = new HashSet<(NoteKind, long)>();
+
     public static NoteMedia MediaOf(string annotationType) => annotationType switch
     {
         "image" => NoteMedia.Image,
@@ -105,7 +107,13 @@ internal sealed class NoteItems(BrowseSource source)
             Translation = Transcripts.PlainText(row.Translation),
             Language = row.Language ?? "",
             File = MediaOf(row.AnnotationType) is not NoteMedia.None and var media ? new NoteFile(kind, clientId, media) : null,
-            Badges = [.. source.SyncState(serverId)],
+            Badges =
+            [
+                .. source.SyncState(serverId),
+                .. serverId is { } id && Transcribing.Contains((kind, id)) && string.IsNullOrWhiteSpace(row.Transcription)
+                    ? [new Badge("Transcribing\u2026", BadgeTone.Caution)]
+                    : Array.Empty<Badge>(),
+            ],
             Scratched = scratched,
             Edits = [CrossOut(kind, clientId, scratched), Delete(kind, clientId)],
         };

@@ -22,6 +22,7 @@ public sealed partial class SuggestBox : UserControl
     private readonly TextField text;
     private readonly AutoSuggestBox box;
     private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+    private readonly ComboBox match = new() { Header = "Match", ItemsSource = new[] { "Contains", "Starts With" }, SelectedIndex = 0 };
     private CancellationTokenSource? searching;
 
     public SuggestBox(TextField text, Action<SuggestedText> chosen)
@@ -55,6 +56,13 @@ public sealed partial class SuggestBox : UserControl
             }
         };
         Content = new StackPanel { Spacing = 4, Children = { box, message } };
+        if (text.StartSearch is not null)
+        {
+            AutomationProperties.SetAutomationId(match, $"{text.Key}Match");
+            match.SelectionChanged += async (_, _) => await SearchAsync();
+            ((StackPanel)Content).Children.Insert(1, match);
+        }
+
         Unloaded += (_, _) => searching?.Cancel();
         Warn();
     }
@@ -88,7 +96,7 @@ public sealed partial class SuggestBox : UserControl
     private async Task SearchAsync()
     {
         searching?.Cancel();
-        if (text.Search is not { } search)
+        if ((match.SelectedIndex == 1 ? text.StartSearch : text.Search) is not { } search)
         {
             return;
         }

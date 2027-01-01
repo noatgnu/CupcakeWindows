@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class FolderPage(BrowseSource source, long serverId) : RecordPage(source)
+internal sealed class FolderPage(BrowseSource source, long serverId) : NotebookPage(source)
 {
     public static LinkItem LinkTo(CachedAnnotationFolder folder) => new(folder.FolderName, new RecordLink.Folder(folder.ServerId))
     {

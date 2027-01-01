@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="Cupcake.App.Views.SampleCountView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock x:Name="Label" VerticalAlignment="Center" Text="Samples" />
+            <NumberBox
+                MinWidth="140"
+                AutomationProperties.AutomationId="SampleCount"
+                AutomationProperties.LabeledBy="{x:Bind Label}"
+                Maximum="{x:Bind ViewModel.Most}"
+                Minimum="{x:Bind ViewModel.Least}"
+                SpinButtonPlacementMode="Inline"
+                Value="{x:Bind ViewModel.Count, Mode=TwoWay}" />
+        </StackPanel>
+        <InfoBar
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasProblem, Mode=OneWay}"
+            Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
+            Severity="Error" />
+    </StackPanel>
+</UserControl>

@@ -30,8 +30,19 @@ public sealed class ApiClient
     public bool ForceOffline
     {
         get => forceOffline;
-        set => forceOffline = value;
+        set
+        {
+            if (forceOffline != value)
+            {
+                forceOffline = value;
+                ForceOfflineChanged?.Invoke();
+            }
+        }
     }
+
+    internal string? Token => defaultAuthorization?.Parameter;
+
+    internal event Action? ForceOfflineChanged;
 
     public Uri UrlFor(string path, IEnumerable<KeyValuePair<string, string>>? query = null)
     {

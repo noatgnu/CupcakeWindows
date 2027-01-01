@@ -14,7 +14,7 @@ public sealed record PastedCells(RowList<PastedCell> Cells, int IgnoredRows, int
 
     public int ValidCount => EditableCount - FlaggedCount;
 
-    public static PastedCells Read(string text, SheetTable table, SheetPosition start)
+    public static PastedCells Read(string text, SheetTable table, SheetPosition start, Func<ColumnRules, string, string?>? check = null)
     {
         var rows = TabbedText.Read(text);
         return new PastedCells(
@@ -28,7 +28,7 @@ public sealed record PastedCells(RowList<PastedCell> Cells, int IgnoredRows, int
                    let column = table.Columns[index]
                    select new PastedCell(
                        column.Id, column.Title, new SampleChange(sample, column.ValueAt(sample), value.Item), !column.CanEdit,
-                       column.CanEdit ? column.Rules?.ProblemWith(value.Item) : null),
+                       column.CanEdit && column.Rules is { } rules ? check is null ? rules.ProblemWith(value.Item) : check(rules, value.Item) : null),
             ],
             Math.Max(0, start.Sample + rows.Count - 1 - table.Samples.Count),
             Math.Max(0, start.Column + rows.Select(row => row.Count).DefaultIfEmpty().Max() - table.Columns.Count));

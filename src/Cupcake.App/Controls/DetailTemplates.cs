@@ -17,6 +17,8 @@ public sealed partial class DetailTemplates : DataTemplateSelector
 
     public DataTemplate? Notice { get; set; }
 
+    public DataTemplate? Progress { get; set; }
+
     public DataTemplate? Image { get; set; }
 
     public DataTemplate? Link { get; set; }
@@ -34,6 +36,7 @@ public sealed partial class DetailTemplates : DataTemplateSelector
         FieldItem => Field,
         TextItem => Text,
         NoticeItem => Notice,
+        ProgressItem => Progress,
         ImageItem => Image,
         LinkItem => Link,
         EntryItem => Entry,

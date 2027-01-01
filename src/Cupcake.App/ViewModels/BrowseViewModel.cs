@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Cupcake.App.Services;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Editing;
@@ -14,6 +15,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     private const string Unreachable = "The server can't be reached right now.";
     private readonly BrowseSource source;
     private readonly SyncViewModel sync;
+    private readonly IAppNavigator navigator;
     private readonly IReadOnlyList<RecordBrowser> browsers;
     private readonly Stack<DetailViewModel> history = new();
     private readonly Reloader reloader;
@@ -23,16 +25,18 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     private bool isMerging;
     private string? selectedId;
 
-    public BrowseViewModel(string title, BrowseSource source, SyncViewModel sync, params IReadOnlyList<RecordBrowser> browsers)
+    public BrowseViewModel(string title, BrowseSource source, SyncViewModel sync, IAppNavigator navigator, params IReadOnlyList<RecordBrowser> browsers)
     {
         Title = title;
         this.source = source;
         this.sync = sync;
+        this.navigator = navigator;
         this.browsers = browsers;
         Editor = new RecordEditor(source);
         reloader = new Reloader(LoadAsync);
         ShowFilters();
         sync.PropertyChanged += OnSyncChanged;
+        sync.Edited += Reload;
     }
 
     public string Title { get; }
@@ -166,6 +170,8 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     public Task OpenAsync() => reloader.RestartAsync();
 
+    public DetailViewModel CreateDetail(RecordLink link) => new(source, link);
+
     public void OpenLink(RecordLink link)
     {
         if (Detail is { } current)
@@ -175,6 +181,8 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
         ShowDetail(link);
     }
+
+    public void OpenWindow(RecordLink link) => navigator.ShowRecord(link);
 
     public void OpenLocation(Crumb crumb) => MoveTo(crumb.Location);
 
@@ -225,6 +233,11 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
             OpenLink(link);
         }
 
+        if (result.OpensWindow is { } window)
+        {
+            navigator.ShowSdrfDocuments(window);
+        }
+
         reloader.Request();
         if (result.Refreshes && edited is not null)
         {
@@ -261,6 +274,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         sync.PropertyChanged -= OnSyncChanged;
+        sync.Edited -= Reload;
         reloader.Dispose();
         CloseDetail();
     }
@@ -315,7 +329,7 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     private void ShowDetail(RecordLink link)
     {
-        var opened = new DetailViewModel(source, link);
+        var opened = CreateDetail(link);
         opened.Saved += sync.ReplayAsync;
         Detail = opened;
         _ = opened.OpenAsync();
@@ -426,8 +440,13 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
     {
         if (e.PropertyName is nameof(SyncViewModel.Progress) or nameof(SyncViewModel.IsSyncing))
         {
-            reloader.Request();
-            Detail?.Reload();
+            Reload();
         }
+    }
+
+    private void Reload()
+    {
+        reloader.Request();
+        Detail?.Reload();
     }
 }

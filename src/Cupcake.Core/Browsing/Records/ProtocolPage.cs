@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class ProtocolPage(BrowseSource source, Guid clientId) : RecordPage(source)
+internal sealed class ProtocolPage(BrowseSource source, Guid clientId) : NotebookPage(source)
 {
     public override Task RefreshAsync(DetailChoices choices, bool includesNotes, CancellationToken cancellationToken = default) =>
         Source.Sync?.Records.ProtocolRatingAsync(clientId, cancellationToken) ?? Task.CompletedTask;

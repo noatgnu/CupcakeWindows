@@ -2,7 +2,6 @@ using Cupcake.App.Services;
 using Cupcake.App.ViewModels;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
-using Cupcake.Core.Sync;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -19,16 +18,14 @@ public sealed partial class BrowsePage : Page
     private static readonly GridLength Rest = new(1, GridUnitType.Star);
     private static readonly GridLength Hidden = new(0);
 
-    private EditOption? running;
-    private Task dialogClosed = Task.CompletedTask;
+    private readonly EditFlow flow;
     private bool restoresFocus;
 
     public BrowsePage()
     {
         InitializeComponent();
+        flow = new EditFlow(this);
     }
-
-    public event Action? Edited;
 
     public BrowseViewModel? ViewModel { get; private set; }
 
@@ -103,56 +100,19 @@ public sealed partial class BrowsePage : Page
 
     private void OnLink(RecordLink link) => ViewModel?.OpenLink(link);
 
+    private void OnWindow(RecordLink link) => ViewModel?.OpenWindow(link);
+
     private async void OnListEdit(EditOption option) => await EditAsync(option, null);
 
     private async void OnDetailEdit(EditOption option) => await EditAsync(option, ViewModel?.Detail);
 
-    private async Task EditAsync(EditOption option, DetailViewModel? edited)
-    {
-        if (option == running || ViewModel is not { } viewModel)
-        {
-            return;
-        }
-
-        running = option;
-        var previous = dialogClosed;
-        var closed = new TaskCompletionSource();
-        dialogClosed = closed.Task;
-        await previous;
-        try
-        {
-            var form = await viewModel.Editor.OpenAsync(option.Edit);
-            var result = await EditDialog.ShowAsync(this, form);
-            if (result?.Report is { } report)
-            {
-                await Dialogs.ReportAsync(this, report.Title, report.Message);
-            }
-
-            running = null;
-            closed.SetResult();
-            if (result is not null)
-            {
-                if (result.OpensPage is { } page)
-                {
-                    await Windows.System.Launcher.LaunchUriAsync(page);
-                }
-
-                Edited?.Invoke();
-                await viewModel.FinishEditAsync(result, edited);
-            }
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            await Dialogs.ReportAsync(this, $"{option.Label} didn't work", Problems.Describe(exception));
-        }
-        finally
-        {
-            if (closed.TrySetResult())
-            {
-                running = null;
-            }
-        }
-    }
+    private Task EditAsync(EditOption option, DetailViewModel? edited) => ViewModel is not { } viewModel
+        ? Task.CompletedTask
+        : flow.RunAsync(
+            viewModel.Editor,
+            option,
+            result => viewModel.FinishEditAsync(result, edited),
+            viewModel.CreateDetail);
 
     private void OnCrumb(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {

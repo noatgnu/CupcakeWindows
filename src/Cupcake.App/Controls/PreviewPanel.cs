@@ -29,6 +29,7 @@ public sealed partial class PreviewPanel : UserControl
     public void Show(FormPreview preview)
     {
         summary.Text = preview.Summary;
+        summary.Visibility = preview.Summary.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         lines.Children.Clear();
         foreach (var line in preview.Lines)
         {
@@ -42,8 +43,17 @@ public sealed partial class PreviewPanel : UserControl
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
         text.Inlines.Add(new Run { Text = line.Title, FontWeight = FontWeights.SemiBold });
-        text.Inlines.Add(new LineBreak());
-        text.Inlines.Add(new Run { Text = line.Detail });
+        if (line.IsHeading)
+        {
+            text.Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"];
+        }
+
+        if (line.Detail.Length > 0)
+        {
+            text.Inlines.Add(new LineBreak());
+            text.Inlines.Add(new Run { Text = line.Detail });
+        }
+
         if (line.Note.Length > 0)
         {
             var note = new Run { Text = line.Note };

@@ -69,6 +69,11 @@
                 Command="{x:Bind ViewModel.ContinueOfflineCommand, Mode=OneWay}"
                 Content="Continue Offline"
                 IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+            <HyperlinkButton
+                HorizontalAlignment="Center"
+                AutomationProperties.AutomationId="SdrfEditorButton"
+                Command="{x:Bind ViewModel.ShowSdrfDocumentsCommand, Mode=OneWay}"
+                Content="SDRF Metadata Editor" />
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasKnownAccounts, Mode=OneWay}">
                 <TextBlock
                     AutomationProperties.HeadingLevel="Level2"

@@ -15,6 +15,10 @@ public sealed partial class ShellPage : Page
 {
     private readonly NavigationViewItem notificationsItem;
     private readonly NavigationViewItem settingsItem;
+    private readonly NavigationViewItem sdrfItem = new()
+    {
+        Content = "SDRF Metadata Editor", Icon = new FontIcon { Glyph = "\uE8A5" }, SelectsOnInvoked = false,
+    };
 
     public ShellPage()
     {
@@ -23,6 +27,8 @@ public sealed partial class ShellPage : Page
         AddItem(Navigation.MenuItems, AppSection.Sessions, "\uE823");
         AddItem(Navigation.MenuItems, AppSection.Jobs, "\uE77F");
         AddItem(Navigation.MenuItems, AppSection.Inventory, "\uE7B8");
+        AutomationProperties.SetAutomationId(sdrfItem, "SdrfEditorItem");
+        Navigation.FooterMenuItems.Add(sdrfItem);
         notificationsItem = AddItem(Navigation.FooterMenuItems, AppSection.Notifications, "\uEA8F");
         settingsItem = AddItem(Navigation.FooterMenuItems, AppSection.Settings, "\uE713");
         Loaded += OnLoaded;
@@ -35,6 +41,7 @@ public sealed partial class ShellPage : Page
         base.OnNavigatedTo(e);
         ViewModel = (ShellViewModel)e.Parameter;
         ViewModel.Sync.PropertyChanged += OnSyncChanged;
+        ViewModel.Sync.Edited += ViewModel.Timers.Reload;
         ViewModel.Timers.Finished += OnTimerFinished;
         Bindings.Update();
         Navigation.SelectedItem = Navigation.MenuItems[0];
@@ -47,6 +54,7 @@ public sealed partial class ShellPage : Page
         if (ViewModel is { } viewModel)
         {
             viewModel.Sync.PropertyChanged -= OnSyncChanged;
+            viewModel.Sync.Edited -= viewModel.Timers.Reload;
             viewModel.Timers.Finished -= OnTimerFinished;
             viewModel.Dispose();
         }
@@ -79,6 +87,11 @@ public sealed partial class ShellPage : Page
             await OfferImportAsync(viewModel);
         }
 
+        if (viewModel.OffersReferenceData)
+        {
+            await OfferReferenceDataAsync(viewModel);
+        }
+
         await syncing;
     }
 
@@ -101,6 +114,22 @@ public sealed partial class ShellPage : Page
         catch (AccountStorageException exception)
         {
             await Dialogs.ReportAsync(this, "Import Failed", exception.Message);
+        }
+    }
+
+    private async Task OfferReferenceDataAsync(ShellViewModel viewModel)
+    {
+        viewModel.RememberReferenceOffer();
+        if (await Dialogs.ConfirmAsync(
+            this,
+            "Preload Reference Data?",
+            "Cupcake can download species, tissue, disease, and other reference data now so it's available offline later. "
+                + "This works best over Wi-Fi. You can also do this anytime from Settings.",
+            "Preload Now",
+            "Not Now",
+            isDestructive: false))
+        {
+            _ = viewModel.Reference.PreloadAsync();
         }
     }
 
@@ -129,6 +158,14 @@ public sealed partial class ShellPage : Page
 
     private static InfoBadge? Count(int count) => count > 0 ? new InfoBadge { Value = count } : null;
 
+    private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer == sdrfItem)
+        {
+            ViewModel?.ShowSdrfDocuments();
+        }
+    }
+
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItemContainer?.Tag is not AppSection section || ViewModel is null)
@@ -143,10 +180,6 @@ public sealed partial class ShellPage : Page
         else
         {
             ContentFrame.Navigate(typeof(BrowsePage), ViewModel.CreateBrowser(section));
-            if (ContentFrame.Content is BrowsePage page)
-            {
-                page.Edited += ViewModel.Timers.Reload;
-            }
         }
 
         ContentFrame.BackStack.Clear();

@@ -35,7 +35,7 @@ public static class RecordScenario
         await backend.SignInAsync();
         var made = await Made.CreateAsync(backend);
         var notebook = Notebook.Open(new LocalDataPaths(directory).StandaloneNotebook);
-        var sync = new NotebookSync(backend.CreateSignedInClient(), notebook);
+        var sync = new NotebookSync(backend.CreateSignedInClient(), notebook, connect: BackendContext.ConnectNeverAsync);
         await sync.SyncAllAsync();
         using (var context = notebook.CreateContext())
         {

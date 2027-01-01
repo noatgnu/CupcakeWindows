@@ -25,6 +25,9 @@ internal sealed class JobForms(BrowseSource source)
     private const string Group = "group";
     private const string Staff = "staff";
 
+    internal static RowList<FormOption> Types { get; } =
+        [.. new[] { "analysis", "maintenance", "other" }.Select(type => new FormOption(type, Labels.Status(type)))];
+
     public async Task<EditForm> NewAsync(CancellationToken cancellationToken) => new()
     {
         Title = "New Job",
@@ -32,7 +35,7 @@ internal sealed class JobForms(BrowseSource source)
         Fields =
         [
             new TextField(Name, "Job name") { IsRequired = true },
-            new ChoiceField(Type, "Type", [.. new[] { "analysis", "maintenance", "other" }.Select(type => new FormOption(type, Labels.Status(type)))], "analysis")
+            new ChoiceField(Type, "Type", Types, "analysis")
             {
                 IsRequired = true,
             },

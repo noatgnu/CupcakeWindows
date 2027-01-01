@@ -7,9 +7,11 @@ public static class TabbedText
     public static string Write(SheetTable table, SheetRange range)
     {
         var area = range.Within(table);
-        return string.Join('\n', area.Samples.Select(sample =>
-            string.Join('\t', area.Columns.Select(column => Quote(table.Columns[column].ValueAt(sample))))));
+        return Write(area.Samples.Select(sample => area.Columns.Select(column => table.Columns[column].ValueAt(sample))));
     }
+
+    public static string Write(IEnumerable<IEnumerable<string>> rows) =>
+        string.Join('\n', rows.Select(row => string.Join('\t', row.Select(Quote))));
 
     public static IReadOnlyList<IReadOnlyList<string>> Read(string text)
     {

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class ProjectPage(BrowseSource source, Guid clientId) : RecordPage(source)
+internal sealed class ProjectPage(BrowseSource source, Guid clientId) : NotebookPage(source)
 {
     private protected override async Task<DetailPage?> ReadAsync(
         NotebookContext context, Viewer viewer, DetailChoices choices, CancellationToken cancellationToken)

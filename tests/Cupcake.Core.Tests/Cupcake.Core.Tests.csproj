@@ -11,6 +11,6 @@
     <ProjectReference Include="..\..\src\Cupcake.Core\Cupcake.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures\*.json;Fixtures\*.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

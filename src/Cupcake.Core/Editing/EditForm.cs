@@ -1,9 +1,15 @@
-using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Browsing;
+using Cupcake.Core.Networking.Metadata;
 
 namespace Cupcake.Core.Editing;
 
-public sealed record FormOption(string Id, string Label);
+public sealed record FormOption(string Id, string Label)
+{
+    public string Detail { get; init; } = "";
+
+    public override string ToString() => Label;
+}
 
 public abstract record FormField(string Key, string Label)
 {
@@ -35,6 +41,8 @@ public sealed record TextField(string Key, string Label, string Value = "") : Fo
 
     public TextSearch? Search { get; init; }
 
+    public TextSearch? StartSearch { get; init; }
+
     public Func<string, string?>? Warning { get; init; }
 
     internal override object InitialValue => Value;
@@ -55,6 +63,10 @@ public sealed record RichTextField(string Key, string Label, string Html = "") :
 
 public sealed record NumberField(string Key, string Label, double? Value = null) : FormField(Key, Label)
 {
+    public int? Least { get; init; }
+
+    public int? Most { get; init; }
+
     internal override object? InitialValue => Value;
 }
 
@@ -77,6 +89,20 @@ public sealed record ShareLabel(string Kind, string Title, string Subtitle, stri
 
 public sealed record ShareField(string Key, string Label, ShareLabel Share) : FormField(Key, Label)
 {
+    internal override object? InitialValue => null;
+}
+
+public sealed record ColumnMappingField(string Key, string Label, ColumnOverrideMapping Mapping) : FormField(Key, Label)
+{
+    internal override object InitialValue => Mapping;
+}
+
+public sealed record TableLinkField(string Key, string Label, string? Link) : FormField(Key, Label)
+{
+    public required Func<CancellationToken, Task<string>> Generate { get; init; }
+
+    public required Func<CancellationToken, Task> Revoke { get; init; }
+
     internal override object? InitialValue => null;
 }
 
@@ -183,7 +209,10 @@ public sealed record VariationsField(string Key, string Label, RowList<FormOptio
     internal override object InitialValue => new RowList<AutofillVariation>([]);
 }
 
-public sealed record PreviewLine(string Title, string Detail, string Note, BadgeTone Tone);
+public sealed record PreviewLine(string Title, string Detail, string Note, BadgeTone Tone)
+{
+    public bool IsHeading { get; init; }
+}
 
 public sealed record FormPreview(string Summary, RowList<PreviewLine> Lines)
 {
@@ -245,6 +274,8 @@ public sealed class FormValues
     public bool IsShown(FormField field) =>
         field.ShownWhen.Length == 0 || (field.ShownFor.Count == 0 ? IsOn(field.ShownWhen) : field.ShownFor.Contains(Choice(field.ShownWhen) ?? ""));
 
+    public ColumnOverrideMapping Mapping(string key) => (ColumnOverrideMapping)values[key]!;
+
     public RowList<string> Chosen(string key) => values[key] as RowList<string> ?? [];
 }
 
@@ -264,9 +295,15 @@ public sealed class EditForm
 
     public bool RunsAtOnce { get; init; }
 
+    public bool CanLeave { get; init; }
+
+    public bool ShowsPreviewFirst { get; init; }
+
     public RowList<FormField> Fields { get; init; } = [];
 
     public Func<FormValues, FormPreview>? Preview { get; init; }
+
+    public Func<FormValues, CancellationToken, Task>? Prepare { get; init; }
 
     internal Func<FormValues, string?> Check { get; init; } = _ => null;
 

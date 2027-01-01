@@ -1,6 +1,7 @@
 using System.Net;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
+using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Sync;
 using Cupcake.Core.Tests.Browsing;
@@ -36,9 +37,9 @@ public sealed class MetadataEditTests : IDisposable
         label.Mandatory = true;
         await SaveAsync(table, organism, sex, label);
         var page = await PageAsync(Source);
-        Assert.Equal(["Add Column", "Sample Pools (0)", "Edit Table", "Remove Samples"], page.Edits.Select(option => option.Label));
+        Assert.Equal(["Add Column", "Sample Pools (0)", "Edit Table", "Export", "Import SDRF", "Validate SDRF", "Override Columns from File", "Reorder by Schema", "Share", "Async Tasks", "Remove Samples"], page.Edits.Select(option => option.Label));
         page = (await RecordPage.For(Source, Link).LoadAsync(new DetailChoices { ["layout"] = 1 }, Cancellation))!;
-        Assert.Equal(["Edit Table", "Remove Samples"], page.Edits.Select(option => option.Label));
+        Assert.Equal(["Edit Table", "Export", "Import SDRF", "Validate SDRF", "Override Columns from File", "Reorder by Schema", "Share", "Async Tasks", "Remove Samples"], page.Edits.Select(option => option.Label));
         Assert.Equal("Add Column", Assert.Single(page.Sections[1].Edits).Label);
         var entries = Entries(page);
         Assert.Equal("human · samples 1, 4\nmouse · samples 2 to 3", entries[0].Text);
@@ -135,12 +136,39 @@ public sealed class MetadataEditTests : IDisposable
     }
 
     [Fact]
+    public async Task ATableIsSharedWithALinkThatCanBeRevoked()
+    {
+        await SaveAsync(table);
+        harness.On("GET metadata-tables/2/", TableJson(4))
+            .On("POST metadata-tables/2/generate_share_token/", """{"share_token": "5b1c"}""")
+            .On("DELETE metadata-tables/2/revoke_share_token/", (_, _) => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var field = Assert.IsType<TableLinkField>(Assert.Single((await OpenAsync(new RecordEdit.ShareTable(2))).Fields));
+        Assert.Null(field.Link);
+        Assert.Equal("https://lab.example.org/shared/5b1c", await field.Generate(Cancellation));
+
+        harness.On("GET metadata-tables/2/", TableJson(4).TrimEnd().TrimEnd('}') + ", \"share_token\": \"77aa\"}");
+        field = Assert.IsType<TableLinkField>(Assert.Single((await OpenAsync(new RecordEdit.ShareTable(2))).Fields));
+        Assert.Equal("https://lab.example.org/shared/77aa", field.Link);
+        await field.Revoke(Cancellation);
+        Assert.Equal("DELETE metadata-tables/2/revoke_share_token/", harness.Requests[^1].Route);
+
+        harness.On("GET metadata-tables/2/", (_, _) => SyncHarness.NoConnection())
+            .On("POST metadata-tables/2/generate_share_token/", """{"detail": "Only the table owner may generate a share token."}""", HttpStatusCode.Forbidden);
+        await Assert.ThrowsAsync<ApiTransportException>(() => OpenAsync(new RecordEdit.ShareTable(2)));
+        Assert.Equal(
+            "Only the table owner may generate a share token.",
+            (await Assert.ThrowsAnyAsync<ApiException>(() => field.Generate(Cancellation))).UserFacingMessage);
+    }
+
+    [Fact]
     public async Task TermsAreSuggestedByTheServer()
     {
         var column = Column(5, "characteristics[organism]", "");
         await SaveAsync(table, column, Column(6, "comment[modification parameters]", ""));
+        var asked = new List<string>();
         harness.On("GET ontology/search/suggest/", (request, _) =>
         {
+            asked.Add(request.RequestUri!.Query);
             var isModification = request.RequestUri!.Query.Contains("unimod", StringComparison.Ordinal);
             return StubHandler.Json(isModification
                 ? """
@@ -154,6 +182,9 @@ public sealed class MetadataEditTests : IDisposable
         var organism = Assert.IsType<TextField>((await OpenAsync(new RecordEdit.EditColumnValue(5))).Fields[0]);
         Assert.Empty(await organism.Search!("h", Cancellation));
         Assert.Equal("Homo sapiens", Assert.Single(await organism.Search!("homo", Cancellation)).Value);
+        Assert.Contains("match=contains", asked[^1], StringComparison.Ordinal);
+        Assert.Single(await organism.StartSearch!("homo", Cancellation));
+        Assert.Contains("match=startswith", asked[^1], StringComparison.Ordinal);
         var modification = Assert.IsType<TextField>((await OpenAsync(new RecordEdit.EditColumnValue(6))).Fields[0]);
         var options = await modification.Search!("oxid", Cancellation);
         Assert.Equal(2, options.Count);

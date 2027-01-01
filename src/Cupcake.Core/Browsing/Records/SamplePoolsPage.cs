@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class SamplePoolsPage(BrowseSource source, long tableId) : RecordPage(source)
+internal sealed class SamplePoolsPage(BrowseSource source, long tableId) : NotebookPage(source)
 {
     private IReadOnlyList<SamplePoolDto> details = [];
 

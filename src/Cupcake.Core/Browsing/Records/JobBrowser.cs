@@ -12,7 +12,11 @@ public sealed class JobBrowser(BrowseSource source) : RecordBrowser(source)
 
     public override string SearchHint => "Search jobs";
 
-    public override RowList<EditOption> Edits => [new EditOption("New Job", new RecordEdit.NewJob()) { IsPrimary = true }];
+    public override RowList<EditOption> Edits =>
+    [
+        new EditOption("New Job", new RecordEdit.NewJob()) { IsPrimary = true },
+        new EditOption("Local SDRF Files", new RecordEdit.OpenSdrfDocuments()) { IsPrimary = true },
+    ];
 
     public override RowList<BrowseFilter> Filters =>
     [

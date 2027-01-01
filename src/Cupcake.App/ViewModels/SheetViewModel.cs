@@ -1,14 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Metadata.Sheets;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed partial class SheetViewModel(BrowseSource source, Func<Task> saved) : ObservableObject
+public sealed partial class SheetViewModel(SheetEditor? editor, Func<Task> saved) : ObservableObject
 {
-    private readonly SheetEditor editor = new(source);
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCells))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
@@ -43,13 +40,13 @@ public sealed partial class SheetViewModel(BrowseSource source, Func<Task> saved
 
     public bool CanEditRange => CanEdit && Range is not null;
 
-    public bool CanUndo => editor.UndoLabel is not null && !IsApplying;
+    public bool CanUndo => editor?.UndoLabel is not null && !IsApplying;
 
-    public bool CanRedo => editor.RedoLabel is not null && !IsApplying;
+    public bool CanRedo => editor?.RedoLabel is not null && !IsApplying;
 
-    public string UndoLabel => editor.UndoLabel is { } label ? $"Undo {label}" : "Undo";
+    public string UndoLabel => editor?.UndoLabel is { } label ? $"Undo {label}" : "Undo";
 
-    public string RedoLabel => editor.RedoLabel is { } label ? $"Redo {label}" : "Redo";
+    public string RedoLabel => editor?.RedoLabel is { } label ? $"Redo {label}" : "Redo";
 
     public string Status => Message.Length > 0 ? Message
         : Range is { } range && HasCells ? Table!.Describe(range)
@@ -93,11 +90,11 @@ public sealed partial class SheetViewModel(BrowseSource source, Func<Task> saved
 
     public Task ClearAsync() => CanEditRange ? ApplyAsync(SheetEdit.Clear(Table!, Range!)) : Task.CompletedTask;
 
-    public Task ApplyAsync(SheetEdit edit) => RunAsync(() => editor.ApplyAsync(edit));
+    public Task ApplyAsync(SheetEdit edit) => RunAsync(changing => changing.ApplyAsync(edit));
 
-    public Task UndoAsync() => RunAsync(() => editor.UndoAsync());
+    public Task UndoAsync() => RunAsync(changing => changing.UndoAsync());
 
-    public Task RedoAsync() => RunAsync(() => editor.RedoAsync());
+    public Task RedoAsync() => RunAsync(changing => changing.RedoAsync());
 
     public RecordEdit? FillSeries() => CanEditRange ? new RecordEdit.FillCells(Table!, Range!) : null;
 
@@ -114,13 +111,13 @@ public sealed partial class SheetViewModel(BrowseSource source, Func<Task> saved
 
     public void Record(SheetEdit edit)
     {
-        editor.Record(edit);
+        editor?.Record(edit);
         ShowHistory();
     }
 
-    private async Task RunAsync(Func<Task<SheetOutcome>> work)
+    private async Task RunAsync(Func<SheetEditor, Task<SheetOutcome>> work)
     {
-        if (IsApplying)
+        if (IsApplying || editor is null)
         {
             return;
         }
@@ -129,7 +126,7 @@ public sealed partial class SheetViewModel(BrowseSource source, Func<Task> saved
         Problem = "";
         try
         {
-            var outcome = await work();
+            var outcome = await work(editor);
             Message = outcome.Status;
             Problem = outcome.Problem;
             await saved();

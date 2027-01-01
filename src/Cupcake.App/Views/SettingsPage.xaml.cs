@@ -22,6 +22,10 @@ public sealed partial class SettingsPage : Page
         Bindings.Update();
     }
 
+    private void OnReferenceData(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(ReferenceDataPage), ViewModel!.Reference);
+
+    private void OnOntologyBrowser(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(OntologyBrowserPage), ViewModel!.CreateOntologyBrowser());
+
     private async void OnRetry(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.RetryAsync(change));
 
     private async void OnKeepMine(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.KeepMineAsync(change));

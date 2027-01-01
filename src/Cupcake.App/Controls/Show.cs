@@ -13,6 +13,8 @@ public static class Show
 
     public static Visibility IfCaution(BadgeTone tone) => When(tone is BadgeTone.Caution or BadgeTone.Critical);
 
+    public static Visibility IfOffered(bool isOffered, object? value) => When(isOffered && value is not null);
+
     public static Visibility IfMissing(object? value) => When(value is null);
 
     public static Visibility IfPresent(object? value) => When(value is not null);

@@ -33,6 +33,13 @@ internal sealed class SessionNoteSync(SyncConnection connection) : NoteSync<Cach
         }
     }
 
+    public async Task<IReadOnlyList<SessionAnnotationDto>> RefreshSessionAsync(long sessionServerId, CancellationToken cancellationToken)
+    {
+        var dtos = await Connection.GetAllAsync<SessionAnnotationDto>(Path, "session", sessionServerId, cancellationToken).ConfigureAwait(false);
+        await Connection.SaveAsync(context => StoreAsync(context, dtos, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return dtos;
+    }
+
     public async Task SendTextAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = Connection.Notebook.CreateContext();

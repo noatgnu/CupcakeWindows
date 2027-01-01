@@ -1,4 +1,5 @@
 using Cupcake.Core.Browsing;
+using Cupcake.Core.Metadata;
 using Cupcake.Core.Metadata.Sheets;
 
 namespace Cupcake.Core.Editing;
@@ -45,8 +46,9 @@ internal static class SheetForms
         };
     }
 
-    public static EditForm Paste(RecordEdit.PasteCells paste)
+    public static EditForm Paste(RecordEdit.PasteCells paste, OfflineTerms terms)
     {
+        var verdicts = new TermVerdicts();
         return new EditForm
         {
             Title = "Paste",
@@ -55,11 +57,31 @@ internal static class SheetForms
             SubmitLabel = "Paste All",
             Fields = [new TextField(Pasted, "Copied cells", paste.Text) { IsMultiline = true }],
             Check = values => CellsOf(values).EditableCount == 0 ? "There is nothing to paste here." : null,
+            Prepare = CheckTermsAsync,
             Preview = values => PreviewOf(CellsOf(values)),
-            Submit = (values, _) => Task.FromResult(new EditResult { ToApply = CellsOf(values).ToEdit(includesFlagged: !values.ChoseOther) }),
+            Submit = async (values, token) =>
+            {
+                await CheckTermsAsync(values, token).ConfigureAwait(false);
+                return new EditResult { ToApply = CellsOf(values).ToEdit(includesFlagged: !values.ChoseOther) };
+            },
         };
 
-        PastedCells CellsOf(FormValues values) => PastedCells.Read(values.Html(Pasted), paste.Table, paste.Start);
+        PastedCells CellsOf(FormValues values) =>
+            PastedCells.Read(values.Html(Pasted), paste.Table, paste.Start, (rules, value) => rules.ProblemWith(value, verdicts));
+
+        Task CheckTermsAsync(FormValues values, CancellationToken cancellationToken)
+        {
+            var rules = paste.Table.Columns.ToDictionary(column => column.Id, column => column.Rules);
+            return terms.CheckAsync(
+                verdicts,
+                CellsOf(values).Cells
+                    .Where(cell => !cell.IsLocked)
+                    .Select(cell => (Rules: rules[cell.ColumnId], cell.Change.After))
+                    .Where(entry => entry.Rules is not null)
+                    .Select(entry => (entry.Rules!, entry.After))
+                    .Distinct(),
+                cancellationToken);
+        }
     }
 
     public static EditForm Replace(RecordEdit.ReplaceInCells replace)

@@ -2,7 +2,7 @@ using Cupcake.Core.Notebooks.Entities;
 
 namespace Cupcake.Core.Sync;
 
-internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler attachHandler)
+internal sealed class SyncServices(SyncConnection connection, LiveUpdates live, AttachSdrfHandler attachHandler)
 {
     private readonly TranscriptionTermSync terms = new(connection);
     private readonly ReferenceSync references = new(connection);
@@ -31,6 +31,8 @@ internal sealed class SyncServices(SyncConnection connection, AttachSdrfHandler 
     public ProtocolSync Protocols { get; } = new(connection);
 
     public MetadataColumnSync Columns { get; } = new(connection);
+
+    public ServerTaskSync Tasks { get; } = new(connection, new MetadataColumnSync(connection), live);
 
     public IReadOnlyList<(string Label, Func<CancellationToken, Task> Pull)> Pulls =>
     [

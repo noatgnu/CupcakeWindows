@@ -1,6 +1,7 @@
 using System.Globalization;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Text;
+using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Sync;
@@ -21,6 +22,41 @@ internal sealed class ShareForms(BrowseSource source)
                 (context, _) => LabelAsync(context, record, cancellationToken), cancellationToken).ConfigureAwait(false)),
         ],
     };
+
+    public async Task<EditForm> OpenTableAsync(long tableId, CancellationToken cancellationToken)
+    {
+        string? shared = null;
+        await source.OnServerAsync(
+            async (connection, _, running) =>
+                shared = (await connection.GetAsync<MetadataTableDto>($"metadata-tables/{tableId}/", running).ConfigureAwait(false)).ShareToken,
+            cancellationToken).ConfigureAwait(false);
+        return new EditForm
+        {
+            Title = "Share Table",
+            SubmitLabel = "",
+            Fields =
+            [
+                new TableLinkField("link", "Share Link", string.IsNullOrEmpty(shared) ? null : LinkTo(shared))
+                {
+                    Generate = GenerateAsync,
+                    Revoke = token => source.OnServerAsync(
+                        (connection, _, running) => connection.DeleteAsync($"metadata-tables/{tableId}/revoke_share_token/", running), token),
+                },
+            ],
+        };
+
+        string LinkTo(string token) => $"{source.WebAddress}/shared/{token}";
+
+        async Task<string> GenerateAsync(CancellationToken token)
+        {
+            var link = "";
+            await source.OnServerAsync(
+                async (connection, _, running) => link = LinkTo((await connection.PostAsync<EmptyRequest, ShareTokenResponse>(
+                    $"metadata-tables/{tableId}/generate_share_token/", new EmptyRequest(), running).ConfigureAwait(false)).ShareToken),
+                token).ConfigureAwait(false);
+            return link;
+        }
+    }
 
     private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
 

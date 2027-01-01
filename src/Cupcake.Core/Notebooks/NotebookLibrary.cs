@@ -1,4 +1,6 @@
 using Cupcake.Core.Auth;
+using Cupcake.Core.Metadata.Documents;
+using Cupcake.Core.Reference;
 using Cupcake.Core.Storage;
 
 namespace Cupcake.Core.Notebooks;
@@ -8,6 +10,10 @@ public sealed class NotebookLibrary(LocalDataPaths paths)
     private const string DiscardedSuffix = ".discarded";
 
     public ViewPreferences Preferences { get; } = new(paths.PreferencesFile);
+
+    public SdrfDocuments Documents { get; } = new(paths.SdrfDocumentsDirectory);
+
+    public ReferenceStore Reference { get; } = new(paths.ReferenceDatabaseFile, TimeProvider.System);
 
     public Notebook OpenStandalone() => Notebook.Open(paths.StandaloneNotebook);
 

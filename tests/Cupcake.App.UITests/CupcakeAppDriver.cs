@@ -21,11 +21,13 @@ public sealed class CupcakeAppDriver : IDisposable
     private const int LogicalHeight = 700;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
     private readonly string dataRoot = Directory.CreateTempSubdirectory("cupcake-ui-tests-").FullName;
+    private readonly string[] options;
     private Application? application;
     private readonly UIA3Automation automation = new();
 
-    public CupcakeAppDriver()
+    public CupcakeAppDriver(params string[] options)
     {
+        this.options = options.Length == 0 ? ["--no-reference-prompt"] : options;
         try
         {
             Window = Launch();
@@ -166,6 +168,39 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void Toggle(string automationId) => WaitFor(automationId).Patterns.Toggle.Pattern.Toggle();
 
+    public void PressCheck(string automationId, string name) => Retry.WhileNull(
+        () => Window.FindFirstDescendant(condition => condition.ByAutomationId(automationId).And(condition.ByName(name))),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{name}\" did not appear.").Result!.Patterns.Toggle.Pattern.Toggle();
+
+    public void PressEscape()
+    {
+        Window.SetForeground();
+        Keyboard.Type(VirtualKeyShort.ESCAPE);
+    }
+
+    public void SwitchTo(string title)
+    {
+        Window = Retry.WhileNull(
+            () => automation.GetDesktop()
+                .FindAllChildren(condition => condition.ByProcessId(application!.ProcessId).And(condition.ByName(title)))
+                .FirstOrDefault()?.AsWindow(),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"The window \"{title}\" did not open.").Result!;
+        Window.SetForeground();
+    }
+
+    public int CountWindows(string title) => automation.GetDesktop()
+        .FindAllChildren(condition => condition.ByProcessId(application!.ProcessId).And(condition.ByName(title))).Length;
+
+    public void WaitForNoWindow(string title) => Retry.WhileFalse(
+        () => CountWindows(title) == 0,
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"The window \"{title}\" stayed open.");
+
     public void Resize(int logicalWidth, int logicalHeight) => Resize(Window, logicalWidth, logicalHeight);
 
     public void Press(string automationId)
@@ -176,6 +211,13 @@ public sealed class CupcakeAppDriver : IDisposable
     }
 
     public void PressEdit(string name) => PressNamed("EditButton", name);
+
+    public void PressFirstEdit(string label) => Retry.WhileNull(
+        () => Window.FindAllDescendants(condition => condition.ByAutomationId("EditButton"))
+            .FirstOrDefault(button => button.Name.StartsWith(label, StringComparison.Ordinal)),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"\"{label}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
 
     public void PressNamed(string automationId, string name) => Retry.WhileNull(
         () => Window.FindFirstDescendant(condition => condition.ByAutomationId(automationId).And(condition.ByName(name))),
@@ -199,6 +241,32 @@ public sealed class CupcakeAppDriver : IDisposable
     {
         Press("PrimaryButton");
         Retry.WhileNotNull(() => Find("EditDialog"), Timeout, throwOnTimeout: true, timeoutMessage: "The dialog stayed open.");
+    }
+
+    public void CancelPrinting(string title)
+    {
+        Retry.WhileNull(
+            () => PrintDialog(title)?.FindFirstDescendant(condition => condition.ByAutomationId("CloseButton")),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: "The print dialog did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
+        Retry.WhileNotNull(() => PrintDialog(title), Timeout, throwOnTimeout: true, timeoutMessage: "The print dialog stayed open.");
+    }
+
+    public void SaveFileAs(string path)
+    {
+        var dialog = Retry.WhileNull(
+            () => Window.FindFirstDescendant(condition => condition.ByClassName("#32770")),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: "The save dialog did not appear.").Result!;
+        Retry.WhileNull(
+            () => dialog.FindFirstDescendant(condition => condition.ByControlType(ControlType.Edit).And(condition.ByAutomationId("1001"))),
+            Timeout,
+            throwOnTimeout: true).Result!.Patterns.Value.Pattern.SetValue(path);
+        dialog.FindFirstDescendant(condition => condition.ByControlType(ControlType.Button).And(condition.ByAutomationId("1")))!
+            .Patterns.Invoke.Pattern.Invoke();
+        Retry.WhileFalse(() => File.Exists(path) && new FileInfo(path).Length > 0, Timeout, throwOnTimeout: true, timeoutMessage: "The file was not saved.");
     }
 
     public void SelectOption(string name) => Retry.WhileNull(
@@ -243,6 +311,12 @@ public sealed class CupcakeAppDriver : IDisposable
         Retry.WhileNotNull(() => Find("EditDialog"), Timeout, throwOnTimeout: true, timeoutMessage: "The dialog stayed open.");
     }
 
+    public void CloseRecordDialog()
+    {
+        Press("CloseButton");
+        Retry.WhileNotNull(() => Find("RecordDialog"), Timeout, throwOnTimeout: true, timeoutMessage: "The dialog stayed open.");
+    }
+
     public void Draw(string automationId)
     {
         var area = WaitFor(automationId).BoundingRectangle;
@@ -261,8 +335,16 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void Enter(string automationId, string text) => WaitFor(automationId).Patterns.Value.Pattern.SetValue(text);
 
-    public void EnterText(string automationId, string text) =>
-        WaitFor(automationId).FindFirstDescendant(condition => condition.ByControlType(ControlType.Edit))!.Patterns.Value.Pattern.SetValue(text);
+    public void EnterText(string automationId, string text)
+    {
+        EditorOf(WaitFor(automationId)).Patterns.Value.Pattern.SetValue(text);
+    }
+
+    public void WaitForFieldText(string automationId, string text) => Retry.WhileFalse(
+        () => EditorOf(WaitFor(automationId)).Patterns.Value.Pattern.Value.Value == text,
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"{automationId} never held \"{text}\".");
 
     public void EnterNumber(string automationId, double number) => WaitFor(automationId).Patterns.RangeValue.Pattern.SetValue(number);
 
@@ -275,6 +357,15 @@ public sealed class CupcakeAppDriver : IDisposable
         field.Focus();
         Retry.WhileFalse(() => field.Properties.HasKeyboardFocus.Value, Timeout, throwOnTimeout: true);
         Keyboard.Type(text);
+    }
+
+    public void PressEnterOn(string automationId)
+    {
+        var item = WaitFor(automationId);
+        Window.SetForeground();
+        item.Focus();
+        Retry.WhileFalse(() => item.Properties.HasKeyboardFocus.Value, Timeout, throwOnTimeout: true);
+        Keyboard.Type(VirtualKeyShort.ENTER);
     }
 
     public void SignIn(string server, string username)
@@ -312,6 +403,9 @@ public sealed class CupcakeAppDriver : IDisposable
         Directory.Delete(dataRoot, recursive: true);
     }
 
+    private static AutomationElement EditorOf(AutomationElement field) =>
+        field.ControlType == ControlType.Edit ? field : field.FindFirstDescendant(condition => condition.ByControlType(ControlType.Edit))!;
+
     private void FocusCell(string column, int sample)
     {
         var cell = WaitForCell(column, sample, "");
@@ -333,6 +427,9 @@ public sealed class CupcakeAppDriver : IDisposable
             notebook.Close();
         }
     }
+
+    private AutomationElement? PrintDialog(string title) => automation.GetDesktop().FindAllChildren().Concat(Window.FindAllChildren())
+        .FirstOrDefault(window => window.Properties.Name.ValueOrDefault == $"{title} - Print");
 
     private AutomationElement? Find(string automationId) =>
         Window.FindFirstDescendant(condition => condition.ByAutomationId(automationId));
@@ -369,6 +466,11 @@ public sealed class CupcakeAppDriver : IDisposable
         var start = new ProcessStartInfo(executable);
         start.ArgumentList.Add("--data-root");
         start.ArgumentList.Add(dataRoot);
+        foreach (var option in options)
+        {
+            start.ArgumentList.Add(option);
+        }
+
         application = Application.Launch(start);
         var window = application.GetMainWindow(automation, Timeout)
             ?? throw new InvalidOperationException("Cupcake did not show its main window.");

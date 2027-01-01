@@ -8,6 +8,8 @@ public sealed record SessionAnnotationDto
 
     public required long Session { get; init; }
 
+    public long? Annotation { get; init; }
+
     public required string AnnotationText { get; init; }
 
     public required string AnnotationType { get; init; }

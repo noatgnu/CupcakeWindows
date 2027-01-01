@@ -1,24 +1,21 @@
-using System.Globalization;
-using Cupcake.Core.Browsing;
 using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Browsing.Text;
-using Cupcake.Core.Metadata;
+using Cupcake.Core.Browsing;
 using Cupcake.Core.Metadata.Sheets;
-using Cupcake.Core.Networking;
+using Cupcake.Core.Metadata;
 using Cupcake.Core.Networking.Dtos;
-using Cupcake.Core.Notebooks;
+using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Notebooks;
+using Cupcake.Core.Reference;
 using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace Cupcake.Core.Editing;
 
 internal sealed class MetadataForms(BrowseSource source)
 {
-    private const string Value = "value";
-    private const string Years = "years";
-    private const string Months = "months";
-    private const string Days = "days";
     private const string Column = "column";
     private const string Schema = "schema";
     private const string Name = "name";
@@ -51,42 +48,11 @@ internal sealed class MetadataForms(BrowseSource source)
                 return (row, owner, known);
             },
             cancellationToken).ConfigureAwait(false);
-        var keys = SdrfSyntax.KeysFor(column.Name, column.Type);
-        var isAge = keys is null && SdrfSyntax.IsAge(column.Name, column.Type);
-        var chosen = sample is { } number && number >= 1 && number <= table.SampleCount ? number : (int?)null;
-        var current = chosen is { } one ? ColumnValues.BySample(column, table.SampleCount)[one - 1] : forSamples ? "" : ColumnValues.DefaultOf(column);
-        var canStructure = current.Length == 0
-            || (keys is not null ? SdrfSyntax.Parse(current, keys).Count > 0 : isAge && SdrfSyntax.ParseAge(current) is not null);
-        var fields = keys is not null && canStructure ? KeyFields(column, keys, current)
-            : isAge && canStructure ? AgeFields(current)
-            : [ValueField(column, current, favourites)];
-        var isStructured = canStructure && (keys is not null || isAge);
-        return new EditForm
-        {
-            Title = forSamples && chosen is null ? "Edit Samples" : "Edit Value",
-            Destination = column.Title,
-            Message = chosen is not null ? $"Only sample {chosen} gets this value."
-                : forSamples ? "Only the samples you name get this value."
-                : ScopeOf(column, table.SampleCount),
-            SubmitLabel = "Save",
-            Fields = forSamples && chosen is null
-                ? [new TextField(Samples, $"Samples (1 to {table.SampleCount}, for example 1-3, 5)") { IsRequired = true }, .. fields]
-                : fields,
-            Submit = async (values, token) =>
-            {
-                var value = !isStructured ? values.Text(Value)
-                    : keys is not null ? SdrfSyntax.Format(keys, key => values.Text(key))
-                    : string.Create(CultureInfo.InvariantCulture, $"{Whole(values, Years)}Y{Whole(values, Months)}M{Whole(values, Days)}D");
-                return new EditResult { Changed = await SaveValueAsync(columnId, forSamples ? SamplesIn(values) : null, value, token).ConfigureAwait(false) };
-            },
-            Check = values => forSamples && SamplesIn(values).Count == 0 ? $"Enter sample numbers from 1 to {table.SampleCount}."
-                : isStructured && isAge
-                && new[] { Years, Months, Days }.Any(key => values.Number(key) is < 0 or > 1000 || (values.Number(key) is { } part && !double.IsInteger(part)))
-                ? "Enter the age in whole numbers."
-                : null,
-        };
-
-        IReadOnlyList<int> SamplesIn(FormValues values) => chosen is { } only ? [only] : ChosenSamples(values, table);
+        var template = (await source.OfflineTerms.TemplatesAsync([column.Name], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(column.Name);
+        var rules = ColumnRules.Of(column, template);
+        return ColumnValueForm.Open(
+            column, rules, table.SampleCount, forSamples, sample, favourites, (isModification, match) => SearchFor(column, rules, isModification, match),
+            (samples, value, token) => SaveValueAsync(columnId, samples, value, token));
     }
 
     public EditForm AddColumn(long tableId) => new()
@@ -104,9 +70,10 @@ internal sealed class MetadataForms(BrowseSource source)
             await source.OnServerAsync(
                 async (connection, services, running) =>
                 {
-                    var template = await FindTemplateAsync(connection, values.Text(Column), values.Text(Schema), running).ConfigureAwait(false);
+                    NewColumn? template = null;
                     try
                     {
+                        template = await FindTemplateAsync(connection, values.Text(Column), values.Text(Schema), running).ConfigureAwait(false);
                         await services.Columns.SendColumnAsync(
                             new AddMetadataColumnPayload(
                                 tableId, template.ColumnName, template.ColumnType, template.OntologyType, template.DefaultValue),
@@ -114,6 +81,12 @@ internal sealed class MetadataForms(BrowseSource source)
                     }
                     catch (ApiTransportException)
                     {
+                        template ??= await FindTemplateOfflineAsync(values.Text(Column), values.Text(Schema), running).ConfigureAwait(false);
+                        if (template is null)
+                        {
+                            throw;
+                        }
+
                         await connection.SaveAsync(context => AddLaterAsync(context, tableId, template, running), running).ConfigureAwait(false);
                         return;
                     }
@@ -379,7 +352,7 @@ internal sealed class MetadataForms(BrowseSource source)
                 cancellationToken);
 
     private static async Task AddLaterAsync(
-        NotebookContext context, long tableId, MetadataColumnTemplateDto template, CancellationToken cancellationToken)
+        NotebookContext context, long tableId, NewColumn template, CancellationToken cancellationToken)
     {
         var lowest = await context.MetadataColumns.MinAsync(row => (long?)row.ServerId, cancellationToken).ConfigureAwait(false) ?? 0;
         var last = await context.MetadataColumns
@@ -405,23 +378,18 @@ internal sealed class MetadataForms(BrowseSource source)
 
     private static string Text(long id) => id.ToString(CultureInfo.InvariantCulture);
 
-    private static int Whole(FormValues values, string key) => (int)(values.Number(key) ?? 0);
-
-    private static string ScopeOf(CachedMetadataColumn column, int sampleCount)
+    private async Task<NewColumn?> FindTemplateOfflineAsync(string name, string schema, CancellationToken cancellationToken)
     {
-        var changed = ColumnValues.SamplesWithoutOwnValue(column, sampleCount);
-        return column.Modifiers.Count == 0 || changed.Count == sampleCount ? "Applies to every sample."
-            : changed.Count == 0 ? "Every sample has its own value, so this only changes the column's default."
-            : $"Applies to {ColumnValues.Describe(changed)}. The other samples keep their own values.";
+        var known = (await source.OfflineTerms.SearchTemplatesAsync(name, cancellationToken).ConfigureAwait(false))
+            .Where(template => template.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return (schema.Length > 0 ? known.FirstOrDefault(template => schema.Equals(template.SourceSchema, StringComparison.OrdinalIgnoreCase)) : known.FirstOrDefault())
+            is { } found
+            ? new NewColumn(found.ColumnName, found.ColumnType, found.OntologyType, found.DefaultValue)
+            : null;
     }
 
-    private static RowList<FormField> AgeFields(string current)
-    {
-        var age = SdrfSyntax.ParseAge(current);
-        return [new NumberField(Years, "Years", age?.Years), new NumberField(Months, "Months", age?.Months), new NumberField(Days, "Days", age?.Days)];
-    }
-
-    private static async Task<MetadataColumnTemplateDto> FindTemplateAsync(
+    private static async Task<NewColumn> FindTemplateAsync(
         SyncConnection connection, string name, string schema, CancellationToken cancellationToken)
     {
         List<KeyValuePair<string, string>> query = [new("search", name), new("limit", Limit)];
@@ -432,8 +400,9 @@ internal sealed class MetadataForms(BrowseSource source)
 
         var found = await connection.Client.GetAsync<PaginatedResponse<MetadataColumnTemplateDto>>(
             "column-templates/", query, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return found.Results.FirstOrDefault(row => row.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase))
-            ?? throw new SyncException(schema.Length > 0
+        return found.Results.FirstOrDefault(row => row.ColumnName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } template
+            ? new NewColumn(template.ColumnName, template.ColumnType, template.OntologyType, template.DefaultValue)
+            : throw new SyncException(schema.Length > 0
                 ? $"There is no column \"{name}\" in the schema \"{schema}\"."
                 : $"There is no column template for \"{name}\". Choose a column from the list.");
     }
@@ -446,50 +415,65 @@ internal sealed class MetadataForms(BrowseSource source)
         await context.MetadataTables.FirstOrDefaultAsync(row => row.ServerId == id, cancellationToken).ConfigureAwait(false)
         ?? throw new SyncException(RowQueries.MissingRow);
 
-    private TextField ValueField(CachedMetadataColumn column, string current, IEnumerable<string> favourites)
+    private TextSearch? SearchFor(CachedMetadataColumn column, ColumnRules rules, bool isModification, OntologyMatch match)
     {
-        var rules = ColumnRules.Of(column);
-        return new TextField(Value, "Value", current)
+        return !OntologyTerms.AppliesTo(column, rules) ? null
+            : (search, cancellationToken) => WithOfflineAsync(
+                () => SearchOnServerAsync(search, cancellationToken),
+                () => source.OfflineTerms.SuggestAsync(column, rules, search, match, isModification, cancellationToken));
+
+        async Task<IReadOnlyList<SuggestedText>> SearchOnServerAsync(string search, CancellationToken cancellationToken)
         {
-            Suggestions = [.. rules.AllowedValues.Concat(favourites).Append(ColumnValues.NotApplicable).Append(ColumnValues.NotAvailable).Distinct()],
-            Search = SearchFor(column, isModification: false),
-            Warning = rules.ProblemWith,
-        };
+            IReadOnlyList<OntologySuggestionDto> found = [];
+            await source.OnServerAsync(
+                async (connection, _, running) =>
+                    found = await OntologyTerms.SearchAsync(connection, column, search, match, running).ConfigureAwait(false),
+                cancellationToken).ConfigureAwait(false);
+            return [.. found.SelectMany(term => OntologyTerms.OptionsFor(TermChoice.Of(term), isModification))];
+        }
     }
 
-    private RowList<FormField> KeyFields(CachedMetadataColumn column, RowList<SdrfKey> keys, string current)
+    private async Task<IReadOnlyList<SuggestedText>> WithOfflineAsync(
+        Func<Task<IReadOnlyList<SuggestedText>>> online, Func<Task<IReadOnlyList<SuggestedText>>> offline)
     {
-        var parsed = SdrfSyntax.Parse(current, keys);
-        return
-        [
-            .. keys.Select(key => new TextField(key.Key, key.Label, parsed.GetValueOrDefault(key.Key) ?? "")
-            {
-                Suggestions = key.Options,
-                Search = key.Key == SdrfSyntax.Name && keys == SdrfSyntax.Modification ? SearchFor(column, isModification: true) : null,
-            }),
-        ];
-    }
-
-    private TextSearch? SearchFor(CachedMetadataColumn column, bool isModification) =>
-        source.Sync is null || !OntologyTerms.AppliesTo(column)
-            ? null
-            : async (search, cancellationToken) =>
-            {
-                IReadOnlyList<OntologySuggestionDto> found = [];
-                await source.OnServerAsync(
-                    async (connection, _, running) =>
-                        found = await OntologyTerms.SearchAsync(connection, column, search, running).ConfigureAwait(false),
-                    cancellationToken).ConfigureAwait(false);
-                return [.. found.SelectMany(term => OntologyTerms.OptionsFor(term, isModification))];
-            };
-
-    private async Task<IReadOnlyList<SuggestedText>> SearchColumnsAsync(string search, CancellationToken cancellationToken)
-    {
-        if (search.Length < MinimumColumnSearch)
+        if (source.Sync is null)
         {
-            return [];
+            return await offline().ConfigureAwait(false);
         }
 
+        try
+        {
+            return await online().ConfigureAwait(false);
+        }
+        catch (ApiException)
+        {
+            if (await offline().ConfigureAwait(false) is { Count: > 0 } found)
+            {
+                return found;
+            }
+
+            throw;
+        }
+    }
+
+    private Task<IReadOnlyList<SuggestedText>> SearchColumnsAsync(string search, CancellationToken cancellationToken) =>
+        search.Length < MinimumColumnSearch
+            ? Task.FromResult<IReadOnlyList<SuggestedText>>([])
+            : WithOfflineAsync(() => SearchColumnsOnServerAsync(search, cancellationToken), () => SearchColumnsOfflineAsync(search, cancellationToken));
+
+    private async Task<IReadOnlyList<SuggestedText>> SearchColumnsOfflineAsync(string search, CancellationToken cancellationToken) =>
+    [
+        .. (await source.OfflineTerms.SearchTemplatesAsync(search, cancellationToken).ConfigureAwait(false)).Select(template =>
+            new SuggestedText(
+                template.ColumnName, template.ColumnName,
+                string.IsNullOrEmpty(template.SourceSchema) ? template.ColumnType : template.SourceSchema)
+            {
+                Fills = [new FormOption(Schema, template.SourceSchema ?? "")],
+            }),
+    ];
+
+    private async Task<IReadOnlyList<SuggestedText>> SearchColumnsOnServerAsync(string search, CancellationToken cancellationToken)
+    {
         IReadOnlyList<GroupedColumnTemplateDto> found = [];
         await source.OnServerAsync(
             async (connection, _, running) => found = (await connection.Client.GetAsync<PaginatedResponse<GroupedColumnTemplateDto>>(
@@ -554,4 +538,6 @@ internal sealed class MetadataForms(BrowseSource source)
 
         return changed;
     }
+
+    private sealed record NewColumn(string ColumnName, string ColumnType, string? OntologyType, string? DefaultValue);
 }

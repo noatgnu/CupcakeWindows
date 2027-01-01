@@ -1,16 +1,17 @@
 using Cupcake.Core.Browsing.Records;
-using Cupcake.Core.Notebooks;
+using Cupcake.Core.Metadata;
+using Cupcake.Core.Metadata.Documents;
+using Cupcake.Core.Reference;
+using Cupcake.Core.Storage;
+using Cupcake.Core.Sync;
 
 namespace Cupcake.Core.Browsing;
 
 public abstract class RecordPage
 {
-    private protected RecordPage(BrowseSource source)
+    private protected RecordPage()
     {
-        Source = source;
     }
-
-    protected BrowseSource Source { get; }
 
     public static RecordPage For(BrowseSource source, RecordLink link) => link switch
     {
@@ -23,20 +24,33 @@ public abstract class RecordPage
         RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
         RecordLink.MetadataTable(var id) => new MetadataTablePage(source, id),
         RecordLink.SamplePools(var id) => new SamplePoolsPage(source, id),
+        RecordLink.ServerTasks => new ServerTasksPage(source),
+        RecordLink.ValidationReport(var id, var again) => new ValidationReportPage(source, id, again),
         RecordLink.StoredReagent(var id) => new StoredReagentPage(source, id),
         _ => throw new ArgumentOutOfRangeException(nameof(link), link, null),
     };
 
-    public Task<DetailPage?> LoadAsync(DetailChoices choices, CancellationToken cancellationToken = default) =>
-        Source.ReadAsync((context, viewer) => ReadAsync(context, viewer, choices, cancellationToken), cancellationToken);
+    public static RecordPage ListOf(SdrfDocuments documents) => new SdrfLibraryPage(documents);
+
+    public static RecordPage For(SdrfDocuments documents, Guid documentId, ViewPreferences preferences, ReferenceStore? reference = null) =>
+        new SdrfDocumentPage(documents, documentId, preferences, new OfflineTerms(reference));
+
+    public static RecordPage For(OntologyTerm term) => new OntologyTermPage(term);
+
+    public abstract Task<DetailPage?> LoadAsync(DetailChoices choices, CancellationToken cancellationToken = default);
 
     public virtual Task RefreshAsync(DetailChoices choices, bool includesNotes, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 
+    public virtual IReadOnlyList<LiveTopic> Topics => [];
+
+    public virtual SdrfDocuments? Documents => null;
+
+    public virtual ReferenceStore? Reference => null;
+
+    public virtual Task<bool> FollowAsync(LiveEvent change, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
     public virtual void Remember(DetailChoices choices)
     {
     }
-
-    private protected abstract Task<DetailPage?> ReadAsync(
-        NotebookContext context, Viewer viewer, DetailChoices choices, CancellationToken cancellationToken);
 }

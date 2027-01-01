@@ -1,5 +1,6 @@
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Metadata.Sheets;
+using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.Core.Editing;
@@ -188,6 +189,24 @@ public abstract record RecordEdit
 
     public sealed record DeleteSamplePool(long ServerId) : RecordEdit;
 
+    public sealed record ExportTable(long ServerId) : RecordEdit;
+
+    public sealed record ImportTable(long ServerId) : RecordEdit;
+
+    public sealed record ValidateTable(long ServerId, TableValidationRequest? Previous = null) : RecordEdit;
+
+    public sealed record OpenServerTasks : RecordEdit;
+
+    public sealed record OpenValidationReport(string TaskId) : RecordEdit;
+
+    public sealed record DownloadTaskFile(string TaskId) : RecordEdit;
+
+    public sealed record RetryServerTask(string TaskId) : RecordEdit;
+
+    public sealed record RemoveServerTask(string TaskId, bool IsFinished) : RecordEdit;
+
+    public sealed record ClearServerTasks : RecordEdit;
+
     public sealed record EditColumnValue(long ServerId) : RecordEdit;
 
     public sealed record EditSampleValues(long ColumnServerId, int? Sample = null) : RecordEdit;
@@ -198,6 +217,28 @@ public abstract record RecordEdit
 
     public sealed record ReplaceInCells(SheetTable Table, long? ColumnServerId, bool InWholeTable) : RecordEdit;
 
+    public sealed record OpenSdrfDocuments : RecordEdit;
+
+    public sealed record OpenSdrfDocument(Guid Id) : RecordEdit;
+
+    public sealed record NewSdrfFromTemplate : RecordEdit;
+
+    public sealed record NewBlankSdrf : RecordEdit;
+
+    public sealed record OpenSdrfFile : RecordEdit;
+
+    public sealed record DeleteSdrfDocument(Guid Id) : RecordEdit;
+
+    public sealed record AddSdrfColumn : RecordEdit;
+
+    public sealed record RemoveSdrfColumn(long ColumnId) : RecordEdit;
+
+    public sealed record ReplaceInSdrfColumn(long ColumnId) : RecordEdit;
+
+    public sealed record AttachSdrf : RecordEdit;
+
+    public sealed record ExportSdrf : RecordEdit;
+
     public sealed record NewProject : RecordEdit;
 
     public sealed record EditProject(Guid ClientId) : RecordEdit;
@@ -205,6 +246,12 @@ public abstract record RecordEdit
     public sealed record DeleteProject(Guid ClientId) : RecordEdit;
 
     public sealed record Share(RecordLink Record) : RecordEdit;
+
+    public sealed record ShareTable(long ServerId) : RecordEdit;
+
+    public sealed record OverrideColumns(long ServerId) : RecordEdit;
+
+    public sealed record ReorderColumns(long ServerId) : RecordEdit;
 }
 
 public sealed record EditOption(string Label, RecordEdit Edit)
@@ -216,6 +263,10 @@ public sealed record EditOption(string Label, RecordEdit Edit)
 
 public sealed record EditResult(RecordLink? Opens = null, bool ClosesRecord = false)
 {
+    public RecordLink? Presents { get; init; }
+
+    public EditForm? Next { get; init; }
+
     public Uri? OpensPage { get; init; }
 
     public bool Refreshes { get; init; }
@@ -225,6 +276,14 @@ public sealed record EditResult(RecordLink? Opens = null, bool ClosesRecord = fa
     public SheetEdit? ToApply { get; init; }
 
     public EditReport? Report { get; init; }
+
+    public IFileToSave? File { get; init; }
+
+    public DocumentWindow? OpensWindow { get; init; }
+
+    public bool SendsChanges { get; init; }
 }
+
+public sealed record DocumentWindow(Guid? DocumentId = null);
 
 public sealed record EditReport(string Title, string Message);

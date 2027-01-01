@@ -82,6 +82,12 @@ public sealed class FormFields
             DayField day => CreateDay(day),
             PhotoField photo => CreatePhoto(photo),
             ShareField share => new SharePanel(share.Share),
+            ColumnMappingField mapping => new ColumnMappingList(mapping, chosen =>
+            {
+                values[mapping.Key] = chosen;
+                Changed?.Invoke();
+            }),
+            TableLinkField link => new TableLinkPanel(link),
             FileField file => CreateFile(file),
             VariationsField variations => new VariationList(variations, chosen =>
             {
@@ -172,6 +178,13 @@ public sealed class FormFields
     private NumberBox CreateNumber(NumberField field)
     {
         var box = new NumberBox { Header = field.Label, Value = field.Value ?? double.NaN };
+        if (field is { Least: { } least, Most: { } most })
+        {
+            box.Minimum = least;
+            box.Maximum = most;
+            box.SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline;
+        }
+
         box.ValueChanged += (_, _) => Changed?.Invoke();
         Commit(() => values[field.Key] = double.IsFinite(box.Value) ? box.Value : null);
         return box;

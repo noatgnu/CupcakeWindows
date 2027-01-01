@@ -181,8 +181,10 @@
             CanGoBack="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
             EditChosen="OnDetailEdit"
             LinkOpened="OnLink"
+            OffersWindow="True"
             ViewModel="{x:Bind ViewModel.Detail, Mode=OneWay}"
-            Visibility="{x:Bind ViewModel.ShowsDetail, Mode=OneWay}" />
+            Visibility="{x:Bind ViewModel.ShowsDetail, Mode=OneWay}"
+            WindowRequested="OnWindow" />
         <TextBlock
             Grid.Column="1"
             HorizontalAlignment="Center"

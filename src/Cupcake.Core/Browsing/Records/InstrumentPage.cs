@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class InstrumentPage(BrowseSource source, long serverId) : RecordPage(source)
+internal sealed class InstrumentPage(BrowseSource source, long serverId) : NotebookPage(source)
 {
     private const int MaximumBookings = 100;
     private InstrumentManagement? management;

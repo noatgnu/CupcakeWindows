@@ -3,6 +3,7 @@ using Cupcake.Core.Editing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 
 namespace Cupcake.App.Controls;
 
@@ -10,6 +11,15 @@ public sealed partial class OptionPicker : UserControl
 {
     private const int SearchableCount = 8;
     private const double ListHeight = 200;
+    private static readonly DataTemplate Detailed = (DataTemplate)XamlReader.Load(
+        """
+        <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+            <StackPanel Padding="0,6">
+                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </DataTemplate>
+        """);
     private readonly RowList<FormOption> options;
     private readonly HashSet<string> chosen;
     private readonly Action<RowList<string>> changed;
@@ -32,8 +42,16 @@ public sealed partial class OptionPicker : UserControl
         {
             MaxHeight = ListHeight,
             SelectionMode = allowsMany ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Single,
-            DisplayMemberPath = nameof(FormOption.Label),
         };
+        if (options.Any(option => option.Detail.Length > 0))
+        {
+            list.ItemTemplate = Detailed;
+        }
+        else
+        {
+            list.DisplayMemberPath = nameof(FormOption.Label);
+        }
+
         AutomationProperties.SetName(list, label);
         AutomationProperties.SetAutomationId(list, "OptionList");
         var panel = new StackPanel { Spacing = 4, Children = { new TextBlock { Text = label } } };
@@ -61,7 +79,8 @@ public sealed partial class OptionPicker : UserControl
     private void Filter(string search)
     {
         isFiltering = true;
-        var shown = options.Where(option => option.Label.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        var shown = options.Where(option => option.Label.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+            || option.Detail.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToList();
         list.ItemsSource = shown;
         foreach (var option in shown.Where(option => chosen.Contains(option.Id)))
         {

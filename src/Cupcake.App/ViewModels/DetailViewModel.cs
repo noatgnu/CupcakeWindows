@@ -4,29 +4,41 @@ using CommunityToolkit.Mvvm.Input;
 using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Networking;
+using Cupcake.Core.Sync;
+using Microsoft.UI.Dispatching;
 
 namespace Cupcake.App.ViewModels;
 
 public sealed partial class DetailViewModel : ObservableObject, IDisposable
 {
     private const string SavedCopy = "The server can't be reached, so this shows what's saved on this computer.";
-    private readonly BrowseSource source;
+    private readonly BrowseSource? source;
     private readonly RecordPage page;
-    private readonly NoteFileLoader files;
+    private readonly NoteFileLoader? files;
     private readonly Reloader reloader;
     private readonly CancellationTokenSource closing = new();
     private readonly DetailChoices selected = [];
     private RowList<DetailChoice> offered = [];
     private int refreshing;
     private bool hasResumed;
+    private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
+    private readonly Queue<LiveEvent> arrived = [];
+    private IReadOnlyList<IDisposable> subscriptions = [];
+    private bool isFollowing;
 
     public DetailViewModel(BrowseSource source, RecordLink link)
+        : this(RecordPage.For(source, link), new SheetEditor(source))
     {
         this.source = source;
-        page = RecordPage.For(source, link);
+        Window = link is RecordLink.MetadataTable or RecordLink.Protocol or RecordLink.Job or RecordLink.Session ? link : null;
         files = new NoteFileLoader(source);
+    }
+
+    public DetailViewModel(RecordPage page, SheetEditor? editor = null)
+    {
+        this.page = page;
         reloader = new Reloader(LoadAsync);
-        Sheet = new SheetViewModel(source, SheetSavedAsync);
+        Sheet = new SheetViewModel(editor, SheetSavedAsync);
     }
 
     [ObservableProperty]
@@ -51,9 +63,11 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     public partial bool IsRefreshing { get; private set; }
 
-    public bool CanRefresh => source.IsConnected && !IsRefreshing;
+    public bool CanRefresh => source is { IsConnected: true } && !IsRefreshing;
 
-    public bool HasServer => source.Sync is not null;
+    public bool HasServer => source?.Sync is not null;
+
+    public RecordLink? Window { get; }
 
     public SheetViewModel Sheet { get; }
 
@@ -84,6 +98,21 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
 
     public async Task OpenAsync()
     {
+        if (page.Documents is { } documents)
+        {
+            documents.Changed += OnStoreChanged;
+        }
+
+        if (page.Reference is { } reference)
+        {
+            reference.Changed += OnStoreChanged;
+        }
+
+        if (source?.Sync is { } sync)
+        {
+            subscriptions = [.. page.Topics.Select(topic => sync.Live.Subscribe(topic, change => dispatcher.TryEnqueue(() => Follow(change))))];
+        }
+
         await reloader.RestartAsync();
         await RefreshAsync(includesNotes: false);
     }
@@ -108,13 +137,60 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (page.Documents is { } documents)
+        {
+            documents.Changed -= OnStoreChanged;
+        }
+
+        if (page.Reference is { } reference)
+        {
+            reference.Changed -= OnStoreChanged;
+        }
+
+        foreach (var subscription in subscriptions)
+        {
+            subscription.Dispose();
+        }
+
         closing.Cancel();
         reloader.Dispose();
     }
 
+    private void OnStoreChanged() => dispatcher.TryEnqueue(Reload);
+
+    private async void Follow(LiveEvent change)
+    {
+        arrived.Enqueue(change);
+        if (isFollowing)
+        {
+            return;
+        }
+
+        isFollowing = true;
+        while (arrived.TryDequeue(out var next) && !closing.IsCancellationRequested)
+        {
+            try
+            {
+                if (await page.FollowAsync(next, closing.Token))
+                {
+                    reloader.Request();
+                }
+            }
+            catch (Exception exception) when (exception is ApiException or OperationCanceledException)
+            {
+            }
+            catch (Exception)
+            {
+                Notice = "Cupcake couldn't save the latest details. This shows what was saved before.";
+            }
+        }
+
+        isFollowing = false;
+    }
+
     private async Task RefreshAsync(bool includesNotes)
     {
-        if (!source.IsConnected || closing.IsCancellationRequested)
+        if (source is not { IsConnected: true } || closing.IsCancellationRequested)
         {
             return;
         }
@@ -250,6 +326,6 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         new DetailHeader(section.Title) { Edits = section.Edits },
         .. section.Items.Count == 0
             ? [new DetailEmpty(section.EmptyMessage)]
-            : section.Items.Select(item => item is NoteItem note ? (object)new NoteEntry(note, files) : item),
+            : section.Items.Select(item => item is NoteItem note ? (object)new NoteEntry(note, files!) : item),
     ];
 }

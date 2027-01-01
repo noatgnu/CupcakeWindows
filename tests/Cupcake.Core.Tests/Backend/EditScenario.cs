@@ -3,6 +3,7 @@ using Cupcake.Core.Browsing.Records;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Metadata.Sheets;
 using Cupcake.Core.Networking.Dtos;
+using Cupcake.Core.Networking.Metadata;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Storage;
@@ -28,7 +29,7 @@ public sealed class EditScenario
         this.backend = backend;
         this.directory = directory;
         notebook = Notebook.Open(new LocalDataPaths(directory).StandaloneNotebook);
-        sync = new NotebookSync(backend.CreateSignedInClient(), notebook);
+        sync = new NotebookSync(backend.CreateSignedInClient(), notebook, connect: BackendContext.ConnectNeverAsync);
         source = new BrowseSource(notebook, sync, () => false, new FixedClock(Now));
     }
 
@@ -201,9 +202,54 @@ public sealed class EditScenario
             (await EditAsync(new RecordEdit.ReplaceColumnValue(part), ("find", "nothing"), ("replace", "kidney"))).Report!.Message);
         await ChooseAsync(pool, "Delete Sample Pool");
         Assert.Empty((await RefreshAsync(pools)).Sections[0].Items);
+        await FilesAsync(link);
+        Assert.Equal(["kidney", "heart", "kidney"], await ValuesAsync(Part));
 
         async Task<IEnumerable<string>> ValuesAsync(string title) =>
             (await RefreshAsync(link)).Sheet!.Columns.Single(column => column.Title == title).Cells.Select(cell => cell.Value);
+    }
+
+    private async Task FilesAsync(RecordLink.MetadataTable link)
+    {
+        var tasks = new RecordLink.ServerTasks();
+        await ChooseAsync(await RefreshAsync(link), "Export", ("namesTool", true));
+        var export = Assert.IsType<EntryItem>((await FinishAsync(tasks)).Sections[0].Items[0]);
+        Assert.Equal(("Success", BadgeTone.Good), (export.Badges[0].Text, export.Badges[0].Tone));
+        var path = Path.Combine(directory, "table.sdrf.tsv");
+        using (var file = (await ChooseAsync(export, "Download")).File!)
+        {
+            Assert.EndsWith(".tsv", file.Name, StringComparison.Ordinal);
+            await file.SaveToAsync(path, backend.CancellationToken);
+        }
+
+        var text = await File.ReadAllTextAsync(path, backend.CancellationToken);
+        Assert.Contains("characteristics[organism part]", text, StringComparison.Ordinal);
+        Assert.Contains("cupcake-windows v", text, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, text.Replace("brain", "heart", StringComparison.Ordinal), backend.CancellationToken);
+        await ChooseAsync(await RefreshAsync(link), "Import SDRF", ("file", path));
+        Assert.Equal("Success", Assert.IsType<EntryItem>((await FinishAsync(tasks)).Sections[0].Items[0]).Badges[0].Text);
+
+        var report = await FinishAsync((await ChooseAsync(await RefreshAsync(link), "Validate SDRF", ("skipsOntology", true))).Presents!);
+        Assert.Equal("Needs attention", Assert.Single(report.Badges).Text);
+        Assert.Contains(report.Sections, section => section.Title.StartsWith("ms-proteomics", StringComparison.Ordinal) && section.Items.Count > 0);
+        var finished = await RefreshAsync(tasks);
+        Assert.Contains(finished.Sections[0].Items[0].Edits, option => option.Label == "View Report");
+        await ChooseAsync(finished, "Clear Completed");
+        Assert.Empty((await RefreshAsync(tasks)).Sections[0].Items);
+
+        async Task<DetailPage> FinishAsync(RecordLink watched)
+        {
+            var page = await RefreshAsync(watched);
+            while (watched is RecordLink.ServerTasks
+                ? page.Sections[0].Items[0].Edits[^1].Label == "Cancel"
+                : !page.Edits.Any())
+            {
+                await Task.Delay(500, backend.CancellationToken);
+                page = await RefreshAsync(watched);
+            }
+
+            return page;
+        }
     }
 
     private async Task JobAsync(long user, long instrument)
@@ -323,6 +369,8 @@ public sealed class EditScenario
 
         await SheetAsync(link);
         await ToolsAsync(link);
+        await ColumnsAsync(link);
+        await ShareAsync(link);
         await ChooseAsync(await RefreshAsync(link), "Remove Samples", ("samples", "2"));
         Assert.Equal("strain 1 · sample 1\nstrain 3 · sample 2", (await ColumnAsync("characteristics[organism]")).Text);
         await ChooseAsync(await RefreshAsync(link), "Edit Table", ("name", "Digest samples"), ("samples", 5.0), ("description", "Two pools"));
@@ -340,11 +388,56 @@ public sealed class EditScenario
         await form.SubmitAsync(values, backend.CancellationToken);
         Assert.Equal("strain 1", (await ColumnAsync("characteristics[organism]")).Text);
         await ChooseAsync(await ColumnAsync("characteristics[organism part]"), "Remove Column");
-        Assert.Equal("characteristics[organism]", Assert.IsType<EntryItem>(Assert.Single((await RefreshAsync(link)).Sections[1].Items)).Title);
+        Assert.Equal(
+            ["characteristics[organism]", "comment[sdrf annotation tool]"],
+            (await RefreshAsync(link)).Sections[1].Items.Cast<EntryItem>().Select(row => row.Title));
 
         async Task<EntryItem> ColumnAsync(string name) => Column(await RefreshAsync(link), name);
 
         static EntryItem Column(DetailPage page, string name) => page.Sections[1].Items.Cast<EntryItem>().Single(row => row.Detail.StartsWith($"{name} ·", StringComparison.Ordinal) || row.Title == name);
+    }
+
+    private async Task ColumnsAsync(RecordLink.MetadataTable link)
+    {
+        const string Part = "characteristics[organism part]";
+        var before = (await RefreshAsync(link)).Sheet!;
+        var path = Path.Combine(directory, "columns.tsv");
+        await File.WriteAllTextAsync(path, $"comment[notes]\t{Part}\tunused\nfirst\tlung\tx\nfirst\tlung\tx\nlast\tskin\tx\n", backend.CancellationToken);
+        var mapping = (await ChooseAsync(await RefreshAsync(link), "Override Columns from File", ("file", path), ("normalises", false))).Next!;
+        var values = mapping.CreateValues();
+        Assert.Equal(
+            "3 rows in the file, 3 samples in the table. 3 of 3 file columns will be used, 2 as new columns.", mapping.Preview!(values).Summary);
+        values["mapping"] = values.Mapping("mapping").With(2, new ColumnOverrideChoice.Ignore());
+        var preview = (await mapping.SubmitAsync(values, backend.CancellationToken)).Next!;
+        Assert.Equal(
+            ["Columns to update (1)", $"{Part} Default: lung samples 3: skin", "Columns to add (1)", "comment[notes] Default: first"],
+            preview.Preview!(preview.CreateValues()).Lines.Select(line => $"{line.Title} {line.Detail} {(line.Note.StartsWith("samples", StringComparison.Ordinal) ? line.Note : "")}".TrimEnd()));
+        var report = (await preview.SubmitAsync(preview.CreateValues(), backend.CancellationToken)).Report!;
+        Assert.StartsWith("1 updated, 1 added.", report.Message, StringComparison.Ordinal);
+        var after = (await OpenAsync(link)).Sheet!;
+        Assert.Equal(["lung", "lung", "skin"], after.Columns.Single(column => column.Title == Part).Cells.Select(cell => cell.Value));
+        var notes = after.Columns.Single(column => column.Title == "comment[notes]");
+        Assert.Equal(["first", "first", "last"], notes.Cells.Select(cell => cell.Value));
+
+        Assert.True((await ChooseAsync(await RefreshAsync(link), "Reorder by Schema")).Refreshes);
+        var ordered = (await OpenAsync(link)).Sheet!.Columns.Select(column => column.Title).ToList();
+        Assert.Equal(before.Columns.Count + 1, ordered.Count);
+        Assert.True(ordered.FindLastIndex(title => title.StartsWith("characteristics", StringComparison.Ordinal))
+            < ordered.FindIndex(title => title.StartsWith("comment", StringComparison.Ordinal)));
+        await EditAsync(new RecordEdit.RemoveMetadataColumn(notes.Id));
+    }
+
+    private async Task ShareAsync(RecordLink link)
+    {
+        var share = (await RefreshAsync(link)).Edits.Single(option => option.Label == "Share").Edit;
+        var field = Assert.IsType<TableLinkField>(Assert.Single((await FormAsync(share)).Fields));
+        Assert.Null(field.Link);
+        var address = await field.Generate(backend.CancellationToken);
+        Assert.Equal(address, Assert.IsType<TableLinkField>((await FormAsync(share)).Fields[0]).Link);
+        var shared = await backend.GetAsync<MetadataTableDto>($"shared-tables/{address.Split('/')[^1]}/");
+        Assert.Equal(Assert.IsType<RecordLink.MetadataTable>(link).ServerId, shared.Id);
+        await field.Revoke(backend.CancellationToken);
+        Assert.Null(Assert.IsType<TableLinkField>((await FormAsync(share)).Fields[0]).Link);
     }
 
     private static string Text(long id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);

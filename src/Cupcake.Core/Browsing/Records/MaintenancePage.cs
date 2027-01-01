@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class MaintenancePage(BrowseSource source, long serverId) : RecordPage(source)
+internal sealed class MaintenancePage(BrowseSource source, long serverId) : NotebookPage(source)
 {
     private const string Completed = "completed";
     private IReadOnlyList<MaintenanceLogAnnotationDto>? attachments;

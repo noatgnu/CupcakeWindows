@@ -84,6 +84,8 @@ public sealed record TableValidationTaskDto
 
     public string? TaskType { get; init; }
 
+    public long? MetadataTableId { get; init; }
+
     public required string Status { get; init; }
 
     public double? ProgressPercentage { get; init; }

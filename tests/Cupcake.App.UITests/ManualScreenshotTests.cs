@@ -122,6 +122,11 @@ public sealed class ManualScreenshotTests
         app.WaitForText("STORAGE");
         app.Press("CopyLinkButton");
         app.WaitForText("Link copied.");
+        app.ChooseItem("ShareCopies", "4");
+        app.Press("PrintLabelButton");
+        app.CancelPrinting(freezer);
+        app.Press("PrintLabelButton");
+        app.CancelPrinting(freezer);
         if (Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable) is { Length: > 0 } directory)
         {
             new ManualScreenshots(directory).Save(

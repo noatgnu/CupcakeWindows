@@ -59,6 +59,13 @@ public static class ColumnValues
             .Select(group => new MetadataColumnModifier(Join(RangesOf(group), "-", ","), group.Key)),
     ];
 
+    public static IReadOnlyList<MetadataColumnModifier> ModifiersFor(IReadOnlyDictionary<int, string> values) =>
+    [
+        .. values
+            .GroupBy(entry => entry.Value, entry => entry.Key)
+            .Select(group => new MetadataColumnModifier(Join(RangesOf(group), "-", ","), group.Key)),
+    ];
+
     public static string DefaultOf(CachedMetadataColumn column) =>
         !string.IsNullOrEmpty(column.Value) ? column.Value
         : column.NotApplicable ? NotApplicable

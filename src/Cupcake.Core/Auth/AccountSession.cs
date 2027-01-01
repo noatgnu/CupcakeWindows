@@ -1,7 +1,9 @@
 using System.Data.Common;
+using Cupcake.Core.Metadata.Documents;
 using Cupcake.Core.Networking;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Reference;
 using Cupcake.Core.Storage;
 using Cupcake.Core.Sync;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,10 @@ public sealed class AccountSession(
     private Task stoppedSync = Task.CompletedTask;
 
     public ViewPreferences Preferences => notebooks.Preferences;
+
+    public SdrfDocuments Documents => notebooks.Documents;
+
+    public ReferenceStore Reference => notebooks.Reference;
 
     public KnownAccount? ActiveAccount { get; private set; }
 
@@ -412,7 +418,9 @@ public sealed class AccountSession(
         ReplaceNotebook(notebook);
         ActiveAccount = account;
         Client = new ApiClient(httpClient, account.Instance.BaseUrl, AuthService.DeviceAuthorization(token)) { ForceOffline = worksOffline };
-        Sync = new NotebookSync(Client, notebook);
+        NotebookSync? sync = null;
+        sync = new NotebookSync(Client, notebook, change => new SdrfAttachments(notebooks.Documents, sync!).FollowAsync(change));
+        Sync = sync;
     }
 
     private void ActivateStandalone(Notebook notebook)

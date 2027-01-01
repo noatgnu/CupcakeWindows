@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class SessionPage(BrowseSource source, Guid clientId) : RecordPage(source)
+internal sealed class SessionPage(BrowseSource source, Guid clientId) : NotebookPage(source)
 {
     internal const string View = "view";
     internal const string ProtocolChoice = "protocol";
@@ -16,6 +16,45 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : RecordPa
     private const int NotesView = 1;
     private const int FoldersView = 2;
     private readonly NoteItems notes = new(source);
+
+    public override IReadOnlyList<LiveTopic> Topics => [LiveTopic.Timers, LiveTopic.Notifications];
+
+    public override async Task<bool> FollowAsync(LiveEvent change, CancellationToken cancellationToken = default)
+    {
+        if (Source.Sync is not { } sync || change is LiveEvent.TaskChanged or LiveEvent.TableChanged
+            || await SessionIdAsync(cancellationToken).ConfigureAwait(false) is not { } session)
+        {
+            return false;
+        }
+
+        if (change is LiveEvent.TranscriptChanged transcript)
+        {
+            var known = await sync.Records.SessionNotesAsync(session, cancellationToken).ConfigureAwait(false);
+            if (!known.TryGetValue(transcript.AnnotationServerId, out var note))
+            {
+                return false;
+            }
+
+            notes.Transcribing = transcript.State == TranscriptState.Started
+                ? notes.Transcribing.Append(note).ToHashSet()
+                : notes.Transcribing.Where(other => other != note).ToHashSet();
+            return true;
+        }
+
+        if (change is LiveEvent.TimerChanged timer && timer.SessionServerId != session)
+        {
+            return false;
+        }
+
+        await sync.Records.TimersAsync(clientId, cancellationToken).ConfigureAwait(false);
+        if (change is LiveEvent.Connected && notes.Transcribing.Count > 0)
+        {
+            await sync.Records.SessionNotesAsync(session, cancellationToken).ConfigureAwait(false);
+            notes.Transcribing = new HashSet<(NoteKind, long)>();
+        }
+
+        return true;
+    }
 
     public override async Task RefreshAsync(DetailChoices choices, bool includesNotes, CancellationToken cancellationToken = default)
     {
@@ -30,10 +69,7 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : RecordPa
             return;
         }
 
-        var serverId = await Source.ReadAsync(
-            (context, _) => context.Sessions.Where(row => row.ClientId == clientId).Select(row => row.ServerId).FirstOrDefaultAsync(cancellationToken),
-            cancellationToken).ConfigureAwait(false);
-        if (serverId is { } id)
+        if (await SessionIdAsync(cancellationToken).ConfigureAwait(false) is { } id)
         {
             await sync.Records.SessionFoldersAsync(id, cancellationToken).ConfigureAwait(false);
         }
@@ -54,6 +90,10 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : RecordPa
                 .OrderBy(row => serverIds.IndexOf(row.ServerId) is >= 0 and var index ? index : serverIds.Count + clientIds.IndexOf(row.ClientId)),
         ];
     }
+
+    private Task<long?> SessionIdAsync(CancellationToken cancellationToken) => Source.ReadAsync(
+        (context, _) => context.Sessions.Where(row => row.ClientId == clientId).Select(row => row.ServerId).FirstOrDefaultAsync(cancellationToken),
+        cancellationToken);
 
     private protected override async Task<DetailPage?> ReadAsync(
         NotebookContext context, Viewer viewer, DetailChoices choices, CancellationToken cancellationToken)

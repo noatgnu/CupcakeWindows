@@ -2,12 +2,16 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Cupcake.App.Services;
 using Cupcake.Core.Auth;
+using Cupcake.Core.Browsing;
+using Cupcake.Core.Metadata;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed partial class SettingsViewModel(AccountSession session, IAppNavigator navigator, SyncViewModel sync) : ObservableObject
+public sealed partial class SettingsViewModel(AccountSession session, IAppNavigator navigator, SyncViewModel sync, ReferenceDataViewModel reference, BrowseSource source) : ObservableObject
 {
     public SyncViewModel Sync { get; } = sync;
+
+    public ReferenceDataViewModel Reference { get; } = reference;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -24,6 +28,8 @@ public sealed partial class SettingsViewModel(AccountSession session, IAppNaviga
     public string AccountDetail { get; } = session.ActiveAccount is { } account
         ? $"{account.User.Username} on {account.Instance.BaseUrl.AbsoluteUri}"
         : "Your notebook stays on this computer.";
+
+    public OntologyBrowserViewModel CreateOntologyBrowser() => new(new OntologyBrowser(session.Reference, session.Preferences, source));
 
     [RelayCommand]
     private async Task SignOutAsync()

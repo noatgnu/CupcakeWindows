@@ -9,6 +9,8 @@ public sealed record AsyncTaskDto
 
     public required string TaskType { get; init; }
 
+    public string? TaskTypeDisplay { get; init; }
+
     public required string Status { get; init; }
 
     public long? MetadataTableId { get; init; }

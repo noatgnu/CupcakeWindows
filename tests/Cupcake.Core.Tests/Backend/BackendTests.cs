@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Cupcake.Core.Tests.Backend;
 
+[Collection("Backend")]
 public sealed class BackendTests
 {
     private const string ServerVariable = "CUPCAKE_TEST_SERVER";

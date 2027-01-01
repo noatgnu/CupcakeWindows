@@ -1,3 +1,5 @@
+using Cupcake.Core.Editing;
+
 namespace Cupcake.Core.Browsing;
 
 public abstract record RecordLink
@@ -23,6 +25,10 @@ public abstract record RecordLink
     public sealed record MetadataTable(long ServerId) : RecordLink;
 
     public sealed record SamplePools(long TableServerId) : RecordLink;
+
+    public sealed record ServerTasks : RecordLink;
+
+    public sealed record ValidationReport(string TaskId, RecordEdit? Again = null) : RecordLink;
 
     public sealed record StoredReagent(Guid ClientId) : RecordLink;
 

@@ -2,7 +2,12 @@ using Cupcake.Core.Browsing;
 
 namespace Cupcake.Core.Editing;
 
-public sealed class RecordEditor(BrowseSource source)
+public interface IRecordEditor
+{
+    Task<EditForm> OpenAsync(RecordEdit edit, CancellationToken cancellationToken = default);
+}
+
+public sealed class RecordEditor(BrowseSource source) : IRecordEditor
 {
     private readonly SessionForms sessions = new(source);
     private readonly NoteForms notes = new(source);
@@ -17,6 +22,8 @@ public sealed class RecordEditor(BrowseSource source)
     private readonly MetadataForms metadata = new(source);
     private readonly AutofillForms autofill = new(source);
     private readonly SamplePoolForms pools = new(source);
+    private readonly TableFileForms tableFiles = new(source);
+    private readonly TableColumnForms tableColumns = new(source, new TableFileForms(source));
     private readonly StepForms steps = new(source);
     private readonly AccessForms access = new(source);
     private readonly FolderForms folders = new(source);
@@ -113,15 +120,29 @@ public sealed class RecordEditor(BrowseSource source)
         RecordEdit.NewSamplePool(var id) => pools.NewAsync(id, cancellationToken),
         RecordEdit.EditSamplePool(var id) => pools.EditAsync(id, cancellationToken),
         RecordEdit.DeleteSamplePool(var id) => pools.DeleteAsync(id, cancellationToken),
+        RecordEdit.ExportTable(var id) => tableFiles.ExportAsync(id, cancellationToken),
+        RecordEdit.ImportTable(var id) => tableFiles.ImportAsync(id, cancellationToken),
+        RecordEdit.ValidateTable(var id, var previous) => tableFiles.ValidateAsync(id, previous, cancellationToken),
+        RecordEdit.OpenServerTasks => Task.FromResult(TableFileForms.Open(new RecordLink.ServerTasks())),
+        RecordEdit.OpenValidationReport(var id) => Task.FromResult(TableFileForms.Present(new RecordLink.ValidationReport(id))),
+        RecordEdit.DownloadTaskFile(var id) => Task.FromResult(tableFiles.Download(id)),
+        RecordEdit.RetryServerTask(var id) => Task.FromResult(tableFiles.Retry(id)),
+        RecordEdit.RemoveServerTask(var id, var isFinished) => Task.FromResult(tableFiles.Remove(id, isFinished)),
+        RecordEdit.ClearServerTasks => Task.FromResult(tableFiles.Clear()),
         RecordEdit.EditColumnValue(var id) => metadata.ValueAsync(id, forSamples: false, null, cancellationToken),
         RecordEdit.EditSampleValues(var id, var sample) => metadata.ValueAsync(id, forSamples: true, sample, cancellationToken),
         RecordEdit.FillCells(var table, var range) => Task.FromResult(SheetForms.Fill(table, range)),
-        RecordEdit.PasteCells paste => Task.FromResult(SheetForms.Paste(paste)),
+        RecordEdit.PasteCells paste => Task.FromResult(SheetForms.Paste(paste, source.OfflineTerms)),
         RecordEdit.ReplaceInCells replace => Task.FromResult(SheetForms.Replace(replace)),
+        RecordEdit.OpenSdrfDocuments => Task.FromResult(SdrfLibrary.Open(new DocumentWindow())),
+        RecordEdit.OpenSdrfDocument(var id) => Task.FromResult(SdrfLibrary.Open(new DocumentWindow(id))),
         RecordEdit.NewProject => Task.FromResult(projects.New()),
         RecordEdit.EditProject(var id) => projects.EditAsync(id, cancellationToken),
         RecordEdit.DeleteProject(var id) => projects.DeleteAsync(id, cancellationToken),
         RecordEdit.Share(var record) => sharing.OpenAsync(record, cancellationToken),
+        RecordEdit.OverrideColumns(var id) => tableColumns.OverrideAsync(id, cancellationToken),
+        RecordEdit.ReorderColumns(var id) => tableColumns.ReorderAsync(id, cancellationToken),
+        RecordEdit.ShareTable(var id) => sharing.OpenTableAsync(id, cancellationToken),
         _ => throw new ArgumentOutOfRangeException(nameof(edit), edit, null),
     };
 }

@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.WebSockets;
 using Cupcake.Core.Auth;
 using Cupcake.Core.Networking;
 
@@ -18,6 +19,12 @@ public sealed class BackendContext(HttpClient httpClient, Uri baseUrl, Cancellat
     public ApiClient CreateSignedInClient() => new(httpClient, baseUrl, authorization);
 
     public CancellationToken CancellationToken { get; } = cancellationToken;
+
+    public static async Task<WebSocket> ConnectNeverAsync(Uri address, string origin, CancellationToken cancellationToken)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        throw new WebSocketException();
+    }
 
     public async Task<DeviceTokenDto> SignInAsync()
     {

@@ -7,6 +7,11 @@ public sealed record SampleChange(int Sample, string Before, string After);
 public sealed record ColumnChange(long ColumnId, RowList<SampleChange> Samples)
 {
     public ColumnChange Reversed => this with { Samples = [.. Samples.Select(change => new SampleChange(change.Sample, change.After, change.Before))] };
+
+    internal ColumnChange WithoutNewer(IReadOnlyList<string> values) => this with
+    {
+        Samples = [.. Samples.Where(change => change.Sample <= values.Count && values[change.Sample - 1].Trim() == change.Before.Trim())],
+    };
 }
 
 public sealed record SheetEdit(string Label, RowList<ColumnChange> Columns)

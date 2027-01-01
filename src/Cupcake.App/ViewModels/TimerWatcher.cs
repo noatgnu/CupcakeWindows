@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Cupcake.Core.Browsing;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace Cupcake.App.ViewModels;
@@ -10,6 +11,7 @@ public sealed partial class TimerWatcher : ObservableObject, IDisposable
     private readonly DispatcherTimer ticks = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Reloader reloader;
     private readonly DateTimeOffset openedAt = DateTimeOffset.UtcNow;
+    private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly HashSet<(Guid, DateTimeOffset)> announced = [];
     private IReadOnlyList<RunningTimer> running = [];
 
@@ -18,6 +20,11 @@ public sealed partial class TimerWatcher : ObservableObject, IDisposable
         this.source = source;
         reloader = new Reloader(LoadAsync);
         ticks.Tick += (_, _) => Announce();
+        if (source.Sync is { } sync)
+        {
+            sync.Records.TimersRefreshed += OnTimersRefreshed;
+        }
+
         reloader.Request();
     }
 
@@ -43,9 +50,16 @@ public sealed partial class TimerWatcher : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (source.Sync is { } sync)
+        {
+            sync.Records.TimersRefreshed -= OnTimersRefreshed;
+        }
+
         ticks.Stop();
         reloader.Dispose();
     }
+
+    private void OnTimersRefreshed() => dispatcher.TryEnqueue(reloader.Request);
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

@@ -263,6 +263,133 @@ public sealed class EditMetadataTests
         app.WaitForText("yeast · samples 1, 3\ndanio rerio · samples 2, 4");
     }
 
+    [Fact]
+    public async Task ATableIsExportedImportedAndValidated()
+    {
+        var server = Environment.GetEnvironmentVariable("CUPCAKE_TEST_SERVER");
+        Assert.SkipWhen(string.IsNullOrEmpty(server), "CUPCAKE_TEST_SERVER is not set.");
+        Assert.True(new Uri(server!).IsLoopback, "This test signs in, so it only runs against a backend on this computer.");
+        var name = $"Export {Guid.NewGuid():N}"[..15];
+        await AddTemplatesAsync(new Uri(server!), name);
+        using var app = new CupcakeAppDriver();
+        app.SignIn(server!, "recorder");
+        app.Open(AppSection.Settings);
+        Retry.WhileFalse(
+            () => app.WaitFor("LastSynced").Name.StartsWith("Last synced at", StringComparison.Ordinal), TimeSpan.FromSeconds(30), throwOnTimeout: true);
+        app.Open(AppSection.Jobs);
+        app.PressEdit("New Job");
+        app.Enter("nameField", name);
+        app.Submit();
+        app.WaitForDetail(name);
+        app.PressEdit("Create from Template, Metadata Table");
+        app.SelectOption($"{name} (personal, 0 columns)");
+        app.EnterNumber("samplesField", 3);
+        app.Submit();
+        app.WaitForDetail($"{name} - Metadata");
+        app.ChooseItem("DetailPicker", "Grouped");
+        app.PressEdit("Add Column, Columns (0)");
+        app.EnterText("columnField", Column);
+        app.ChooseSuggestion(Column);
+        app.Submit();
+        app.PressEdit($"Edit Value, {Column}");
+        app.EnterText("valueField", "homo sapiens");
+        app.Submit();
+        app.WaitForText("homo sapiens · all samples");
+
+        app.ChooseEdit("Share");
+        app.Press("GenerateLinkButton");
+        app.WaitForText("Anyone with this link can view this table without signing in. They can't edit it.");
+        app.Press("CopyLinkButton");
+        app.WaitForText("Link copied.");
+        Capture("share-table", "A metadata table can be shared with a read-only link that opens without signing in.");
+        var link = app.WaitFor("TableShareLink").Patterns.Value.Pattern.Value.Value;
+        var address = new Uri(server!);
+        Assert.StartsWith($"{address.GetLeftPart(UriPartial.Authority)}/shared/", link, StringComparison.Ordinal);
+        using var visitor = new HttpClient { BaseAddress = address };
+        var shared = $"shared-tables/{link.Split('/')[^1]}/";
+        Assert.Contains("homo sapiens", await visitor.GetStringAsync(shared, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        app.Press("RevokeLinkButton");
+        app.WaitForText("Generate a read-only link anyone can open to view this table, without needing an account.");
+        using var revoked = await visitor.GetAsync(shared, TestContext.Current.CancellationToken);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, revoked.StatusCode);
+        app.Press("CloseButton");
+
+        app.ChooseEdit("Export");
+        app.WaitForText("Name Cupcake in the SDRF");
+        app.Press("PrimaryButton");
+        app.WaitForText("Check Async Tasks for progress and to download the file.");
+        app.Press("CloseButton");
+        app.ChooseEdit("Async Tasks");
+        app.PressEdit("Download, Export SDRF File");
+        var path = Path.Combine(app.OfflinePaths.Directory, "exported.sdrf.tsv");
+        Directory.CreateDirectory(app.OfflinePaths.Directory);
+        app.SaveFileAs(path);
+        var text = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        Assert.Contains("homo sapiens", text, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, text.Replace("homo sapiens", "mus musculus", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        app.Press("BackButton");
+        app.WaitForDetail($"{name} - Metadata");
+        app.ChooseEdit("Import SDRF");
+        app.Enter("FilePath", path);
+        app.Press("PrimaryButton");
+        app.WaitForText("The table updates when the server has finished. Check Async Tasks for progress.");
+        app.Press("CloseButton");
+        app.WaitForText("mus musculus · all samples");
+
+        await File.WriteAllTextAsync(
+            path, $"{Column}\tcomment[notes]\tunused\nrattus norvegicus\tfirst\tx\nrattus norvegicus\tsecond\tx\nmus musculus\tfirst\tx\n",
+            TestContext.Current.CancellationToken);
+        app.ChooseEdit("Override Columns from File");
+        app.Enter("FilePath", path);
+        app.Press("PrimaryButton");
+        app.WaitForText("3 rows in the file, 3 samples in the table. 3 of 3 file columns will be used, 2 as new columns.");
+        app.ChooseItem("ColumnTarget2", "Ignore");
+        app.WaitForText("3 rows in the file, 3 samples in the table. 2 of 3 file columns will be used, 1 as new columns.");
+        Capture("override-columns", "Each column of the file replaces a table column, becomes a new one or is ignored.");
+        app.Press("PrimaryButton");
+        app.WaitForText("Columns to add (1)");
+        Capture("override-columns-preview", "The preview lists every column that will change before anything is saved.");
+        app.Press("PrimaryButton");
+        app.WaitForText("Columns updated");
+        app.Press("CloseButton");
+        app.WaitForText("rattus norvegicus · samples 1 to 2\nmus musculus · sample 3");
+        app.ChooseEdit("Reorder by Schema");
+        app.WaitForText("Columns move into the order the chosen SDRF schemas define. Columns no schema mentions keep their order at the end.");
+        Capture("reorder-by-schema", "Columns can be put in the order the SDRF schemas define.");
+        app.Submit();
+
+        app.ChooseEdit("Validate SDRF");
+        app.WaitForText("Skip ontology lookups (faster)");
+        Capture("validate-sdrf", "Validation checks a metadata table against the SDRF schemas you pick.");
+        app.Toggle("skipsOntologyField");
+        app.Submit();
+        app.WaitForText("Needs attention");
+        Capture("sdrf-validation-report", "The validation report lists every problem with its place in the table.");
+        app.Press("PrimaryButton");
+        app.WaitForText("Skip ontology lookups (faster)");
+        app.Submit();
+        app.WaitForText("Needs attention");
+        app.CloseRecordDialog();
+        app.WaitForDetail($"{name} - Metadata");
+        app.ChooseEdit("Async Tasks");
+        app.PressFirstEdit("View Report");
+        app.WaitForText("Needs attention");
+        app.CloseRecordDialog();
+        app.WaitForText("Tasks");
+        Capture("async-tasks", "Async Tasks lists the exports, imports and validations the server is working on.");
+        app.PressEdit("Clear Completed");
+        app.WaitForText("No tasks found.");
+
+        void Capture(string file, string caption)
+        {
+            if (Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable) is { Length: > 0 } directory)
+            {
+                new ManualScreenshots(directory).Save(app.Window, "gui-windows", file, caption);
+            }
+        }
+    }
+
     private static async Task AddTemplatesAsync(Uri server, string name)
     {
         var cancellation = TestContext.Current.CancellationToken;

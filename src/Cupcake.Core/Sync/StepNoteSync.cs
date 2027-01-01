@@ -15,6 +15,13 @@ internal sealed class StepNoteSync(SyncConnection connection) : NoteSync<CachedS
     public Task PullAsync(CancellationToken cancellationToken) =>
         Connection.PullAsync<StepAnnotationDto>(Path, StoreAsync, cancellationToken);
 
+    public async Task<IReadOnlyList<StepAnnotationDto>> RefreshSessionAsync(long sessionServerId, CancellationToken cancellationToken)
+    {
+        var dtos = await Connection.GetAllAsync<StepAnnotationDto>(Path, "session", sessionServerId, cancellationToken).ConfigureAwait(false);
+        await Connection.SaveAsync(context => StoreAsync(context, dtos, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return dtos;
+    }
+
     public async Task SendTextAsync(Guid clientId, CancellationToken cancellationToken)
     {
         using var context = Connection.Notebook.CreateContext();

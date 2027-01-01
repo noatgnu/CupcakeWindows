@@ -3,6 +3,7 @@ using Cupcake.Core.Browsing;
 using Cupcake.Core.Editing;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks.Entities;
+using Cupcake.Core.Reference;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.Core.Metadata;
@@ -13,10 +14,10 @@ internal static class OntologyTerms
     private const string Limit = "10";
     private const string MassSpectrometry = "ms_unique_vocabularies";
 
-    public static bool AppliesTo(CachedMetadataColumn column) => !string.IsNullOrEmpty(column.OntologyType) || DefaultFor(column.Name) is not null;
+    public static bool AppliesTo(CachedMetadataColumn column, ColumnRules rules) => rules.OntologyType.Length > 0 || DefaultFor(column.Name) is not null;
 
     public static async Task<IReadOnlyList<OntologySuggestionDto>> SearchAsync(
-        SyncConnection connection, CachedMetadataColumn column, string search, CancellationToken cancellationToken)
+        SyncConnection connection, CachedMetadataColumn column, string search, OntologyMatch match, CancellationToken cancellationToken)
     {
         if (search.Length < MinimumSearch)
         {
@@ -29,7 +30,7 @@ internal static class OntologyTerms
                 "metadata-columns/ontology_suggestions/",
                 [
                     new("column_id", column.ServerId.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    new("search", search), new("limit", Limit), new("search_type", "icontains"),
+                    new("search", search), new("limit", Limit), new("search_type", match == OntologyMatch.StartsWith ? "istartswith" : "icontains"),
                 ],
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             if (found.Suggestions.Count > 0)
@@ -43,7 +44,7 @@ internal static class OntologyTerms
             return [];
         }
 
-        List<KeyValuePair<string, string>> query = [new("q", search), new("type", fallback.Type), new("limit", Limit), new("match", "contains")];
+        List<KeyValuePair<string, string>> query = [new("q", search), new("type", fallback.Type), new("limit", Limit), new("match", OntologySearch.NameOf(match))];
         if (fallback.TermType is { } term)
         {
             query.Add(new("custom_filters", JsonSerializer.Serialize(
@@ -54,8 +55,8 @@ internal static class OntologyTerms
             "ontology/search/suggest/", query, cancellationToken: cancellationToken).ConfigureAwait(false)).Suggestions;
     }
 
-    public static IEnumerable<SuggestedText> OptionsFor(OntologySuggestionDto term, bool isModification) =>
-        isModification ? ModificationOptions(term) : [new SuggestedText(ValueOf(term), term.DisplayName, DetailOf(term))];
+    public static IEnumerable<SuggestedText> OptionsFor(TermChoice term, bool isModification) =>
+        isModification ? ModificationOptions(term) : [new SuggestedText(ValueOf(term), term.Label, DetailOf(term))];
 
     internal static (string Type, string? TermType)? DefaultFor(string columnName) => columnName.Trim().ToLowerInvariant() switch
     {
@@ -74,37 +75,34 @@ internal static class OntologyTerms
         _ => null,
     };
 
-    private static string ValueOf(OntologySuggestionDto term)
+    private static string ValueOf(TermChoice term)
     {
-        var name = term.FullData?.Name?.Trim() ?? "";
-        var accession = term.FullData?.Accession?.Trim() ?? "";
-        return name.Length == 0 ? term.DisplayName : accession.Length == 0 ? name : $"NT={name};AC={accession}";
+        var name = term.Name?.Trim() ?? "";
+        var accession = term.Accession?.Trim() ?? "";
+        return name.Length == 0 ? term.Label : accession.Length == 0 ? name : $"NT={name};AC={accession}";
     }
 
-    private static string DetailOf(OntologySuggestionDto term) => string.Join(
-        " · ", new[] { term.FullData?.Accession, term.Description == term.DisplayName ? null : term.Description }.Where(text => !string.IsNullOrEmpty(text)));
+    private static string DetailOf(TermChoice term) => string.Join(
+        " · ", new[] { term.Accession, term.Definition == term.Label ? null : term.Definition }.Where(text => !string.IsNullOrEmpty(text)));
 
-    private static IEnumerable<SuggestedText> ModificationOptions(OntologySuggestionDto term)
+    private static IEnumerable<SuggestedText> ModificationOptions(TermChoice term)
     {
-        var data = term.FullData;
         RowList<FormOption> known =
         [
-            .. new[] { (SdrfSyntax.Accession, data?.Accession), (SdrfSyntax.Formula, data?.DeltaComposition), (SdrfSyntax.Mass, data?.DeltaMonoMass) }
+            .. new[] { (SdrfSyntax.Accession, term.Accession), (SdrfSyntax.Formula, term.Composition), (SdrfSyntax.Mass, term.Mass) }
                 .Where(field => !string.IsNullOrEmpty(field.Item2))
                 .Select(field => new FormOption(field.Item1, field.Item2!)),
         ];
-        var name = string.IsNullOrEmpty(data?.Name) ? term.DisplayName : data.Name;
-        yield return new SuggestedText(name, term.DisplayName, DetailOf(term)) { Fills = known };
-        foreach (var (_, specification) in (data?.Specifications ?? new Dictionary<string, IReadOnlyDictionary<string, string>>())
-            .Where(entry => entry.Value.GetValueOrDefault("hidden") != "1")
-            .OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        var name = string.IsNullOrEmpty(term.Name) ? term.Label : term.Name;
+        yield return new SuggestedText(name, term.Label, DetailOf(term)) { Fills = known };
+        foreach (var specification in UnimodDetails.ShownIn(term.Specifications))
         {
             var site = specification.GetValueOrDefault("site") ?? "";
             var position = specification.GetValueOrDefault("position") ?? "";
             var classification = specification.GetValueOrDefault("classification") ?? "";
             yield return new SuggestedText(
                 name,
-                term.DisplayName,
+                term.Label,
                 string.Join(" · ", new[] { site.Length > 0 ? $"Site {site}" : "", position, classification }.Where(text => text.Length > 0)))
             {
                 Fills =

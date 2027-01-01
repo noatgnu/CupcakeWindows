@@ -14,6 +14,10 @@
     <ProjectReference Include="..\..\src\Cupcake.Core\Cupcake.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Cupcake.Core.Tests\StubHandler.cs" Link="Reference\StubHandler.cs" />
+    <Compile Include="..\Cupcake.Core.Tests\Reference\ReferenceFiles.cs" Link="Reference\ReferenceFiles.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <AssemblyMetadata Include="CupcakeExecutable" Value="$([System.IO.Path]::GetFullPath('$(CupcakeExecutable)'))" />
   </ItemGroup>
 </Project>

@@ -10,17 +10,47 @@ public sealed class ViewPreferences(string filePath)
     public bool GroupsMetadataByColumn
     {
         get => Read().GroupsMetadataByColumn;
-        set
-        {
-            lock (fileLock)
-            {
-                if (Read().GroupsMetadataByColumn == value)
-                {
-                    return;
-                }
+        set => Change(current => current with { GroupsMetadataByColumn = value });
+    }
 
-                saved = new Saved(value);
-                Write(saved);
+    public bool NamesCupcakeInSdrf
+    {
+        get => Read().NamesCupcakeInSdrf;
+        set => Change(current => current with { NamesCupcakeInSdrf = value });
+    }
+
+    public IReadOnlyList<string>? OfflineOntologies
+    {
+        get => ListOf(Read().OfflineOntologies);
+        set => Change(current => current with { OfflineOntologies = TextOf(value) });
+    }
+
+    public IReadOnlyList<string>? OnlineOntologies
+    {
+        get => ListOf(Read().OnlineOntologies);
+        set => Change(current => current with { OnlineOntologies = TextOf(value) });
+    }
+
+    public bool HasOfferedReferenceData
+    {
+        get => Read().HasOfferedReferenceData;
+        set => Change(current => current with { HasOfferedReferenceData = value });
+    }
+
+    private static string[]? ListOf(string? text) => text?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    private static string? TextOf(IReadOnlyList<string>? values) => values is null ? null : string.Join(',', values);
+
+    private void Change(Func<Saved, Saved> change)
+    {
+        lock (fileLock)
+        {
+            var current = Read();
+            var changed = change(current);
+            if (changed != current)
+            {
+                saved = changed;
+                Write(changed);
             }
         }
     }
@@ -37,11 +67,11 @@ public sealed class ViewPreferences(string filePath)
     {
         try
         {
-            return JsonSerializer.Deserialize<Saved>(File.ReadAllBytes(filePath), JsonSerializerOptions.Web) ?? new Saved(false);
+            return JsonSerializer.Deserialize<Saved>(File.ReadAllBytes(filePath), JsonSerializerOptions.Web) ?? new Saved();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            return new Saved(false);
+            return new Saved();
         }
     }
 
@@ -57,5 +87,7 @@ public sealed class ViewPreferences(string filePath)
         }
     }
 
-    private sealed record Saved(bool GroupsMetadataByColumn);
+    private sealed record Saved(
+        bool GroupsMetadataByColumn = false, bool NamesCupcakeInSdrf = false, string? OfflineOntologies = null, string? OnlineOntologies = null,
+        bool HasOfferedReferenceData = false);
 }

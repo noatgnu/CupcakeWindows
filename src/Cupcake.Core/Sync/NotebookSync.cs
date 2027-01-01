@@ -15,11 +15,17 @@ public sealed class NotebookSync
     private CancellationTokenSource stopping = new();
     private Task? fullSync;
 
-    public NotebookSync(ApiClient client, Notebook notebook, AttachSdrfHandler? attachHandler = null)
+    public NotebookSync(
+        ApiClient client,
+        Notebook notebook,
+        AttachSdrfHandler? attachHandler = null,
+        LiveConnector? connect = null,
+        TimeSpan? retryPause = null)
     {
+        Live = new LiveUpdates(client, connect, retryPause);
         connection = new SyncConnection(client, notebook);
         Changes = new OutboxChanges(notebook, attachHandler);
-        services = new SyncServices(connection, Changes.NotifyAsync);
+        services = new SyncServices(connection, Live, Changes.NotifyAsync);
         Records = new RecordRefresh(connection, services);
         Notifications = new SystemNotifications(client);
         replay = new OutboxReplay(connection, services, Changes);
@@ -30,6 +36,8 @@ public sealed class NotebookSync
     public OutboxChanges Changes { get; }
 
     public RecordRefresh Records { get; }
+
+    public LiveUpdates Live { get; }
 
     public SystemNotifications Notifications { get; }
 
@@ -71,6 +79,7 @@ public sealed class NotebookSync
     public async Task StopAsync()
     {
         await stopping.CancelAsync().ConfigureAwait(false);
+        await Live.StopAsync().ConfigureAwait(false);
         await Records.StopAsync().ConfigureAwait(false);
         await gate.WaitAsync().ConfigureAwait(false);
         gate.Release();
@@ -80,6 +89,7 @@ public sealed class NotebookSync
     {
         stopping = new CancellationTokenSource();
         Records.Resume();
+        Live.Resume();
     }
 
     private void Report(SyncProgress? progress) => ProgressChanged?.Invoke(progress);

@@ -26,19 +26,27 @@ public static class EditDialog
         var content = new StackPanel { Spacing = 16 };
         AddText(content, form.Destination, "CaptionTextBlockStyle");
         AddText(content, form.Message, "BodyTextBlockStyle");
+        var preview = form.Preview is null ? null : new PreviewPanel();
+        if (preview is not null && form.ShowsPreviewFirst)
+        {
+            content.Children.Add(preview);
+        }
+
         foreach (var field in fields.Views)
         {
             content.Children.Add(field);
         }
 
         content.Children.Add(problem);
-        var preview = form.Preview is null ? null : new PreviewPanel();
-        if (preview is not null)
+        var progress = new ProgressBar { IsIndeterminate = true, Visibility = Visibility.Collapsed };
+        AutomationProperties.SetName(progress, "Working");
+        content.Children.Add(progress);
+        if (preview is not null && !form.ShowsPreviewFirst)
         {
             content.Children.Add(preview);
         }
 
-        if (form.Fields.Count > 0)
+        if (form.Fields.Count > 0 || preview is not null)
         {
             content.MinWidth = FormWidth;
         }
@@ -56,8 +64,10 @@ public static class EditDialog
         AutomationProperties.SetAutomationId(dialog, "EditDialog");
         EditResult? result = null;
         var isSaving = false;
+        using var leaving = new CancellationTokenSource();
+        var previews = 0;
         dialog.Opened += (_, _) => fields.FocusFirst();
-        dialog.Closing += (_, closing) => closing.Cancel = isSaving;
+        dialog.Closing += (_, closing) => closing.Cancel = isSaving && !form.CanLeave;
         dialog.PrimaryButtonClick += async (_, click) => await SubmitAsync(click, choseOther: false);
         dialog.SecondaryButtonClick += async (_, click) => await SubmitAsync(click, choseOther: true);
         if (preview is not null)
@@ -67,11 +77,22 @@ public static class EditDialog
         }
 
         await dialog.ShowAsync();
+        leaving.Cancel();
         return result;
 
         async Task ShowPreviewAsync()
         {
+            var request = ++previews;
             await fields.CommitAsync();
+            if (form.Prepare is { } prepare)
+            {
+                await prepare(values, CancellationToken.None);
+                if (request != previews)
+                {
+                    return;
+                }
+            }
+
             var shown = form.Preview!(values);
             preview!.Show(shown);
             dialog.PrimaryButtonText = shown.SubmitLabel.Length > 0 ? shown.SubmitLabel : form.SubmitLabel;
@@ -91,6 +112,7 @@ public static class EditDialog
             values.ChoseOther = choseOther;
             problem.IsOpen = false;
             dialog.IsPrimaryButtonEnabled = false;
+            progress.Visibility = form.CanLeave ? Visibility.Visible : Visibility.Collapsed;
             try
             {
                 await fields.CommitAsync();
@@ -101,7 +123,7 @@ public static class EditDialog
                 else
                 {
                     fields.IsEnabled = false;
-                    result = await form.SubmitAsync(values);
+                    result = await form.SubmitAsync(values, leaving.Token);
                 }
             }
             catch (ConfirmationNeededException confirmation)
@@ -116,6 +138,7 @@ public static class EditDialog
             }
 
             isSaving = false;
+            progress.Visibility = Visibility.Collapsed;
             fields.IsEnabled = true;
             dialog.IsPrimaryButtonEnabled = true;
             if (result is not null)

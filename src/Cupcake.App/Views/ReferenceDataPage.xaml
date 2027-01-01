@@ -1,0 +1,98 @@
+<Page
+    x:Class="Cupcake.App.Views.ReferenceDataPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Cupcake.App.Controls"
+    xmlns:viewModels="using:Cupcake.App.ViewModels">
+    <Grid Padding="36,24,36,0" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                AutomationProperties.AutomationId="BackToSettings"
+                AutomationProperties.Name="Back to Settings"
+                Click="OnBack"
+                Style="{StaticResource NavigationBackButtonNormalStyle}" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="SectionTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="Offline Ontology Data" />
+            <Button
+                Grid.Column="2"
+                AutomationProperties.AutomationId="ImportAllOntologyButton"
+                Command="{x:Bind ViewModel.ImportAllCommand}"
+                Content="Import All"
+                IsEnabled="{x:Bind ViewModel.CanImportAll, Mode=OneWay}" />
+        </Grid>
+        <StackPanel Grid.Row="1" Spacing="8">
+            <InfoBar
+                Title="Couldn't import"
+                AutomationProperties.AutomationId="ReferenceDataError"
+                IsOpen="{x:Bind ViewModel.HasError, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Severity="Error" />
+            <StackPanel Orientation="Horizontal" Spacing="12" Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}">
+                <ProgressRing Width="16" Height="16" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock Text="Loading available ontology data…" />
+            </StackPanel>
+        </StackPanel>
+        <ListView
+            Grid.Row="2"
+            AutomationProperties.AutomationId="ReferenceDataList"
+            AutomationProperties.Name="Offline Ontology Data"
+            ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+            SelectionMode="None">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="IsTabStop" Value="False" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:ReferenceRowViewModel">
+                    <Grid Padding="0,8" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{x:Bind Title}" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Detail}" />
+                            <TextBlock
+                                AutomationProperties.AutomationId="ReferenceDataStatus"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Status, Mode=OneWay}"
+                                Visibility="{x:Bind controls:Show.IfText(Status), Mode=OneWay}" />
+                            <ProgressBar
+                                AutomationProperties.Name="{x:Bind Title}"
+                                Visibility="{x:Bind ShowsProgress, Mode=OneWay}"
+                                Value="{x:Bind Percent, Mode=OneWay}" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ImportOntologyButton"
+                            AutomationProperties.Name="{x:Bind ActionName, Mode=OneWay}"
+                            Click="OnImport"
+                            Content="{x:Bind Action, Mode=OneWay}"
+                            IsEnabled="{x:Bind CanImport, Mode=OneWay}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>

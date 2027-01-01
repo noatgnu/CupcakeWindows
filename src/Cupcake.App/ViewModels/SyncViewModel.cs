@@ -30,6 +30,8 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
         }
     }
 
+    public event Action? Edited;
+
     public bool IsAvailable => sync is not null;
 
     public bool WorksOffline
@@ -121,7 +123,11 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
 
     public Task ShowChangesAsync() => RunAsync(_ => Task.CompletedTask);
 
-    public Task ReplayAsync() => RunAsync(SendAsync);
+    public Task ReplayAsync()
+    {
+        Edited?.Invoke();
+        return RunAsync(SendAsync);
+    }
 
     [RelayCommand]
     public Task RetryAllAsync() => RunAsync(async active =>

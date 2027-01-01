@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.WindowsRuntime;
+using Cupcake.App.Services;
 using Cupcake.Core.Editing;
 using Microsoft.UI;
 using Microsoft.UI.Text;
@@ -8,7 +9,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Windows.Storage.Pickers;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
 
@@ -20,11 +20,16 @@ public sealed partial class SharePanel : UserControl
     private const double QuietZone = 4;
     private const double LabelWidth = 420;
     private const double PrintDpi = 300;
+    private const double SheetMargin = 48;
+    private const double SheetGap = 20;
+    private const int SheetColumns = 2;
+    private const int SheetRows = 4;
+    private static readonly int[] SheetCounts = [1, 2, 4, SheetColumns * SheetRows];
     private readonly ShareLabel share;
     private readonly ComboBox format = new() { Header = "Link", HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox address = new() { IsReadOnly = true, TextWrapping = TextWrapping.Wrap };
-    private readonly Border code = new() { Width = CodeSize, Height = CodeSize };
-    private readonly Border label;
+    private readonly ComboBox copies = new() { Header = "Labels on sheet", MinWidth = 160 };
+    private readonly Border label = new() { HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock result = new() { TextWrapping = TextWrapping.Wrap };
 
     public SharePanel(ShareLabel share)
@@ -34,7 +39,7 @@ public sealed partial class SharePanel : UserControl
         AutomationProperties.SetAutomationId(format, "ShareFormat");
         AutomationProperties.SetAutomationId(address, "ShareLink");
         AutomationProperties.SetName(address, "Share link");
-        AutomationProperties.SetName(code, "QR code");
+        AutomationProperties.SetAutomationId(copies, "ShareCopies");
         AutomationProperties.SetAutomationId(result, "ShareResult");
         AutomationProperties.SetLiveSetting(result, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         foreach (var link in share.Links)
@@ -42,11 +47,19 @@ public sealed partial class SharePanel : UserControl
             format.Items.Add(link.Label);
         }
 
-        label = CreateLabel();
+        foreach (var count in SheetCounts)
+        {
+            copies.Items.Add(count == SheetColumns * SheetRows ? $"{count} (Full Sheet)" : $"{count}");
+        }
+
+        copies.SelectedIndex = 0;
         var copy = CreateButton("Copy Link", "CopyLinkButton");
         copy.Click += (_, _) => Copy();
         var save = CreateButton("Save Label as Picture…", "SaveLabelButton");
         save.Click += async (_, _) => await SaveAsync();
+        var print = CreateButton("Print…", "PrintLabelButton");
+        print.VerticalAlignment = VerticalAlignment.Bottom;
+        print.Click += async (_, _) => await PrintAsync();
         Content = new StackPanel
         {
             Spacing = 12,
@@ -54,6 +67,7 @@ public sealed partial class SharePanel : UserControl
             {
                 format, address, label,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { copy, save } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { copies, print } },
                 result,
             },
         };
@@ -75,6 +89,13 @@ public sealed partial class SharePanel : UserControl
         Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
         Foreground = new SolidColorBrush(Colors.Black), FontWeight = isStrong ? FontWeights.SemiBold : FontWeights.Normal,
         Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed,
+    };
+
+    private static TextBlock CreateHeading(string text, double size, bool isStrong, HorizontalAlignment alignment) => new()
+    {
+        Text = text, FontSize = size, HorizontalAlignment = alignment, VerticalAlignment = VerticalAlignment.Center,
+        TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Colors.Black),
+        FontWeight = isStrong ? FontWeights.SemiBold : FontWeights.Normal,
     };
 
     private static UIElement Draw(string text)
@@ -102,6 +123,8 @@ public sealed partial class SharePanel : UserControl
 
     private Border CreateLabel()
     {
+        var code = new Border { Width = CodeSize, Height = CodeSize, Child = Draw(Link) };
+        AutomationProperties.SetName(code, "QR code");
         var text = new StackPanel
         {
             Spacing = 4, VerticalAlignment = VerticalAlignment.Center,
@@ -128,25 +151,72 @@ public sealed partial class SharePanel : UserControl
         };
     }
 
+    private Grid CreateSheet(Size paper, int count)
+    {
+        var sheet = new Grid
+        {
+            Width = paper.Width, Height = paper.Height, Padding = new Thickness(SheetMargin), RowSpacing = SheetGap, ColumnSpacing = SheetGap,
+            Background = new SolidColorBrush(Colors.White), RowDefinitions = { new RowDefinition { Height = GridLength.Auto } },
+        };
+        for (var row = 0; row < SheetRows; row++)
+        {
+            sheet.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        }
+
+        for (var column = 0; column < SheetColumns; column++)
+        {
+            sheet.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+
+        sheet.Children.Add(CreateHeading(share.Title, 20, true, HorizontalAlignment.Left));
+        var pages = CreateHeading("Page 1 of 1", 13, false, HorizontalAlignment.Right);
+        Grid.SetColumn(pages, 1);
+        sheet.Children.Add(pages);
+        for (var index = 0; index < count; index++)
+        {
+            var card = new Grid
+            {
+                Children =
+                {
+                    new Microsoft.UI.Xaml.Shapes.Rectangle
+                    {
+                        RadiusX = 12, RadiusY = 12, Stroke = new SolidColorBrush(Colors.Gray), StrokeDashArray = [4, 3],
+                    },
+                    new Viewbox { Margin = new Thickness(8), Child = CreateLabel() },
+                },
+            };
+            Grid.SetRow(card, 1 + (index / SheetColumns));
+            Grid.SetColumn(card, index % SheetColumns);
+            sheet.Children.Add(card);
+        }
+
+        return sheet;
+    }
+
     private void Show()
     {
         address.Text = Link;
-        code.Child = Draw(Link);
+        label.Child = CreateLabel();
         result.Text = "";
     }
 
-    private void Copy()
+    private void Copy() => result.Text = ClipboardText.Copy(Link);
+
+    private async Task PrintAsync()
     {
-        var package = new DataPackage();
-        package.SetText(Link);
+        result.Text = "";
         try
         {
-            Clipboard.SetContent(package);
-            result.Text = "Link copied.";
+            var count = SheetCounts[copies.SelectedIndex];
+            if (await LabelPrinter.PrintAsync(
+                XamlRoot.ContentIslandEnvironment.AppWindowId, share.Title, paper => CreateSheet(paper, count)))
+            {
+                result.Text = "Sent to the printer.";
+            }
         }
         catch (Exception)
         {
-            result.Text = "Another app is using the clipboard. Try again.";
+            result.Text = "Windows couldn't print the label.";
         }
     }
 
