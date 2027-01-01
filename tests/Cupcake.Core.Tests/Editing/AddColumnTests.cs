@@ -83,8 +83,36 @@ public sealed class AddColumnTests : IDisposable
         harness.On("GET column-templates/11/", "{}", HttpStatusCode.NotFound);
         await SaveTableAsync(11);
         Assert.NotNull((await SubmitAsync(Organism)).Next);
-        Assert.NotNull((await SubmitAsync(Organism)).Next);
-        Assert.Single(harness.Requests, request => request.Route == "GET column-templates/11/");
+        harness.On("GET column-templates/11/", Template(11, "characteristics[sex]", "human", 7));
+        Assert.Null((await SubmitAsync(Organism)).Next);
+        Assert.Contains("\"template_id\":21", SentBody(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefreshWorksWhenTheSchemasCannotBeRead(bool isReachable)
+    {
+        harness.On("GET column-templates/11/", (_, _) =>
+            isReachable ? StubHandler.Json("{}", HttpStatusCode.InternalServerError) : SyncHarness.NoConnection());
+        await SaveTableAsync(null);
+        await harness.Sync.Records.MetadataTableAsync(2, Cancellation);
+        Assert.Equal(11, await harness.ReadAsync(
+            context => context.MetadataColumns.Where(row => row.ServerId == 5).Select(row => row.TemplateServerId).SingleAsync(Cancellation)));
+        Assert.Null((await SubmitAsync(Organism, "human")).Next);
+        Assert.Contains("\"template_id\":21", SentBody(), StringComparison.Ordinal);
+        Assert.Empty(await harness.EntriesAsync());
+    }
+
+    [Fact]
+    public async Task AnAddedColumnIsNotReportedAsFailedWhenTheTableCannotBeReadAgain()
+    {
+        await SaveTableAsync(11);
+        harness.On("GET metadata-tables/2/", "{}", HttpStatusCode.InternalServerError);
+        Assert.Null((await SubmitAsync(Organism)).Next);
+        Assert.Contains(6, await harness.ReadAsync(context => context.MetadataColumns.Select(row => row.ServerId).ToListAsync(Cancellation)));
+        Assert.Single(harness.Requests, request => request.Route == Add);
+        Assert.Empty(await harness.EntriesAsync());
     }
 
     [Theory]

@@ -126,6 +126,17 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
 
     public async Task LearnSchemasAsync(long tableServerId, CancellationToken cancellationToken)
     {
+        try
+        {
+            await ReadSchemasAsync(tableServerId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException)
+        {
+        }
+    }
+
+    private async Task ReadSchemasAsync(long tableServerId, CancellationToken cancellationToken)
+    {
         using var context = connection.Notebook.CreateContext();
         var unknown = (await context.MetadataColumns
             .Where(column => column.MetadataTableServerId == tableServerId && column.TemplateServerId != null)
@@ -136,7 +147,9 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             .ConfigureAwait(false)).ToHashSet();
         while (unknown.Count > 0)
         {
-            var learned = await ReadSchemaAsync(unknown.Min(), cancellationToken).ConfigureAwait(false);
+            var next = unknown.Min();
+            unknown.Remove(next);
+            var learned = await ReadSchemaAsync(next, cancellationToken).ConfigureAwait(false);
             await connection.SaveAsync(
                 async save =>
                 {
@@ -166,7 +179,7 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
         }
         catch (ApiHttpException problem) when (problem.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
         {
-            return new() { [templateId] = "" };
+            return [];
         }
 
         IReadOnlyList<MetadataColumnTemplateDto> related = template.Schema is { } schema

@@ -108,7 +108,13 @@ internal sealed class AddColumnForm(BrowseSource source, long tableId)
                 return;
             }
 
-            await services.Columns.RefreshTableAsync(tableId, null, running).ConfigureAwait(false);
+            try
+            {
+                await services.Columns.RefreshTableAsync(tableId, null, running).ConfigureAwait(false);
+            }
+            catch (ApiException)
+            {
+            }
         },
         cancellationToken);
 
