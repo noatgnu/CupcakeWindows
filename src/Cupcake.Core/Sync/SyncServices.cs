@@ -5,8 +5,9 @@ namespace Cupcake.Core.Sync;
 internal sealed class SyncServices(SyncConnection connection, LiveUpdates live, AttachSdrfHandler attachHandler)
 {
     private readonly TranscriptionTermSync terms = new(connection);
-    private readonly ReferenceSync references = new(connection);
     private readonly AttachSdrfSync attachments = new(connection, new InstrumentJobSync(connection), attachHandler);
+
+    public ReferenceSync References { get; } = new(connection);
 
     public SessionSync Sessions { get; } = new(connection);
 
@@ -49,8 +50,8 @@ internal sealed class SyncServices(SyncConnection connection, LiveUpdates live, 
         ("instrument bookings", Instruments.PullUsageAsync),
         ("projects", Projects.PullAsync),
         ("jobs", Jobs.PullAsync),
-        ("lab groups", references.PullLabGroupsAsync),
-        ("table templates", references.PullTableTemplatesAsync),
+        ("lab groups", References.PullLabGroupsAsync),
+        ("table templates", References.PullTableTemplatesAsync),
         ("dictation terms", terms.PullAsync),
     ];
 

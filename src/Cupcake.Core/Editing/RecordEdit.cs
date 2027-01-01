@@ -227,6 +227,32 @@ public abstract record RecordEdit
 
     public sealed record NewMetadataTable : RecordEdit;
 
+    public sealed record OpenLabGroups : RecordEdit;
+
+    public sealed record OpenLabGroupInvitations : RecordEdit;
+
+    public sealed record OpenLabGroupPermissions(long GroupId) : RecordEdit;
+
+    public sealed record NewLabGroup : RecordEdit;
+
+    public sealed record EditLabGroup(long GroupId) : RecordEdit;
+
+    public sealed record LeaveLabGroup(long GroupId, string Name) : RecordEdit;
+
+    public sealed record InviteToLabGroup(long GroupId) : RecordEdit;
+
+    public sealed record AddLabGroupMembers(long GroupId) : RecordEdit;
+
+    public sealed record RemoveLabGroupMember(long GroupId, long UserId, string Person) : RecordEdit;
+
+    public sealed record EditLabGroupPermission(long GroupId, long UserId, string Person) : RecordEdit;
+
+    public sealed record CancelLabGroupInvitation(long InvitationId, string Email) : RecordEdit;
+
+    public sealed record AcceptLabGroupInvitation(long InvitationId) : RecordEdit;
+
+    public sealed record DeclineLabGroupInvitation(long InvitationId, string Name) : RecordEdit;
+
     public sealed record DeleteMetadataTable(long ServerId, string Name) : RecordEdit;
 
     public sealed record NewColumnTemplate : RecordEdit;

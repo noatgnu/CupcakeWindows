@@ -1,0 +1,383 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2027-01-01T21:19:31.829256+00:00\", \"last_login\": \"2027-01-01T21:20:40.042440+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":15,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2027-01-01T21:20:40.056120Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/",
+      "RequestBody": "{\"name\":\"Group own\",\"description\":\"Mass spectrometry\",\"allow_member_invites\":true,\"allow_process_jobs\":true}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":5,\"name\":\"Group own\",\"description\":\"Mass spectrometry\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.109329Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":5,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:32.344523Z\",\"updated_at\":\"2027-01-01T21:20:32.344529Z\"},{\"id\":5,\"name\":\"Group own\",\"description\":\"Mass spectrometry\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.109329Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:17.289033Z\",\"updated_at\":\"2027-01-01T21:20:17.289039Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:58.928806Z\",\"updated_at\":\"2027-01-01T21:19:58.928811Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:52.997406Z\",\"updated_at\":\"2027-01-01T21:19:52.997412Z\"}]}"
+    },
+    {
+      "Method": "PATCH",
+      "PathAndQuery": "/api/v1/lab-groups/5/",
+      "RequestBody": "{\"name\":\"Group own\",\"description\":\"\",\"allow_member_invites\":false,\"allow_process_jobs\":true}",
+      "Status": 200,
+      "ResponseBody": "{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/?lab_group=5&status=pending&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/users/?search=colleague",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/5/add_member/",
+      "RequestBody": "{\"user_id\":2}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Successfully added colleague to Group own\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/users/?search=colleague",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.113570Z\",\"updated_at\":\"2027-01-01T21:20:40.113576Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&user=2",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-group-permissions/",
+      "RequestBody": "{\"user\":2,\"lab_group\":5,\"can_view\":true,\"can_invite\":true,\"can_manage\":false,\"can_process_jobs\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":false,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.726926Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.113570Z\",\"updated_at\":\"2027-01-01T21:20:40.113576Z\"},{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":false,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.726926Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.113570Z\",\"updated_at\":\"2027-01-01T21:20:40.113576Z\"},{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":false,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.726926Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&user=2",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":false,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.726926Z\"}]}"
+    },
+    {
+      "Method": "PATCH",
+      "PathAndQuery": "/api/v1/lab-group-permissions/6/",
+      "RequestBody": "{\"can_view\":true,\"can_invite\":false,\"can_manage\":false,\"can_process_jobs\":true}",
+      "Status": 200,
+      "ResponseBody": "{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":false,\"can_manage\":false,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.825065Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-permissions/?lab_group=5&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":5,\"user\":1,\"user_username\":\"recorder\",\"user_display_name\":\"Rec Order\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.113570Z\",\"updated_at\":\"2027-01-01T21:20:40.113576Z\"},{\"id\":6,\"user\":2,\"user_username\":\"colleague\",\"user_display_name\":\"colleague\",\"lab_group\":5,\"lab_group_name\":\"Group own\",\"can_view\":true,\"can_invite\":false,\"can_manage\":false,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:43.726921Z\",\"updated_at\":\"2027-01-01T21:20:43.825065Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/5/invite_user/",
+      "RequestBody": "{\"invited_email\":\"newcomer@example.org\",\"message\":\"Join us\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":2,\"lab_group\":5,\"lab_group_name\":\"Group own\",\"inviter\":1,\"inviter_name\":\"Rec Order\",\"invited_user\":null,\"invited_email\":\"newcomer@example.org\",\"status\":\"pending\",\"message\":\"Join us\",\"invitation_token\":\"0LK7uD2zIpo4myWaGFJWiZHPQQ5N2S1Mz3YYn3smETalwqc7GcDxNl3xIb7XSeDO\",\"expires_at\":\"2027-01-08T21:20:43.891786Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:43.892018Z\",\"updated_at\":\"2027-01-01T21:20:43.892021Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":2,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:38.792696Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/?lab_group=5&status=pending&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":2,\"lab_group\":5,\"lab_group_name\":\"Group own\",\"inviter\":1,\"inviter_name\":\"Rec Order\",\"invited_user\":null,\"invited_email\":\"newcomer@example.org\",\"status\":\"pending\",\"message\":\"Join us\",\"invitation_token\":\"0LK7uD2zIpo4myWaGFJWiZHPQQ5N2S1Mz3YYn3smETalwqc7GcDxNl3xIb7XSeDO\",\"expires_at\":\"2027-01-08T21:20:43.891786Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:43.892018Z\",\"updated_at\":\"2027-01-01T21:20:43.892021Z\"}]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-group-invitations/2/cancel_invitation/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Invitation to newcomer@example.org has been cancelled\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/5/remove_member/",
+      "RequestBody": "{\"user_id\":2}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Successfully removed colleague from Group own\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/5/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/?lab_group=5&status=pending&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"colleague\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-4\", \"refresh_token\": \"recorded-refresh_token-5\", \"user\": {\"id\": 2, \"username\": \"colleague\", \"email\": \"colleague@example.org\", \"first_name\": \"\", \"last_name\": \"\", \"is_staff\": false, \"is_superuser\": false, \"date_joined\": \"2027-01-01T21:19:32.018128+00:00\", \"last_login\": \"2027-01-01T21:20:44.222512+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/",
+      "RequestBody": "{\"name\":\"Group joined\",\"allow_member_invites\":true,\"allow_process_jobs\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":6,\"name\":\"Group joined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":6,\"name\":\"Group joined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:44.237785Z\",\"updated_at\":\"2027-01-01T21:20:44.237792Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/6/invite_user/",
+      "RequestBody": "{\"invited_email\":\"recorder@example.org\",\"message\":\"Welcome\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":3,\"lab_group\":6,\"lab_group_name\":\"Group joined\",\"inviter\":2,\"inviter_name\":\"colleague\",\"invited_user\":null,\"invited_email\":\"recorder@example.org\",\"status\":\"pending\",\"message\":\"Welcome\",\"invitation_token\":\"TF1Ngt2wQMq5GSgmu1r4bWXGdpLjuXrUo8q7r466FJpaHbc90fktMluS13NpzSgy\",\"expires_at\":\"2027-01-08T21:20:44.262787Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:44.262910Z\",\"updated_at\":\"2027-01-01T21:20:44.262912Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/",
+      "RequestBody": "{\"name\":\"Group declined\",\"allow_member_invites\":true,\"allow_process_jobs\":false}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":7,\"name\":\"Group declined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":7,\"name\":\"Group declined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":false,\"created_at\":\"2027-01-01T21:20:44.276051Z\",\"updated_at\":\"2027-01-01T21:20:44.276057Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/7/invite_user/",
+      "RequestBody": "{\"invited_email\":\"recorder@example.org\",\"message\":\"Welcome\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":4,\"lab_group\":7,\"lab_group_name\":\"Group declined\",\"inviter\":2,\"inviter_name\":\"colleague\",\"invited_user\":null,\"invited_email\":\"recorder@example.org\",\"status\":\"pending\",\"message\":\"Welcome\",\"invitation_token\":\"YmrjUVLvYRWV7FM0bDUC7JlgjUXMBzCLzQIsc5eVygNyPvQ9stDCkh9cG4jz3Q4s\",\"expires_at\":\"2027-01-08T21:20:44.301107Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:44.301214Z\",\"updated_at\":\"2027-01-01T21:20:44.301217Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/my_pending_invitations/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[{\"id\":4,\"lab_group\":7,\"lab_group_name\":\"Group declined\",\"inviter\":2,\"inviter_name\":\"colleague\",\"invited_user\":null,\"invited_email\":\"recorder@example.org\",\"status\":\"pending\",\"message\":\"Welcome\",\"invitation_token\":\"YmrjUVLvYRWV7FM0bDUC7JlgjUXMBzCLzQIsc5eVygNyPvQ9stDCkh9cG4jz3Q4s\",\"expires_at\":\"2027-01-08T21:20:44.301107Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:44.301214Z\",\"updated_at\":\"2027-01-01T21:20:44.301217Z\"},{\"id\":3,\"lab_group\":6,\"lab_group_name\":\"Group joined\",\"inviter\":2,\"inviter_name\":\"colleague\",\"invited_user\":null,\"invited_email\":\"recorder@example.org\",\"status\":\"pending\",\"message\":\"Welcome\",\"invitation_token\":\"TF1Ngt2wQMq5GSgmu1r4bWXGdpLjuXrUo8q7r466FJpaHbc90fktMluS13NpzSgy\",\"expires_at\":\"2027-01-08T21:20:44.262787Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:44.262910Z\",\"updated_at\":\"2027-01-01T21:20:44.262912Z\"}]"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-group-invitations/4/reject_invitation/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Invitation to join Group declined has been rejected\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/my_pending_invitations/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[{\"id\":3,\"lab_group\":6,\"lab_group_name\":\"Group joined\",\"inviter\":2,\"inviter_name\":\"colleague\",\"invited_user\":null,\"invited_email\":\"recorder@example.org\",\"status\":\"pending\",\"message\":\"Welcome\",\"invitation_token\":\"TF1Ngt2wQMq5GSgmu1r4bWXGdpLjuXrUo8q7r466FJpaHbc90fktMluS13NpzSgy\",\"expires_at\":\"2027-01-08T21:20:44.262787Z\",\"responded_at\":null,\"can_accept\":true,\"created_at\":\"2027-01-01T21:20:44.262910Z\",\"updated_at\":\"2027-01-01T21:20:44.262912Z\"}]"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-group-invitations/3/accept_invitation/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Successfully joined Group joined\",\"lab_group\":{\"id\":6,\"name\":\"Group joined\"}}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:32.344523Z\",\"updated_at\":\"2027-01-01T21:20:32.344529Z\"},{\"id\":6,\"name\":\"Group joined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":6,\"name\":\"Group joined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":2,\"sub_groups_count\":0,\"is_creator\":false,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:44.237785Z\",\"updated_at\":\"2027-01-01T21:20:44.237792Z\"},{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:17.289033Z\",\"updated_at\":\"2027-01-01T21:20:17.289039Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:58.928806Z\",\"updated_at\":\"2027-01-01T21:19:58.928811Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:52.997406Z\",\"updated_at\":\"2027-01-01T21:19:52.997412Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/my_pending_invitations/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/my_pending_invitations/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "[]"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:32.344523Z\",\"updated_at\":\"2027-01-01T21:20:32.344529Z\"},{\"id\":6,\"name\":\"Group joined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":6,\"name\":\"Group joined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":2,\"sub_groups_count\":0,\"is_creator\":false,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:44.237785Z\",\"updated_at\":\"2027-01-01T21:20:44.237792Z\"},{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:17.289033Z\",\"updated_at\":\"2027-01-01T21:20:17.289039Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:58.928806Z\",\"updated_at\":\"2027-01-01T21:19:58.928811Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:52.997406Z\",\"updated_at\":\"2027-01-01T21:19:52.997412Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":6,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:32.344523Z\",\"updated_at\":\"2027-01-01T21:20:32.344529Z\"},{\"id\":6,\"name\":\"Group joined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":6,\"name\":\"Group joined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":2,\"sub_groups_count\":0,\"is_creator\":false,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:44.237785Z\",\"updated_at\":\"2027-01-01T21:20:44.237792Z\"},{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:17.289033Z\",\"updated_at\":\"2027-01-01T21:20:17.289039Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:58.928806Z\",\"updated_at\":\"2027-01-01T21:19:58.928811Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:52.997406Z\",\"updated_at\":\"2027-01-01T21:19:52.997412Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/6/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":6,\"name\":\"Group joined\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":6,\"name\":\"Group joined\"}],\"creator\":2,\"creator_name\":\"colleague\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":2,\"sub_groups_count\":0,\"is_creator\":false,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:44.237785Z\",\"updated_at\":\"2027-01-01T21:20:44.237792Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/6/members/?direct_only=true&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":1,\"username\":\"recorder\",\"email\":\"recorder@example.org\",\"first_name\":\"Rec\",\"last_name\":\"Order\",\"is_staff\":true,\"is_superuser\":true,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:31.829256Z\",\"last_login\":\"2027-01-01T21:20:40.042440Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null},{\"id\":2,\"username\":\"colleague\",\"email\":\"colleague@example.org\",\"first_name\":\"\",\"last_name\":\"\",\"is_staff\":false,\"is_superuser\":false,\"is_active\":true,\"date_joined\":\"2027-01-01T21:19:32.018128Z\",\"last_login\":\"2027-01-01T21:20:44.222512Z\",\"has_orcid\":false,\"orcid_id\":null,\"orcid_name\":null}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-group-invitations/?lab_group=6&status=pending&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/lab-groups/6/leave/",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Successfully left the lab group\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/lab-groups/my_groups/?limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":5,\"next\":null,\"previous\":null,\"results\":[{\"id\":4,\"name\":\"Favourite group\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":4,\"name\":\"Favourite group\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":false,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:32.344523Z\",\"updated_at\":\"2027-01-01T21:20:32.344529Z\"},{\"id\":5,\"name\":\"Group own\",\"description\":\"\",\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":5,\"name\":\"Group own\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":false,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:40.109320Z\",\"updated_at\":\"2027-01-01T21:20:40.171167Z\"},{\"id\":3,\"name\":\"Imaging core\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":3,\"name\":\"Imaging core\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:20:17.289033Z\",\"updated_at\":\"2027-01-01T21:20:17.289039Z\"},{\"id\":2,\"name\":\"Proteomics\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":2,\"name\":\"Proteomics\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:58.928806Z\",\"updated_at\":\"2027-01-01T21:19:58.928811Z\"},{\"id\":1,\"name\":\"Signalling\",\"description\":null,\"parent_group\":null,\"parent_group_name\":null,\"full_path\":[{\"id\":1,\"name\":\"Signalling\"}],\"creator\":1,\"creator_name\":\"Rec Order\",\"is_active\":true,\"allow_member_invites\":true,\"allow_process_jobs\":true,\"member_count\":1,\"sub_groups_count\":0,\"is_creator\":true,\"is_member\":true,\"can_invite\":true,\"can_manage\":true,\"can_process_jobs\":true,\"created_at\":\"2027-01-01T21:19:52.997406Z\",\"updated_at\":\"2027-01-01T21:19:52.997412Z\"}]}"
+    }
+  ]
+}

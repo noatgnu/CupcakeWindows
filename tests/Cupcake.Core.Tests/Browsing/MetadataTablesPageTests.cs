@@ -50,6 +50,18 @@ public sealed class MetadataTablesPageTests : IDisposable
         Assert.Empty(rows[1].Edits);
     }
 
+    [Theory]
+    [InlineData(null, "Edit, Delete")]
+    [InlineData(true, "Edit, Delete")]
+    [InlineData(false, "Edit")]
+    public async Task DeleteFollowsTheServerWhenItSaysWhoCanDelete(bool? canDelete, string offered)
+    {
+        harness.On(List, SyncHarness.Page(Table(1, "Worms", canDelete: canDelete)));
+        var page = await OpenAsync([]);
+        var row = Assert.Single((await LoadAsync(page, [])).Sections[0].Items);
+        Assert.Equal(offered, string.Join(", ", row.Edits.Select(option => option.Label)));
+    }
+
     [Fact]
     public async Task EveryFilterIsSentAndNothingIsAskedTwice()
     {
@@ -188,9 +200,9 @@ public sealed class MetadataTablesPageTests : IDisposable
 
     private static async Task<DetailPage> LoadAsync(RecordPage page, DetailChoices choices) => (await page.LoadAsync(choices, Cancellation))!;
 
-    private static string Table(long id, string name, bool canEdit = true, bool isLocked = false) => $$"""
+    private static string Table(long id, string name, bool canEdit = true, bool isLocked = false, bool? canDelete = null) => $$"""
         {"id": {{id}}, "name": "{{name}}", "description": null, "sample_count": 2, "version": "1.0", "owner_username": "colleague", "column_count": 1,
-         "sample_range": "1-2", "is_published": false, "is_locked": {{(isLocked ? "true" : "false")}}, "can_edit": {{(canEdit ? "true" : "false")}}, "columns": []}
+         "sample_range": "1-2", "is_published": false, "is_locked": {{(isLocked ? "true" : "false")}}, "can_edit": {{(canEdit ? "true" : "false")}}, "columns": []{{(canDelete is { } value ? $", \"can_delete\": {(value ? "true" : "false")}" : "")}}}
         """;
 
     private async Task<RecordPage> OpenAsync(DetailChoices choices)

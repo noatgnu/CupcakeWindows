@@ -116,6 +116,8 @@ public sealed record MetadataTableDto
 
     public required bool CanEdit { get; init; }
 
+    public bool? CanDelete { get; init; }
+
     public required IReadOnlyList<MetadataColumnDto> Columns { get; init; }
 
     public string? ShareToken { get; init; }

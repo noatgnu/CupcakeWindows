@@ -214,6 +214,10 @@ internal sealed class JobForms(BrowseSource source)
             async (connection, _, running) => members = await connection.Client.GetAllAsync<UserDto>(
                 $"lab-groups/{group}/members/", [new("direct_only", "true")], cancellationToken: running).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
+        var managesPermissions = await source.ReadAsync(
+            async (context, viewer) => viewer.IsStaff
+                || await context.LabGroups.AnyAsync(row => row.ServerId == group && row.CanManage, cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
         var assigned = job.StaffServerIds.Zip(job.StaffUsernames, (id, name) => (Id: id, Name: name))
             .Where(person => members.All(member => member.Id != person.Id));
         return new EditForm
@@ -235,6 +239,9 @@ internal sealed class JobForms(BrowseSource source)
                 {
                     EmptyMessage = "This lab group has no direct members.",
                 },
+                .. managesPermissions
+                    ? [new LinkField("permissions", "Manage Permissions…", new RecordLink.LabGroupPermissions(group))]
+                    : Array.Empty<FormField>(),
             ],
             Submit = async (values, token) =>
             {

@@ -146,13 +146,13 @@ internal sealed class MetadataTablesPage(BrowseSource source) : NotebookPage(sou
             .. table.IsLocked ? [new Badge("Locked", BadgeTone.Caution)] : Array.Empty<Badge>(),
             .. table.IsPublished ? [new Badge("Published", BadgeTone.Good)] : Array.Empty<Badge>(),
         ],
-        Edits = table.CanEdit
-            ?
-            [
-                new EditOption("Edit", new RecordEdit.EditMetadataTable(table.Id)),
-                new EditOption("Delete", new RecordEdit.DeleteMetadataTable(table.Id, table.Name)) { IsDestructive = true },
-            ]
-            : [],
+        Edits =
+        [
+            .. table.CanEdit ? [new EditOption("Edit", new RecordEdit.EditMetadataTable(table.Id))] : Array.Empty<EditOption>(),
+            .. table.CanDelete ?? table.CanEdit
+                ? [new EditOption("Delete", new RecordEdit.DeleteMetadataTable(table.Id, table.Name)) { IsDestructive = true }]
+                : Array.Empty<EditOption>(),
+        ],
     };
 
     private async Task<MetadataTableSearch> SearchForAsync(DetailChoices choices, CancellationToken cancellationToken)

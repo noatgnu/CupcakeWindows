@@ -34,6 +34,7 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
     private readonly ShareForms sharing = new(source);
     private readonly FavouriteForms favourites = new(source);
     private readonly ColumnTemplateForms columnTemplates = new(source);
+    private readonly LabGroupForms labGroups = new(source);
 
     public Task<EditForm> OpenAsync(RecordEdit edit, CancellationToken cancellationToken = default) => edit switch
     {
@@ -140,6 +141,19 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
         RecordEdit.DeleteFavourite(var id) => favourites.DeleteAsync(id, cancellationToken),
         RecordEdit.OpenColumnTemplates => Task.FromResult(ColumnTemplateForms.Open()),
         RecordEdit.OpenMetadataTables => Task.FromResult(TableFileForms.Open(new RecordLink.MetadataTables())),
+        RecordEdit.OpenLabGroups => Task.FromResult(TableFileForms.Open(new RecordLink.LabGroups())),
+        RecordEdit.OpenLabGroupInvitations => Task.FromResult(TableFileForms.Open(new RecordLink.LabGroupInvitations())),
+        RecordEdit.OpenLabGroupPermissions(var id) => Task.FromResult(TableFileForms.Open(new RecordLink.LabGroupPermissions(id))),
+        RecordEdit.NewLabGroup => Task.FromResult(labGroups.New()),
+        RecordEdit.EditLabGroup(var id) => labGroups.EditAsync(id, cancellationToken),
+        RecordEdit.LeaveLabGroup leave => Task.FromResult(labGroups.Leave(leave)),
+        RecordEdit.InviteToLabGroup(var id) => Task.FromResult(labGroups.InviteMember(id)),
+        RecordEdit.AddLabGroupMembers(var id) => labGroups.AddMembersAsync(id, cancellationToken),
+        RecordEdit.RemoveLabGroupMember remove => Task.FromResult(labGroups.RemoveMember(remove)),
+        RecordEdit.EditLabGroupPermission permission => labGroups.PermissionAsync(permission, cancellationToken),
+        RecordEdit.CancelLabGroupInvitation cancel => Task.FromResult(labGroups.CancelInvitation(cancel)),
+        RecordEdit.AcceptLabGroupInvitation(var id) => Task.FromResult(labGroups.Accept(id)),
+        RecordEdit.DeclineLabGroupInvitation decline => Task.FromResult(labGroups.Decline(decline)),
         RecordEdit.NewMetadataTable => metadata.NewTableAsync(cancellationToken),
         RecordEdit.DeleteMetadataTable delete => Task.FromResult(metadata.DeleteTable(delete)),
         RecordEdit.NewColumnTemplate => columnTemplates.NewAsync(cancellationToken),

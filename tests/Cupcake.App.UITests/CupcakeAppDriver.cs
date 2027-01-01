@@ -422,6 +422,15 @@ public sealed class CupcakeAppDriver : IDisposable
         Keyboard.Type(text);
     }
 
+    public void ChoosePerson(string automationId, string username)
+    {
+        Window.SetForeground();
+        MoveFocusTo(automationId);
+        Keyboard.Type(username);
+        WaitForSuggestion(username);
+        Keyboard.Type(VirtualKeyShort.ENTER);
+    }
+
     public void PressEnterOn(string automationId)
     {
         var item = WaitFor(automationId);

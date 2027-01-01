@@ -2,13 +2,52 @@ using Cupcake.Core.Networking;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Sync;
 
 internal sealed class ReferenceSync(SyncConnection connection)
 {
-    public Task PullLabGroupsAsync(CancellationToken cancellationToken) =>
-        connection.PullAsync<LabGroupDto>("lab-groups/my_groups/", StoreLabGroupsAsync, cancellationToken);
+    public async Task PullLabGroupsAsync(CancellationToken cancellationToken)
+    {
+        var gone = await connection.ReadAsync(
+            context => context.LabGroups.Select(row => row.ServerId).ToHashSetAsync(cancellationToken)).ConfigureAwait(false);
+        await connection.PullAsync<LabGroupDto>(
+            "lab-groups/my_groups/",
+            (context, page, token) =>
+            {
+                gone.ExceptWith(page.Select(dto => dto.Id));
+                return StoreLabGroupsAsync(context, page, token);
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (gone.Count > 0)
+        {
+            await connection.SaveAsync(context => RemoveLabGroupsAsync(context, gone, cancellationToken), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<LabGroupDto> RefreshLabGroupAsync(long id, CancellationToken cancellationToken)
+    {
+        var group = await connection.GetAsync<LabGroupDto>($"lab-groups/{id}/", cancellationToken).ConfigureAwait(false);
+        await StoreLabGroupAsync(group, cancellationToken).ConfigureAwait(false);
+        return group;
+    }
+
+    public Task StoreLabGroupAsync(LabGroupDto group, CancellationToken cancellationToken) =>
+        connection.SaveAsync(context => StoreLabGroupsAsync(context, [group], cancellationToken), cancellationToken);
+
+    public Task RemoveLabGroupAsync(long id, CancellationToken cancellationToken) =>
+        connection.SaveAsync(context => RemoveLabGroupsAsync(context, new HashSet<long> { id }, cancellationToken), cancellationToken);
+
+    public Task<IReadOnlyList<UserDto>> MembersAsync(long id, CancellationToken cancellationToken) =>
+        connection.Client.GetAllAsync<UserDto>($"lab-groups/{id}/members/", [new("direct_only", "true")], cancellationToken: cancellationToken);
+
+    public Task<IReadOnlyList<LabGroupInvitationDto>> PendingInvitationsAsync(long id, CancellationToken cancellationToken) =>
+        connection.Client.GetAllAsync<LabGroupInvitationDto>(
+            "lab-group-invitations/", [SyncConnection.Filter("lab_group", id), new("status", "pending")], cancellationToken: cancellationToken);
+
+    private static async Task RemoveLabGroupsAsync(NotebookContext context, HashSet<long> ids, CancellationToken cancellationToken) =>
+        context.RemoveRange(await context.LabGroups.Where(row => ids.Contains(row.ServerId)).ToListAsync(cancellationToken).ConfigureAwait(false));
 
     public Task PullTableTemplatesAsync(CancellationToken cancellationToken) =>
         connection.PullAsync<MetadataTableTemplateDto>("metadata-table-templates/", StoreTableTemplatesAsync, cancellationToken);
