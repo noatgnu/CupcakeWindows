@@ -54,6 +54,12 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
     public partial IReadOnlyList<ChoiceViewModel> Choices { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearch))]
+    public partial string SearchHint { get; private set; } = "";
+
+    public bool HasSearch => SearchHint.Length > 0;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]
     public partial string Notice { get; private set; } = "";
 
@@ -250,6 +256,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         if (loaded is null)
         {
             Title = "Not on this computer";
+            SearchHint = "";
             Badges = [];
             Edits = [];
             Choices = [];
@@ -261,6 +268,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         }
 
         Title = loaded.Title;
+        SearchHint = loaded.SearchHint;
         if (!loaded.Badges.SequenceEqual(Badges))
         {
             Badges = [.. loaded.Badges];

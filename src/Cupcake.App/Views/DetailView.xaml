@@ -336,6 +336,12 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <TextBox
+                AutomationProperties.AutomationId="DetailSearch"
+                AutomationProperties.Name="{x:Bind ViewModel.SearchHint, Mode=OneWay}"
+                PlaceholderText="{x:Bind ViewModel.SearchHint, Mode=OneWay}"
+                Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Visibility="{x:Bind ViewModel.HasSearch, Mode=OneWay}" />
             <InfoBar
                 AutomationProperties.AutomationId="DetailNotice"
                 IsClosable="False"

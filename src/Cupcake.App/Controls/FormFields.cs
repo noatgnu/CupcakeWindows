@@ -63,7 +63,7 @@ public sealed class FormFields
     {
         FrameworkElement view = field switch
         {
-            TextField text when text.Search is not null || text.Suggestions.Count > 0 => CreateSuggesting(text),
+            TextField text when text.Search is not null || text.SearchWith is not null || text.Suggestions.Count > 0 => CreateSuggesting(text),
             TextField text => CreateText(text),
             SwitchField toggle => CreateSwitch(toggle),
             DurationField duration => CreateDuration(duration),
@@ -92,6 +92,7 @@ public sealed class FormFields
             }),
             FavouritesField favourites => CreateFavourites(favourites),
             ProjectValuesField project => new ProjectValuesPanel(project, Set),
+            LinkField link => CreateLink(link),
             TableLinkField link => new TableLinkPanel(link),
             FileField file => CreateFile(file),
             VariationsField variations => new VariationList(variations, chosen =>
@@ -177,9 +178,24 @@ public sealed class FormFields
         Set,
         openLink);
 
+    private Button CreateLink(LinkField field)
+    {
+        var button = new Button { Content = field.Label, Visibility = openLink is null ? Visibility.Collapsed : Visibility.Visible };
+        button.Click += (_, _) => openLink?.Invoke(field.Link);
+        return button;
+    }
+
     private SuggestBox CreateSuggesting(TextField field)
     {
-        var box = new SuggestBox(field, option =>
+        var offered = field.SearchWith is not { } search ? field : field with
+        {
+            Search = async (text, cancellationToken) =>
+            {
+                await CommitAsync();
+                return await search(values, text, cancellationToken);
+            },
+        };
+        var box = new SuggestBox(offered, option =>
         {
             Set(option.Fills);
         });

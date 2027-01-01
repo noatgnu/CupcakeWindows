@@ -24,6 +24,8 @@ public sealed class BrowseSource(Notebook notebook, NotebookSync? sync, Func<boo
 
     internal OfflineTerms OfflineTerms { get; } = new(reference);
 
+    internal int ColumnTemplateChanges { get; set; }
+
     public bool IsConnected => Sync is not null && !worksOffline();
 
     public Task<string> NoteFileAsync(NoteFile file, CancellationToken cancellationToken = default) =>

@@ -31,6 +31,7 @@ internal sealed class MetadataForms(BrowseSource source)
     private const string Published = "published";
     private const string Locked = "locked";
     private const string Template = "template";
+    private const string Templates = "templates";
     private const int MinimumColumnSearch = 3;
     private const string Limit = "20";
 
@@ -73,6 +74,7 @@ internal sealed class MetadataForms(BrowseSource source)
         [
             new TextField(Column, "Column") { IsRequired = true, Search = SearchColumnsAsync },
             new TextField(Schema, "Schema (optional)"),
+            new LinkField(Templates, "Manage My Templates…", new RecordLink.ColumnTemplates()),
         ],
         Submit = async (values, token) =>
         {
@@ -110,7 +112,6 @@ internal sealed class MetadataForms(BrowseSource source)
     public async Task<EditForm> ColumnAsync(long columnId, CancellationToken cancellationToken)
     {
         var column = await ReadColumnAsync(columnId, cancellationToken).ConfigureAwait(false);
-        RowList<string> types = ["characteristics", "comment", "factor value", "source name", "special"];
         return new EditForm
         {
             Title = "Column Settings",
@@ -121,7 +122,7 @@ internal sealed class MetadataForms(BrowseSource source)
                 new ChoiceField(
                     Type,
                     "Type",
-                    [.. (types.Contains(column.Type) ? types : types.Append(column.Type)).Select(type => new FormOption(type, type))],
+                    ColumnTemplateForms.TypeOptions(column.Type),
                     column.Type) { IsRequired = true },
                 new TextField(Ontology, "Ontology type (optional)", column.OntologyType ?? ""),
                 new SwitchField(Mandatory, "Mandatory", column.Mandatory),

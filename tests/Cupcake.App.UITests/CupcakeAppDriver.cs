@@ -385,7 +385,11 @@ public sealed class CupcakeAppDriver : IDisposable
 
     public void EnterNumber(string automationId, double number) => WaitFor(automationId).Patterns.RangeValue.Pattern.SetValue(number);
 
-    public void ChooseItem(string automationId, string item) => WaitFor(automationId).AsComboBox().Select(item);
+    public void ChooseItem(string automationId, string item) => Retry.WhileNull(
+        () => WaitFor(automationId).AsComboBox().Select(item),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"{automationId} does not offer \"{item}\".");
 
     public void Type(string automationId, string text)
     {

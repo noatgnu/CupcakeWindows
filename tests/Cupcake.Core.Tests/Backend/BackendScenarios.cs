@@ -23,6 +23,7 @@ public static class BackendScenarios
             ["overrides"] = EditScenario.RunOverridesAsync,
             ["favourites"] = EditScenario.RunFavouritesAsync,
             ["history"] = EditScenario.RunHistoryAsync,
+            ["templates"] = EditScenario.RunTemplatesAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

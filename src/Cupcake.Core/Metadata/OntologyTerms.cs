@@ -55,6 +55,12 @@ internal static class OntologyTerms
             "ontology/search/suggest/", query, cancellationToken: cancellationToken).ConfigureAwait(false)).Suggestions;
     }
 
+    public static async Task<IReadOnlyList<OntologySuggestionDto>> SuggestAsync(
+        SyncConnection connection, string type, string search, CancellationToken cancellationToken) =>
+        (await connection.Client.GetAsync<OntologySuggestionsResponse>(
+            "ontology/search/suggest/", [new("q", search), new("type", type), new("limit", Limit)], cancellationToken: cancellationToken)
+            .ConfigureAwait(false)).Suggestions;
+
     public static IEnumerable<SuggestedText> OptionsFor(TermChoice term, bool isModification) =>
         isModification ? ModificationOptions(term) : [new SuggestedText(ValueOf(term), term.Label, DetailOf(term))];
 

@@ -11,6 +11,8 @@ public sealed record DetailPage(string Title, RowList<DetailSection> Sections)
 
     public RowList<EditOption> Edits { get; init; } = [];
 
+    public string SearchHint { get; init; } = "";
+
     public SheetTable? Sheet { get; init; }
 
     public bool ShowsGrid { get; init; }

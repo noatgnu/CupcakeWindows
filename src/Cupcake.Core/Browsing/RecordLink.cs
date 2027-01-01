@@ -8,7 +8,7 @@ public abstract record RecordLink
     {
     }
 
-    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites;
+    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites or ColumnTemplates;
 
     public sealed record Protocol(Guid ClientId) : RecordLink;
 
@@ -31,6 +31,12 @@ public abstract record RecordLink
     public sealed record ServerTasks : RecordLink;
 
     public sealed record Favourites : RecordLink;
+
+    public sealed record ColumnTemplates : RecordLink;
+
+    public sealed record ColumnTemplateGroup(string ColumnName, string ColumnType) : RecordLink;
+
+    public sealed record ColumnTemplateShares(long ServerId, string Name) : RecordLink;
 
     public sealed record ValidationReport(string TaskId, RecordEdit? Again = null) : RecordLink;
 

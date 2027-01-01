@@ -206,6 +206,9 @@ public sealed class EditMetadataTests
         app.WaitForDetail($"{name} - Metadata");
         app.ChooseItem("DetailPicker", "Grouped");
         app.PressEdit("Add Column, Columns (0)");
+        app.Press("templatesField");
+        app.SwitchTo("My Column Templates");
+        app.SwitchTo($"{name} - Metadata");
         app.EnterText("columnField", Column);
         app.ChooseSuggestion(Column);
         app.Submit();

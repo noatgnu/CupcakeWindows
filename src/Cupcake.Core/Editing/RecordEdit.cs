@@ -221,6 +221,24 @@ public abstract record RecordEdit
 
     public sealed record DeleteFavourite(Guid ClientId) : RecordEdit;
 
+    public sealed record OpenColumnTemplates : RecordEdit;
+
+    public sealed record NewColumnTemplate : RecordEdit;
+
+    public sealed record EditColumnTemplate(long ServerId) : RecordEdit;
+
+    public sealed record DuplicateColumnTemplate(long ServerId) : RecordEdit;
+
+    public sealed record DeleteColumnTemplate(long ServerId, string Name) : RecordEdit;
+
+    public sealed record OpenColumnTemplateShares(long ServerId, string Name) : RecordEdit;
+
+    public sealed record ShareColumnTemplate(long ServerId) : RecordEdit;
+
+    public sealed record ChangeColumnTemplateShare(long ServerId, long UserId, string Person, string Level) : RecordEdit;
+
+    public sealed record RemoveColumnTemplateShare(long ServerId, long UserId, string Person) : RecordEdit;
+
     public sealed record OpenSdrfDocuments : RecordEdit;
 
     public sealed record OpenSdrfDocument(Guid Id) : RecordEdit;

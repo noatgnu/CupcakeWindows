@@ -33,6 +33,7 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
     private readonly StoredReagentForms stock = new(source);
     private readonly ShareForms sharing = new(source);
     private readonly FavouriteForms favourites = new(source);
+    private readonly ColumnTemplateForms columnTemplates = new(source);
 
     public Task<EditForm> OpenAsync(RecordEdit edit, CancellationToken cancellationToken = default) => edit switch
     {
@@ -137,6 +138,15 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
         RecordEdit.ReplaceInCells replace => Task.FromResult(SheetForms.Replace(replace)),
         RecordEdit.OpenFavourites => Task.FromResult(FavouriteForms.Open()),
         RecordEdit.DeleteFavourite(var id) => favourites.DeleteAsync(id, cancellationToken),
+        RecordEdit.OpenColumnTemplates => Task.FromResult(ColumnTemplateForms.Open()),
+        RecordEdit.NewColumnTemplate => columnTemplates.NewAsync(cancellationToken),
+        RecordEdit.EditColumnTemplate(var id) => columnTemplates.EditAsync(id, cancellationToken),
+        RecordEdit.DuplicateColumnTemplate(var id) => Task.FromResult(columnTemplates.Duplicate(id)),
+        RecordEdit.DeleteColumnTemplate delete => Task.FromResult(columnTemplates.Delete(delete)),
+        RecordEdit.OpenColumnTemplateShares shares => Task.FromResult(ColumnTemplateForms.OpenShares(shares)),
+        RecordEdit.ShareColumnTemplate(var id) => Task.FromResult(columnTemplates.Share(id)),
+        RecordEdit.ChangeColumnTemplateShare change => Task.FromResult(columnTemplates.ChangeShare(change)),
+        RecordEdit.RemoveColumnTemplateShare remove => Task.FromResult(columnTemplates.RemoveShare(remove)),
         RecordEdit.OpenSdrfDocuments => Task.FromResult(SdrfLibrary.Open(new DocumentWindow())),
         RecordEdit.OpenSdrfDocument(var id) => Task.FromResult(SdrfLibrary.Open(new DocumentWindow(id))),
         RecordEdit.NewProject => Task.FromResult(projects.New()),

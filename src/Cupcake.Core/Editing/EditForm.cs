@@ -44,6 +44,8 @@ public sealed record TextField(string Key, string Label, string Value = "") : Fo
 
     public TextSearch? StartSearch { get; init; }
 
+    public Func<FormValues, string, CancellationToken, Task<IReadOnlyList<SuggestedText>>>? SearchWith { get; init; }
+
     public Func<string, string?>? Warning { get; init; }
 
     internal override object InitialValue => Value;
@@ -127,6 +129,11 @@ public sealed record ProjectValuesField(string Key, string Label) : FormField(Ke
 
     public required Func<string, RowList<FormOption>> Fill { get; init; }
 
+    internal override object? InitialValue => null;
+}
+
+public sealed record LinkField(string Key, string Label, RecordLink Link) : FormField(Key, Label)
+{
     internal override object? InitialValue => null;
 }
 

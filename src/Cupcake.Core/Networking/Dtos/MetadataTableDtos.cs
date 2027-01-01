@@ -324,22 +324,28 @@ public sealed record CreateColumnTemplateRequest
 {
     public required string Name { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Description { get; init; }
 
     public required string ColumnName { get; init; }
 
     public required string ColumnType { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? OntologyType { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? DefaultValue { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public int? DefaultPosition { get; init; }
 
     public string Visibility { get; init; } = "private";
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public long? LabGroup { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? Category { get; init; }
 
     public bool EnableTypeahead { get; init; } = true;

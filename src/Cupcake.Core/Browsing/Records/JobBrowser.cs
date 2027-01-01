@@ -17,6 +17,7 @@ public sealed class JobBrowser(BrowseSource source) : RecordBrowser(source)
         new EditOption("New Job", new RecordEdit.NewJob()) { IsPrimary = true },
         new EditOption("Local SDRF Files", new RecordEdit.OpenSdrfDocuments()) { IsPrimary = true },
         new EditOption("My Favourites", new RecordEdit.OpenFavourites()),
+        .. Source.Sync is null ? Array.Empty<EditOption>() : [new EditOption("My Column Templates", new RecordEdit.OpenColumnTemplates())],
     ];
 
     public override RowList<BrowseFilter> Filters =>
