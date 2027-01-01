@@ -90,6 +90,24 @@ public sealed class MetadataEditTests : IDisposable
     }
 
     [Fact]
+    public async Task UseServerLeavesOtherUnsentEditsAsTheyAre()
+    {
+        var entry = await ConflictAsync();
+        var other = Column(6);
+        other.Value = "unsent";
+        await harness.SaveAsync(other);
+        await harness.SaveAsync(context => context.EnqueueColumnValueAsync(
+            new UpdateMetadataColumnValuePayload(6, 2, "unsent", null, ColumnValueUpdateType.Default, "t1"), Cancellation));
+        harness.On("GET metadata-tables/2/", TableJson(2, ColumnJson(5, "theirs", "t9"), ColumnJson(6, "old", "t1")));
+
+        await harness.Sync.UseServerAsync(entry.Id);
+
+        Assert.NotEqual(entry.Id, Assert.Single(await harness.EntriesAsync()).Id);
+        var columns = await harness.ReadAsync(context => context.MetadataColumns.OrderBy(column => column.ServerId).ToListAsync(Cancellation));
+        Assert.Equal(["theirs", "unsent"], columns.Select(column => column.Value));
+    }
+
+    [Fact]
     public async Task UseServerKeepsTheEditWhenTheTableCannotBeFetched()
     {
         var entry = await ConflictAsync();

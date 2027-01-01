@@ -27,6 +27,7 @@ public static class BackendScenarios
             ["schemas"] = EditScenario.RunSchemasAsync,
             ["tables"] = EditScenario.RunTablesAsync,
             ["labgroups"] = EditScenario.RunLabGroupsAsync,
+            ["conflicts"] = EditScenario.RunConflictsAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Networking;
+using Cupcake.Core.Notebooks;
 using Cupcake.Core.Notebooks.Entities;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
@@ -83,11 +84,11 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RefreshAsync(long columnServerId, long? tableServerId, CancellationToken cancellationToken)
+    public async Task TakeServerValuesAsync(Guid entryId, MetadataEdit edit, CancellationToken cancellationToken)
     {
         using var context = connection.Notebook.CreateContext();
-        var table = tableServerId ?? await context.MetadataColumns
-            .Where(column => column.ServerId == columnServerId)
+        var table = edit.TableServerId ?? await context.MetadataColumns
+            .Where(column => column.ServerId == edit.ColumnServerId)
             .Select(column => (long?)column.MetadataTableServerId)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -96,9 +97,12 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             return;
         }
 
-        var dto = await connection.GetAsync<MetadataTableDto>($"metadata-tables/{table}/", cancellationToken).ConfigureAwait(false);
+        var dto = await ReadTableAsync(table.Value, cancellationToken).ConfigureAwait(false);
         await connection.SaveAsync(
-            save => MetadataRows.StoreColumnsAsync(save, dto.Id, dto.Columns, cancellationToken), cancellationToken).ConfigureAwait(false);
+            async save => await MetadataRows.StoreColumnsAsync(
+                save, dto.Id, dto.Columns, cancellationToken, await EditedColumnsAsync(save, entryId, cancellationToken).ConfigureAwait(false))
+                .ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<PaginatedResponse<MetadataTableDto>> FindTablesAsync(
@@ -159,8 +163,7 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
         await connection.SaveAsync(
             async context =>
             {
-                var entries = await context.OutboxEntries.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
-                var edited = entries.Where(MetadataEdit.IsEdit).Select(entry => MetadataEdit.From(entry).ColumnServerId).ToHashSet();
+                var edited = await EditedColumnsAsync(context, null, cancellationToken).ConfigureAwait(false);
                 await MetadataRows.StoreTableAsync(context, dto, jobClientId, cancellationToken).ConfigureAwait(false);
                 await MetadataRows.StoreColumnsAsync(context, dto.Id, dto.Columns, cancellationToken, edited).ConfigureAwait(false);
             },
@@ -256,6 +259,12 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
         await connection.SaveAsync(context => MetadataRows.StorePoolsAsync(context, tableServerId, pools, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
         return pools;
+    }
+
+    private static async Task<HashSet<long>> EditedColumnsAsync(NotebookContext context, Guid? except, CancellationToken cancellationToken)
+    {
+        var entries = await context.OutboxEntries.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. entries.Where(entry => entry.Id != except && MetadataEdit.IsEdit(entry)).Select(entry => MetadataEdit.From(entry).ColumnServerId)];
     }
 
     private static void RequireServerColumn(long columnServerId)

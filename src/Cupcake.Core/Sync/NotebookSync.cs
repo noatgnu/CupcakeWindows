@@ -71,8 +71,7 @@ public sealed class NotebookSync
             return;
         }
 
-        var edit = MetadataEdit.From(entry);
-        await services.Columns.RefreshAsync(edit.ColumnServerId, edit.TableServerId, stopping.Token).ConfigureAwait(false);
+        await services.Columns.TakeServerValuesAsync(entryId, MetadataEdit.From(entry), stopping.Token).ConfigureAwait(false);
         await Changes.DiscardAsync(entryId, stopping.Token).ConfigureAwait(false);
     }
 

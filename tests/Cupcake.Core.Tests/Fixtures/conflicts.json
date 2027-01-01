@@ -1,0 +1,138 @@
+{
+  "BaseUrl": "http://127.0.0.1:18002/api/v1/",
+  "Exchanges": [
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"recorder\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-1\", \"refresh_token\": \"recorded-refresh_token-2\", \"user\": {\"id\": 1, \"username\": \"recorder\", \"email\": \"recorder@example.org\", \"first_name\": \"Rec\", \"last_name\": \"Order\", \"is_staff\": true, \"is_superuser\": true, \"date_joined\": \"2027-01-01T21:44:33.020185+00:00\", \"last_login\": \"2027-01-01T21:46:09.810276+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/device-tokens/",
+      "RequestBody": "{\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\"}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":16,\"token\":\"recorded-token-3\",\"label\":\"Cupcake Windows (TESTS)\",\"description\":\"\",\"permission\":\"write\",\"enabled\":true,\"user\":1,\"username\":\"recorder\",\"created_at\":\"2027-01-01T21:46:09.824291Z\",\"last_used_at\":null,\"expires_at\":null,\"is_expired\":false}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/auth/login/",
+      "RequestBody": "{\"username\":\"colleague\",\"password\":\"cupcake-test-password\",\"remember_me\":false}",
+      "Status": 200,
+      "ResponseBody": "{\"access_token\": \"recorded-access_token-4\", \"refresh_token\": \"recorded-refresh_token-5\", \"user\": {\"id\": 2, \"username\": \"colleague\", \"email\": \"colleague@example.org\", \"first_name\": \"\", \"last_name\": \"\", \"is_staff\": false, \"is_superuser\": false, \"date_joined\": \"2027-01-01T21:44:33.201176+00:00\", \"last_login\": \"2027-01-01T21:46:10.044582+00:00\"}}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/",
+      "RequestBody": "{\"name\":\"Conflict colleague\",\"sample_count\":2}",
+      "Status": 201,
+      "ResponseBody": "{\"id\":24,\"name\":\"Conflict colleague\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":2,\"owner_username\":\"colleague\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[],\"sample_pools\":[],\"column_count\":0,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2027-01-01T21:46:10.058549Z\",\"updated_at\":\"2027-01-01T21:46:10.058554Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/24/add_column_with_auto_reorder/",
+      "RequestBody": "{\"column_data\":{\"name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"value\":\"before\"}}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column added and positions normalized (no schemas found)\",\"column\":{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.079079Z\"},\"reordered\":true,\"schema_ids_used\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-tables/24/add_column_with_auto_reorder/",
+      "RequestBody": "{\"column_data\":{\"name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"value\":\"before\"}}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column added and positions normalized (no schemas found)\",\"column\":{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.097584Z\"},\"reordered\":true,\"schema_ids_used\":[]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/?limit=25&search=Conflict&admin_view=true",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":1,\"next\":null,\"previous\":null,\"results\":[{\"id\":24,\"name\":\"Conflict colleague\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":2,\"owner_username\":\"colleague\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.079079Z\"},{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.097584Z\"}],\"sample_pools\":[],\"column_count\":2,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2027-01-01T21:46:10.058549Z\",\"updated_at\":\"2027-01-01T21:46:10.058554Z\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/async-tasks/?limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"768f12b0-f379-4758-9a6f-ac1ae93beb36\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"FAILURE\",\"status_display\":\"Failure\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":16,\"metadata_table_name\":\"Overrides - Metadata\",\"progress_percentage\":50.0,\"progress_description\":\"Performing column reordering\",\"created_at\":\"2027-01-01T21:45:59.784262Z\",\"started_at\":\"2027-01-01T21:45:59.810952Z\",\"completed_at\":\"2027-01-01T21:45:59.832762Z\",\"duration\":0.02181,\"error_message\":\"Column reordering failed: [Errno 2] No such file or directory: '/app/media/schemas/missing-file.yml'\"},{\"id\":\"e0336ef2-b5e2-403c-9ad0-92f3d5174d4b\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"SUCCESS\",\"status_display\":\"Success\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":15,\"metadata_table_name\":\"Digest samples\",\"progress_percentage\":100,\"progress_description\":\"\",\"created_at\":\"2027-01-01T21:45:54.870991Z\",\"started_at\":\"2027-01-01T21:45:54.897371Z\",\"completed_at\":\"2027-01-01T21:45:54.932674Z\",\"duration\":0.035303,\"error_message\":\"\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/24/?admin_view=true",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":24,\"name\":\"Conflict colleague\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":2,\"owner_username\":\"colleague\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.079079Z\"},{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"before\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.097584Z\"}],\"sample_pools\":[],\"column_count\":2,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2027-01-01T21:46:10.058549Z\",\"updated_at\":\"2027-01-01T21:46:10.058554Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sample-pools/?metadata_table_id=24&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/26/update_column_value/",
+      "RequestBody": "{\"value\":\"theirs\",\"value_type\":\"replace_all\"}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column value updated successfully\",\"column\":{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"theirs\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.189104Z\"},\"changes\":{\"old_default\":\"before\",\"new_default\":\"theirs\",\"old_modifiers\":[],\"new_modifiers\":[],\"updated_samples\":[]},\"value_type\":\"replace_all\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/27/update_column_value/",
+      "RequestBody": "{\"value\":\"theirs\",\"value_type\":\"replace_all\"}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column value updated successfully\",\"column\":{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"theirs\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.208598Z\"},\"changes\":{\"old_default\":\"before\",\"new_default\":\"theirs\",\"old_modifiers\":[],\"new_modifiers\":[],\"updated_samples\":[]},\"value_type\":\"replace_all\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/26/update_column_value/",
+      "RequestBody": "{\"value\":\"mine\",\"value_type\":\"default\",\"expected_updated_at\":\"2027-01-01T21:46:10.079079Z\"}",
+      "Status": 409,
+      "ResponseBody": "{\"error\":\"This metadata column was updated on the server since your last sync.\",\"code\":\"metadata_column_conflict\",\"column_id\":26,\"server_updated_at\":\"2027-01-01T21:46:10.189104+00:00\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/27/update_column_value/",
+      "RequestBody": "{\"value\":\"mine\",\"value_type\":\"default\",\"expected_updated_at\":\"2027-01-01T21:46:10.097584Z\"}",
+      "Status": 409,
+      "ResponseBody": "{\"error\":\"This metadata column was updated on the server since your last sync.\",\"code\":\"metadata_column_conflict\",\"column_id\":27,\"server_updated_at\":\"2027-01-01T21:46:10.208598+00:00\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/24/?admin_view=true",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":24,\"name\":\"Conflict colleague\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":2,\"owner_username\":\"colleague\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"theirs\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.189104Z\"},{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"theirs\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.208598Z\"}],\"sample_pools\":[],\"column_count\":2,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2027-01-01T21:46:10.058549Z\",\"updated_at\":\"2027-01-01T21:46:10.058554Z\"}"
+    },
+    {
+      "Method": "POST",
+      "PathAndQuery": "/api/v1/metadata-columns/26/update_column_value/",
+      "RequestBody": "{\"value\":\"mine\",\"value_type\":\"default\"}",
+      "Status": 200,
+      "ResponseBody": "{\"message\":\"Column value updated successfully\",\"column\":{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"mine\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.303348Z\"},\"changes\":{\"old_default\":\"theirs\",\"new_default\":\"mine\",\"old_modifiers\":[],\"new_modifiers\":[],\"updated_samples\":[]},\"value_type\":\"default\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/async-tasks/?limit=100",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":2,\"next\":null,\"previous\":null,\"results\":[{\"id\":\"768f12b0-f379-4758-9a6f-ac1ae93beb36\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"FAILURE\",\"status_display\":\"Failure\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":16,\"metadata_table_name\":\"Overrides - Metadata\",\"progress_percentage\":50.0,\"progress_description\":\"Performing column reordering\",\"created_at\":\"2027-01-01T21:45:59.784262Z\",\"started_at\":\"2027-01-01T21:45:59.810952Z\",\"completed_at\":\"2027-01-01T21:45:59.832762Z\",\"duration\":0.02181,\"error_message\":\"Column reordering failed: [Errno 2] No such file or directory: '/app/media/schemas/missing-file.yml'\"},{\"id\":\"e0336ef2-b5e2-403c-9ad0-92f3d5174d4b\",\"task_type\":\"REORDER_TABLE_COLUMNS\",\"task_type_display\":\"Reorder Table Columns\",\"status\":\"SUCCESS\",\"status_display\":\"Success\",\"user\":1,\"user_username\":\"recorder\",\"metadata_table\":15,\"metadata_table_name\":\"Digest samples\",\"progress_percentage\":100,\"progress_description\":\"\",\"created_at\":\"2027-01-01T21:45:54.870991Z\",\"started_at\":\"2027-01-01T21:45:54.897371Z\",\"completed_at\":\"2027-01-01T21:45:54.932674Z\",\"duration\":0.035303,\"error_message\":\"\"}]}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/metadata-tables/24/?admin_view=true",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"id\":24,\"name\":\"Conflict colleague\",\"description\":null,\"sample_count\":2,\"version\":\"1.0\",\"owner\":2,\"owner_username\":\"colleague\",\"lab_group\":null,\"lab_group_name\":null,\"is_locked\":false,\"is_published\":false,\"content_type\":null,\"object_id\":null,\"columns\":[{\"id\":26,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[organism]\",\"display_name\":\"characteristics[organism]\",\"type\":\"characteristics\",\"column_position\":0,\"value\":\"mine\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.079073Z\",\"updated_at\":\"2027-01-01T21:46:10.303348Z\"},{\"id\":27,\"metadata_table\":24,\"metadata_table_name\":\"Conflict colleague\",\"template\":null,\"template_name\":null,\"name\":\"characteristics[disease]\",\"display_name\":\"characteristics[disease]\",\"type\":\"characteristics\",\"column_position\":1,\"value\":\"theirs\",\"not_applicable\":false,\"not_available\":false,\"mandatory\":false,\"hidden\":false,\"auto_generated\":false,\"readonly\":false,\"modifiers\":[],\"ontology_type\":null,\"ontology_options\":null,\"custom_ontology_filters\":{},\"suggested_values\":[],\"enable_typeahead\":true,\"possible_default_values\":[],\"validators\":[],\"input_type\":null,\"units\":[],\"custom_validation_rules\":{},\"staff_only\":false,\"created_at\":\"2027-01-01T21:46:10.097576Z\",\"updated_at\":\"2027-01-01T21:46:10.208598Z\"}],\"sample_pools\":[],\"column_count\":2,\"sample_range\":\"1-2\",\"can_edit\":true,\"source_app\":\"ccv\",\"share_token\":null,\"created_at\":\"2027-01-01T21:46:10.058549Z\",\"updated_at\":\"2027-01-01T21:46:10.058554Z\"}"
+    },
+    {
+      "Method": "GET",
+      "PathAndQuery": "/api/v1/sample-pools/?metadata_table_id=24&limit=200",
+      "RequestBody": null,
+      "Status": 200,
+      "ResponseBody": "{\"count\":0,\"next\":null,\"previous\":null,\"results\":[]}"
+    }
+  ]
+}
