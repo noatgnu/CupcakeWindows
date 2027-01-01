@@ -21,6 +21,8 @@ public static class Show
 
     public static string StepName(int number) => $"step {number}";
 
+    public static string StepWindowName(int number) => $"Open Step in New Window, {StepName(number)}";
+
     public static double Faded(bool isFaded) => isFaded ? 0.5 : 1;
 
     private static Visibility When(bool isShown) => isShown ? Visibility.Visible : Visibility.Collapsed;

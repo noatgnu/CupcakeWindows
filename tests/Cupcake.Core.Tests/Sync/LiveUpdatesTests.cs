@@ -99,6 +99,10 @@ public sealed class LiveUpdatesTests : IDisposable
         Assert.Equal("GET time-keepers/", Assert.Single(harness.Requests).Route);
         var shown = (await page.LoadAsync([], Cancellation))!.Sections[0].Items.OfType<StepItem>().Single();
         Assert.Contains(shown.Edits, option => option.Label == "Stop Timer");
+        var window = RecordPage.For(Source(), shown.Window!);
+        Assert.Equal(page.Topics, window.Topics);
+        Assert.False(await window.FollowAsync(new LiveEvent.TimerChanged(8), Cancellation));
+        Assert.True(await window.FollowAsync(new LiveEvent.TimerChanged(7), Cancellation));
     }
 
     [Fact]

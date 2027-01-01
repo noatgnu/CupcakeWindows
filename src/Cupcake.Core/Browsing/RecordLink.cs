@@ -8,11 +8,15 @@ public abstract record RecordLink
     {
     }
 
-    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites or ColumnTemplates;
+    public bool OnlyHasOwnWindow => this is MetadataTable or Favourites or ColumnTemplates or ProtocolStep or SessionStep;
 
     public sealed record Protocol(Guid ClientId) : RecordLink;
 
+    public sealed record ProtocolStep(Guid StepClientId) : RecordLink;
+
     public sealed record Session(Guid ClientId) : RecordLink;
+
+    public sealed record SessionStep(Guid SessionClientId, Guid StepClientId) : RecordLink;
 
     public sealed record Folder(long ServerId) : RecordLink;
 

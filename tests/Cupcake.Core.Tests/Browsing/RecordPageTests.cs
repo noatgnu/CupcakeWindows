@@ -98,6 +98,55 @@ public sealed class RecordPageTests : IDisposable
     }
 
     [Fact]
+    public async Task AStepOpensOnItsOwnFromASession()
+    {
+        var second = protocol.Sections[0].Steps.Single(other => other.ClientId != step.ClientId);
+        session.LastViewedStepClientId = step.ClientId;
+        var other = Note("text", "Elsewhere", "2027-03-10T10:00:00Z");
+        other.StepClientId = second.ClientId;
+        await harness.SaveAsync(
+            protocol,
+            session,
+            Note("text", "Cloudy", "2027-03-10T10:00:00Z"),
+            Note("text", "Wrong tube", "2027-03-10T11:00:00Z", scratched: true),
+            other);
+        var steps = (await LoadAsync(new RecordLink.Session(session.ClientId))).Sections[0].Items.OfType<StepItem>().ToList();
+        Assert.Equal(
+            [new RecordLink.SessionStep(session.ClientId, step.ClientId), new RecordLink.SessionStep(session.ClientId, second.ClientId)],
+            steps.Select(item => item.Window));
+        Assert.All(steps, item => Assert.True(item.Window!.OnlyHasOwnWindow));
+
+        var page = await LoadAsync(steps[0].Window!);
+        Assert.Equal($"Step 1 - {session.Name}", page.Title);
+        var section = Assert.Single(page.Sections);
+        var shown = Assert.Single(section.Items.OfType<StepItem>());
+        Assert.Equal(("Setup (1m 30s)", 1, false, null), (section.Title, shown.Number, shown.IsLastViewed, shown.Window));
+        Assert.Equal(steps[0].Edits, shown.Edits);
+        Assert.Equal(["Wrong tube", "Cloudy"], section.Items.OfType<NoteItem>().Select(note => note.Text.PlainText));
+        Assert.Equal(["Hide crossed-out notes"], page.Choices.Select(choice => choice.Label));
+        var tidy = await LoadAsync(steps[0].Window!, ("hidesScratched", 1));
+        Assert.Equal("Cloudy", Assert.Single(tidy.Sections[0].Items.OfType<NoteItem>()).Text.PlainText);
+
+        page = await LoadAsync(steps[1].Window!);
+        Assert.Equal((2, "Elsewhere"), (page.Sections[0].Items.OfType<StepItem>().Single().Number, page.Sections[0].Items.OfType<NoteItem>().Single().Text.PlainText));
+    }
+
+    [Fact]
+    public async Task AStepOpensOnItsOwnFromAProtocol()
+    {
+        await harness.SaveAsync(protocol);
+        var steps = (await LoadAsync(new RecordLink.Protocol(protocol.ClientId))).Sections.SelectMany(section => section.Items).OfType<StepItem>().ToList();
+        var page = await LoadAsync(steps[1].Window!);
+        Assert.Equal($"Step 2 - {protocol.ProtocolTitle}", page.Title);
+        var shown = Assert.IsType<StepItem>(Assert.Single(Assert.Single(page.Sections).Items));
+        Assert.Equal((2, "Wait", null), (shown.Number, shown.Text.PlainText, shown.Window));
+        Assert.Equal(["Edit Step", "Attach Reagent"], shown.Edits.Select(option => option.Label));
+        Assert.Null(await RecordPage.For(source, new RecordLink.ProtocolStep(Guid.NewGuid())).LoadAsync([], Cancellation));
+        await harness.SaveAsync(session);
+        Assert.Null(await RecordPage.For(source, new RecordLink.SessionStep(session.ClientId, Guid.NewGuid())).LoadAsync([], Cancellation));
+    }
+
+    [Fact]
     public async Task ASessionAlsoShowsItsOwnNotesAndFolders()
     {
         await harness.SaveAsync(

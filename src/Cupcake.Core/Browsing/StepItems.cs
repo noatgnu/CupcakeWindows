@@ -38,6 +38,19 @@ internal sealed class StepItems
                 .ToLookup(row => row.use.StepClientId, row => new StepReagentUse(row.use, row.reagent)));
     }
 
+    public static Task<CachedProtocol?> ProtocolOfAsync(NotebookContext context, Guid stepId, CancellationToken cancellationToken) =>
+        context.ProtocolSteps
+            .Where(step => step.ClientId == stepId)
+            .Select(step => step.Section!.Protocol)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public static string WindowTitle(int number, string record) => $"Step {number} - {record}";
+
+    public (CachedProtocolSection Section, CachedProtocolStep Step, int Number) Find(Guid stepId) => Sections
+        .SelectMany(section => StepsOf(section).Select(step => (section, step)))
+        .Select((row, index) => (row.section, row.step, index + 1))
+        .Single(row => row.step.ClientId == stepId);
+
     public static string TitleOf(CachedProtocolSection section)
     {
         var title = HtmlReader.SingleLine(section.SectionDescription);
@@ -49,7 +62,7 @@ internal sealed class StepItems
 
     public StepItem ItemFor(CachedProtocolStep step, int number, bool canEdit)
     {
-        var item = ItemFor(step, number, _ => false, _ => null);
+        var item = ItemFor(step, number, _ => false, _ => null) with { Window = new RecordLink.ProtocolStep(step.ClientId) };
         return !canEdit ? item : item with
         {
             Reagents =

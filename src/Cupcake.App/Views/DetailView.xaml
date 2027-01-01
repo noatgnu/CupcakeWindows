@@ -235,11 +235,22 @@
                                 Visibility="{x:Bind IsLastViewed}" />
                             <controls:EditBar Chosen="OnEdit" Edits="{x:Bind Edits}" Subject="{x:Bind controls:Show.StepName(Number)}" />
                         </StackPanel>
-                        <TextBlock
-                            Grid.Column="2"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind Duration}" />
+                        <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Duration}" />
+                            <Button
+                                AutomationProperties.AutomationId="OpenStepButton"
+                                AutomationProperties.Name="{x:Bind controls:Show.StepWindowName(Number)}"
+                                Click="OnLink"
+                                Tag="{x:Bind Window}"
+                                ToolTipService.ToolTip="Open Step in New Window"
+                                Visibility="{x:Bind controls:Show.IfPresent(Window)}">
+                                <FontIcon FontSize="14" Glyph="&#xE8A7;" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </controls:DetailTemplates.Step>

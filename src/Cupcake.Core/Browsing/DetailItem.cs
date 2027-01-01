@@ -60,6 +60,8 @@ public sealed record StepItem(int Number, RichText Text) : DetailItem
 
     public StepTimer? Timer { get; init; }
 
+    public RecordLink? Window { get; init; }
+
     public bool HasMissingReagents => StepText.HasMissingReagents(Text);
 }
 

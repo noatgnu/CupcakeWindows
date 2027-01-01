@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cupcake.Core.Browsing.Records;
 
-internal sealed class SessionPage(BrowseSource source, Guid clientId) : NotebookPage(source)
+internal sealed class SessionPage(BrowseSource source, Guid clientId, Guid? onlyStep = null) : NotebookPage(source)
 {
     internal const string View = "view";
     internal const string ProtocolChoice = "protocol";
@@ -103,6 +103,12 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : Notebook
             return null;
         }
 
+        var name = string.IsNullOrWhiteSpace(session.Name) ? "Untitled Session" : session.Name;
+        if (onlyStep is { } stepId)
+        {
+            return await StepAsync(context, viewer, session, name, stepId, choices.IsOn(HidesScratched), cancellationToken).ConfigureAwait(false);
+        }
+
         var protocols = await ProtocolsAsync(context, session, cancellationToken).ConfigureAwait(false);
         var view = Math.Min(choices.Get(View), session.ServerId is null ? NotesView : FoldersView);
         var selected = Math.Min(choices.Get(ProtocolChoice), Math.Max(protocols.Count - 1, 0));
@@ -124,10 +130,10 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : Notebook
 
         if (view != FoldersView)
         {
-            options.Add(new DetailChoice(HidesScratched, "Hide crossed-out notes", [], hidesScratched ? 1 : 0));
+            options.Add(ScratchedChoice(hidesScratched));
         }
 
-        return new DetailPage(string.IsNullOrWhiteSpace(session.Name) ? "Untitled Session" : session.Name, [.. sections])
+        return new DetailPage(name, [.. sections])
         {
             Badges =
             [
@@ -139,14 +145,35 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : Notebook
                     : [],
             ],
             Choices = [.. options],
-            Edits =
-            [
-                new EditOption("Edit Session", new RecordEdit.EditSession(clientId)),
-                .. Source.Sync is not null && session.ServerId is not null && session.OwnerServerId is { } owner && owner == viewer.UserId
-                    ? new[] { new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.Session(clientId))) }
-                    : [],
-                new EditOption("Delete Session", new RecordEdit.DeleteSession(clientId)) { IsDestructive = true },
-            ],
+            Edits = EditsFor(session, viewer),
+        };
+    }
+
+    private static DetailChoice ScratchedChoice(bool hidesScratched) => new(HidesScratched, "Hide crossed-out notes", [], hidesScratched ? 1 : 0);
+
+    private RowList<EditOption> EditsFor(CachedSession session, Viewer viewer) =>
+    [
+        new EditOption("Edit Session", new RecordEdit.EditSession(clientId)),
+        .. Source.Sync is not null && session.ServerId is not null && session.OwnerServerId is { } owner && owner == viewer.UserId
+            ? new[] { new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.Session(clientId))) }
+            : [],
+        new EditOption("Delete Session", new RecordEdit.DeleteSession(clientId)) { IsDestructive = true },
+    ];
+
+    private async Task<DetailPage?> StepAsync(
+        NotebookContext context, Viewer viewer, CachedSession session, string name, Guid stepId, bool hidesScratched, CancellationToken cancellationToken)
+    {
+        if (await StepItems.ProtocolOfAsync(context, stepId, cancellationToken).ConfigureAwait(false) is not { } protocol)
+        {
+            return null;
+        }
+
+        var sections = await StepsAsync(context, session, protocol, hidesScratched, cancellationToken).ConfigureAwait(false);
+        var number = sections.SelectMany(section => section.Items).OfType<StepItem>().Single().Number;
+        return new DetailPage(StepItems.WindowTitle(number, name), [.. sections])
+        {
+            Choices = [ScratchedChoice(hidesScratched)],
+            Edits = EditsFor(session, viewer),
         };
     }
 
@@ -179,11 +206,16 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : Notebook
         var number = 0;
         return
         [
-            .. steps.Sections.Select(section => new DetailSection(
-                StepItems.TitleOf(section), [.. StepItems.StepsOf(section).SelectMany(step => ItemsFor(step, ++number))])
-            {
-                EmptyMessage = "This section has no steps.",
-            }),
+            .. steps.Sections
+                .Select(section => (Section: section, Steps: StepItems.StepsOf(section).Select(step => (Step: step, Number: ++number)).ToList()))
+                .ToList()
+                .Where(row => onlyStep is null || row.Steps.Any(entry => entry.Step.ClientId == onlyStep))
+                .Select(row => new DetailSection(
+                    StepItems.TitleOf(row.Section),
+                    [.. row.Steps.Where(entry => onlyStep is null || entry.Step.ClientId == onlyStep).SelectMany(entry => ItemsFor(entry.Step, entry.Number))])
+                {
+                    EmptyMessage = "This section has no steps.",
+                }),
         ];
 
         IEnumerable<DetailItem> ItemsFor(CachedProtocolStep step, int position) =>
@@ -191,7 +223,8 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId) : Notebook
             steps.ItemFor(step, position, done.Contains, item => MarkOption(step.ClientId, item, done.Contains(item))) with
             {
                 IsDone = done.Contains(step.ClientId),
-                IsLastViewed = session.LastViewedStepClientId == step.ClientId,
+                IsLastViewed = onlyStep is null && session.LastViewedStepClientId == step.ClientId,
+                Window = onlyStep is null ? new RecordLink.SessionStep(clientId, step.ClientId) : null,
                 Timer = timers[step.ClientId].FirstOrDefault() is { } timer ? StepTimer.From(timer) : null,
                 Variations =
                 [

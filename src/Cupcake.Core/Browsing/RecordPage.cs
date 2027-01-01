@@ -16,7 +16,9 @@ public abstract class RecordPage
     public static RecordPage For(BrowseSource source, RecordLink link) => link switch
     {
         RecordLink.Protocol(var id) => new ProtocolPage(source, id),
+        RecordLink.ProtocolStep(var id) => new ProtocolStepPage(source, id),
         RecordLink.Session(var id) => new SessionPage(source, id),
+        RecordLink.SessionStep(var session, var step) => new SessionPage(source, session, step),
         RecordLink.Folder(var id) => new FolderPage(source, id),
         RecordLink.Job(var id) => new JobPage(source, id),
         RecordLink.Project(var id) => new ProjectPage(source, id),

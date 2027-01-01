@@ -419,7 +419,8 @@ public sealed class EditMetadataTests
         if (!known.Results.Any(template => template.ColumnName == Column))
         {
             await client.PostAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
-                "column-templates/", new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics" });
+                "column-templates/",
+                new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics", DefaultValue = "unknown" });
         }
 
         await client.PostAsync<CreateMetadataTableTemplateRequest, MetadataTableTemplateDto>(

@@ -57,6 +57,61 @@ public sealed class RecordWindowTests
     }
 
     [Fact]
+    public void AStepIsUsedInItsOwnWindow()
+    {
+        const string Title = $"Step 2 - {SampleNotebook.Session}";
+        using var app = BrowseTests.OpenSample();
+        app.Open(AppSection.Sessions);
+        app.OpenRow(SampleNotebook.Session);
+        app.PressNamed("OpenStepButton", "Open Step in New Window, step 2");
+        app.SwitchTo(Title);
+        app.WaitForDetail(Title);
+        app.PressEdit("Start Timer, step 2");
+        app.PressEdit("Stop Timer, step 2");
+        app.PressEdit("Mark Done, step 2");
+        app.WaitForText("Step done");
+        app.PressEdit("Add Note, step 2");
+        app.Enter("bodyField", "Kept on ice.");
+        app.Submit();
+        app.WaitForText("Kept on ice.");
+        if (Environment.GetEnvironmentVariable(ManualScreenshots.DirectoryVariable) is { Length: > 0 } directory)
+        {
+            new ManualScreenshots(directory).Save(
+                app.Window, "gui-windows", "session-step-window", "A session step can stay open in its own window with its timer and notes.");
+        }
+
+        app.SwitchTo("Cupcake");
+        app.WaitForText("Step done");
+        app.WaitForText("Kept on ice.");
+        app.PressNamed("OpenStepButton", "Open Step in New Window, step 2");
+        app.SwitchTo(Title);
+        Assert.Equal(1, app.CountWindows(Title));
+
+        app.SwitchTo("Cupcake");
+        app.Open(AppSection.Settings);
+        app.Press("LeaveNotebookButton");
+        app.WaitForNoWindow(Title);
+    }
+
+    [Fact]
+    public void AProtocolStepIsEditedInItsOwnWindow()
+    {
+        const string Title = $"Step 1 - {SampleNotebook.Protocol}";
+        using var app = BrowseTests.OpenSample();
+        app.Open(AppSection.Protocols);
+        app.OpenRow(SampleNotebook.Protocol);
+        app.PressNamed("OpenStepButton", "Open Step in New Window, step 1");
+        app.SwitchTo(Title);
+        app.WaitForDetail(Title);
+        app.PressEdit("Edit Step, step 1");
+        app.Type("RichText", "Gently: ");
+        app.Submit();
+        app.WaitForTextStarting("Gently: ");
+        app.SwitchTo("Cupcake");
+        app.WaitForTextStarting("Gently: ");
+    }
+
+    [Fact]
     public void WindowsFollowLinksAndCloseWithTheNotebook()
     {
         using var app = BrowseTests.OpenSample();
