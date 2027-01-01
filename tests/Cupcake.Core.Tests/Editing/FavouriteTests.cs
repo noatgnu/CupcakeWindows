@@ -203,7 +203,7 @@ public sealed class FavouriteTests : IDisposable
     {
         var id = await harness.ReadAsync(context => context.MetadataColumns.Where(row => row.Name == column).Select(row => row.ServerId).SingleAsync(Cancellation));
         var form = await new RecordEditor(Source).OpenAsync(new RecordEdit.EditColumnValue(id), Cancellation);
-        return (form, Assert.IsType<FavouritesField>(form.Fields[^1]));
+        return (form, Assert.Single(form.Fields.OfType<FavouritesField>()));
     }
 
     private Task SaveAsync(params object[] rows) => harness.SaveAsync(

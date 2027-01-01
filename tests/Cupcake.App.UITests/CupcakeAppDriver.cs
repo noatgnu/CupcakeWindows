@@ -262,11 +262,11 @@ public sealed class CupcakeAppDriver : IDisposable
             timeoutMessage: $"\"{start}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
     }
 
-    public void PressFavourite(string name) => Retry.WhileNull(
-        () => Find("FavouriteList")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
+    public void PressListed(string listId, string name) => Retry.WhileNull(
+        () => Find(listId)?.FindFirstDescendant(condition => condition.ByControlType(ControlType.ListItem).And(condition.ByName(name))),
         Timeout,
         throwOnTimeout: true,
-        timeoutMessage: $"The favourite \"{name}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
+        timeoutMessage: $"\"{name}\" is not listed in {listId}.").Result!.Patterns.Invoke.Pattern.Invoke();
 
     public void PressKey(string name) => Retry.WhileNull(
         () => Find("EditDialog")?.FindFirstDescendant(condition => condition.ByControlType(ControlType.Button).And(condition.ByName(name))),

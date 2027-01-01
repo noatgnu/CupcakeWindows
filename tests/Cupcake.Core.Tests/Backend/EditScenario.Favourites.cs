@@ -34,7 +34,7 @@ public sealed partial class EditScenario
         await EditAsync(SectionOf(await RefreshAsync(link), "Columns (0)").Edits.Single().Edit, ("column", Strain));
         var column = (await RefreshAsync(link)).Sheet!.Columns[0].Id;
 
-        var field = Assert.IsType<FavouritesField>((await FormAsync(new RecordEdit.EditColumnValue(column))).Fields[^1]);
+        var field = Assert.Single((await FormAsync(new RecordEdit.EditColumnValue(column))).Fields.OfType<FavouritesField>());
         await field.AddAsync(FavouriteScope.Personal, null, "CB4856", "Hawaiian", backend.CancellationToken);
         await field.AddAsync(FavouriteScope.LabGroup, group.Id, "JU258", "", backend.CancellationToken);
         await field.AddAsync(FavouriteScope.Global, null, "N2", "Bristol", backend.CancellationToken);

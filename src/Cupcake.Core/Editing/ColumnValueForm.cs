@@ -18,6 +18,7 @@ internal static class ColumnValueForm
     private const string Days = "days";
     private const string Samples = "samples";
     private const string Saved = "favourites";
+    private const string FromProject = "projectValues";
 
     public static EditForm Open(
         CachedMetadataColumn column,
@@ -28,7 +29,8 @@ internal static class ColumnValueForm
         IReadOnlyList<string> known,
         Func<bool, OntologyMatch, TextSearch?> searchFor,
         ColumnValueSave save,
-        Favourites? favourites = null)
+        Favourites? favourites = null,
+        Func<CancellationToken, Task<ProjectValues>>? projectValues = null)
     {
         var keys = SdrfSyntax.KeysFor(column.Name, column.Type);
         var isAge = keys is null && SdrfSyntax.IsAge(column.Name, column.Type);
@@ -57,6 +59,9 @@ internal static class ColumnValueForm
                 .. favourites is null
                     ? Array.Empty<FormField>()
                     : [new FavouritesField(Saved, "Favourites", column.Name, favourites) { ColumnType = column.Type, ValueOf = ValueOf, Fill = Fill }],
+                .. projectValues is null
+                    ? Array.Empty<FormField>()
+                    : [new ProjectValuesField(FromProject, "Project History") { Load = projectValues, Fill = Fill }],
             ],
             Submit = async (values, token) =>
                 new EditResult { Changed = await save(forSamples ? SamplesIn(values) : null, isStructured && isAge ? AgeOf(values) : ValueOf(values), token).ConfigureAwait(false) },

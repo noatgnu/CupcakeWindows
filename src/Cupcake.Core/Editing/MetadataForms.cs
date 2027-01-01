@@ -44,7 +44,24 @@ internal sealed class MetadataForms(BrowseSource source)
         return ColumnValueForm.Open(
             column, rules, table.SampleCount, forSamples, sample, [], (isModification, match) => SearchFor(column, rules, isModification, match),
             (samples, value, token) => SaveValueAsync(columnId, samples, value, token),
-            source.Favourites);
+            source.Favourites,
+            await ProjectValuesAsync(table.ServerId, column.Name, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<Func<CancellationToken, Task<ProjectValues>>?> ProjectValuesAsync(long tableId, string columnName, CancellationToken cancellationToken)
+    {
+        var job = await source.ReadAsync(
+            (context, _) => context.InstrumentJobs
+                .Where(row => row.MetadataTableServerId == tableId)
+                .Select(row => row.ServerId)
+                .FirstOrDefaultAsync(cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+        return source is not { IsConnected: true, Sync: { } sync } || job is not { } jobId ? null : async token =>
+        {
+            var found = await sync.Records.ProjectValuesAsync(jobId, columnName, token).ConfigureAwait(false);
+            var notes = found.SessionAnnotationValues ?? [];
+            return new ProjectValues([.. notes], [.. found.Values.Except(notes)]);
+        };
     }
 
     public EditForm AddColumn(long tableId) => new()

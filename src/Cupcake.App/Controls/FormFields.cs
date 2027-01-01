@@ -91,6 +91,7 @@ public sealed class FormFields
                 Changed?.Invoke();
             }),
             FavouritesField favourites => CreateFavourites(favourites),
+            ProjectValuesField project => new ProjectValuesPanel(project, Set),
             TableLinkField link => new TableLinkPanel(link),
             FileField file => CreateFile(file),
             VariationsField variations => new VariationList(variations, chosen =>
@@ -155,11 +156,14 @@ public sealed class FormFields
         return box;
     }
 
-    private void Set(FormOption fill)
+    private void Set(RowList<FormOption> fills)
     {
-        if (texts.TryGetValue(fill.Id, out var set))
+        foreach (var fill in fills)
         {
-            set(fill.Label);
+            if (texts.TryGetValue(fill.Id, out var set))
+            {
+                set(fill.Label);
+            }
         }
     }
 
@@ -170,23 +174,14 @@ public sealed class FormFields
             await CommitAsync();
             return field.ValueOf(values);
         },
-        fields =>
-        {
-            foreach (var fill in fields)
-            {
-                Set(fill);
-            }
-        },
+        Set,
         openLink);
 
     private SuggestBox CreateSuggesting(TextField field)
     {
         var box = new SuggestBox(field, option =>
         {
-            foreach (var fill in option.Fills)
-            {
-                Set(fill);
-            }
+            Set(option.Fills);
         });
         texts[field.Key] = text => box.Text = text;
         Commit(() => values[field.Key] = box.Text);

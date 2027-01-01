@@ -161,6 +161,13 @@ public sealed class RecordRefresh
     internal Task<TableValidationTaskDto> TaskAsync(string taskId, CancellationToken cancellationToken) =>
         RunAsync(token => services.Tasks.ReadAsync(taskId, token), cancellationToken);
 
+    internal Task<ProjectColumnValuesResponse> ProjectValuesAsync(long jobServerId, string columnName, CancellationToken cancellationToken) => RunAsync(
+        token => connection.Client.GetAsync<ProjectColumnValuesResponse>(
+            "instrument-jobs/project_column_values/",
+            [SyncConnection.Filter("job_id", jobServerId), new("column_name", columnName)],
+            cancellationToken: token),
+        cancellationToken);
+
     internal Task<IReadOnlyList<SamplePoolDto>> SamplePoolsAsync(long tableServerId, CancellationToken cancellationToken) =>
         RunAsync(token => services.Columns.RefreshPoolsAsync(tableServerId, token), cancellationToken);
 

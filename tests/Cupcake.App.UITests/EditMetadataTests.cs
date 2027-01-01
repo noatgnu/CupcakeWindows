@@ -1,6 +1,4 @@
-using Cupcake.Core.Auth;
 using Cupcake.Core.Navigation;
-using Cupcake.Core.Networking;
 using Cupcake.Core.Networking.Dtos;
 using Cupcake.Core.Notebooks.Entities;
 using FlaUI.Core.Tools;
@@ -412,26 +410,10 @@ public sealed class EditMetadataTests
 
     internal static async Task AddTemplatesAsync(Uri server, string name)
     {
-        var cancellation = TestContext.Current.CancellationToken;
-        using var http = new HttpClient();
-        var client = new ApiClient(http, server);
-        var auth = new AuthService(client);
-        var login = await auth.LoginAsync("recorder", "cupcake-test-password", cancellation);
-        var device = await auth.CreateDeviceTokenAsync(login, "Cupcake Windows (UI TESTS)", cancellation);
-        var authorization = AuthService.DeviceAuthorization(device.Token);
-        await client.SendAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
-            HttpMethod.Post,
-            "column-templates/",
-            new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics" },
-            null,
-            authorization,
-            cancellation);
-        await client.SendAsync<CreateMetadataTableTemplateRequest, MetadataTableTemplateDto>(
-            HttpMethod.Post,
-            "metadata-table-templates/",
-            new CreateMetadataTableTemplateRequest { Name = name },
-            null,
-            authorization,
-            cancellation);
+        using var client = await TestServer.SignInAsync(server);
+        await client.PostAsync<CreateColumnTemplateRequest, MetadataColumnTemplateDto>(
+            "column-templates/", new CreateColumnTemplateRequest { Name = Column, ColumnName = Column, ColumnType = "characteristics" });
+        await client.PostAsync<CreateMetadataTableTemplateRequest, MetadataTableTemplateDto>(
+            "metadata-table-templates/", new CreateMetadataTableTemplateRequest { Name = name });
     }
 }

@@ -285,6 +285,38 @@ public sealed class MetadataEditTests : IDisposable
     private Task<string?> ValueOfAsync(long id) =>
         harness.ReadAsync(context => context.MetadataColumns.Where(row => row.ServerId == id).Select(row => row.Value).SingleAsync(Cancellation));
 
+    [Fact]
+    public async Task AJobsTableOffersValuesUsedInItsProject()
+    {
+        var job = new CachedInstrumentJob { ServerId = 4, JobName = "Pilot", Status = "draft", OwnerServerId = Me, MetadataTableServerId = 2 };
+        await SaveAsync(table, Column(5, "characteristics[organism]", "human"), Column(6, "comment[modification parameters]", ""), job);
+        var query = "";
+        harness.On("GET instrument-jobs/project_column_values/", (request, _) =>
+        {
+            query = Uri.UnescapeDataString(request.RequestUri!.Query);
+            return StubHandler.Json("""{"values": ["mouse", "rat", "yeast"], "session_annotation_values": ["rat"]}""", HttpStatusCode.OK);
+        });
+        var field = Assert.Single((await OpenAsync(new RecordEdit.EditColumnValue(5))).Fields.OfType<ProjectValuesField>());
+        var values = await field.Load(Cancellation);
+        Assert.Equal("?job_id=4&column_name=characteristics[organism]", query);
+        Assert.Equal(["rat"], values.SessionNotes);
+        Assert.Equal(["mouse", "yeast"], values.History);
+        Assert.Equal([new FormOption("value", "yeast")], field.Fill("yeast"));
+        Assert.Empty(Assert.Single((await OpenAsync(new RecordEdit.EditSampleValues(6, 1))).Fields.OfType<ProjectValuesField>()).Fill("Oxidation"));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(4L, true)]
+    public async Task ProjectValuesNeedASentJobAndTheServer(long? jobId, bool worksOffline)
+    {
+        var job = new CachedInstrumentJob { ServerId = jobId, JobName = "Pilot", Status = "draft", OwnerServerId = Me, MetadataTableServerId = 2 };
+        await SaveAsync(table, Column(5, "characteristics[organism]", "human"), job);
+        var source = new BrowseSource(harness.Notebook, harness.Sync, () => worksOffline, new FixedClock(DateTimeOffset.UnixEpoch));
+        var form = await new RecordEditor(source).OpenAsync(new RecordEdit.EditColumnValue(5), Cancellation);
+        Assert.Empty(form.Fields.OfType<ProjectValuesField>());
+    }
+
     private Task<EditForm> OpenAsync(RecordEdit edit) => new RecordEditor(Source).OpenAsync(edit, Cancellation);
 
     private async Task RunAsync(RecordEdit edit, params (string Key, object? Value)[] entries)

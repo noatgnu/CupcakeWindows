@@ -119,6 +119,17 @@ public sealed record FavouritesField(string Key, string Label, string ColumnName
             cancellationToken);
 }
 
+public sealed record ProjectValues(RowList<string> SessionNotes, RowList<string> History);
+
+public sealed record ProjectValuesField(string Key, string Label) : FormField(Key, Label)
+{
+    public required Func<CancellationToken, Task<ProjectValues>> Load { get; init; }
+
+    public required Func<string, RowList<FormOption>> Fill { get; init; }
+
+    internal override object? InitialValue => null;
+}
+
 public sealed record TableLinkField(string Key, string Label, string? Link) : FormField(Key, Label)
 {
     public required Func<CancellationToken, Task<string>> Generate { get; init; }
