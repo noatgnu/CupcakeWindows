@@ -151,7 +151,7 @@ public sealed class StorageEditTests : IDisposable
         await SaveAllAsync();
         var form = await new RecordEditor(Source).OpenAsync(new RecordEdit.Share(new RecordLink.StoredReagent(stored.ClientId)), Cancellation);
         var share = Assert.IsType<ShareField>(Assert.Single(form.Fields)).Share;
-        Assert.Equal(["https://lab.example.org/storage/2?reagentId=9", "cupcake://reagent/9?storage=2"], share.Links.Select(link => link.Id));
+        Assert.Equal(["https://lab.example.org/#/storage/2?reagentId=9", "cupcake://reagent/9?storage=2"], share.Links.Select(link => link.Id));
         Assert.Equal(("Urea", "Freezer > Shelf · 40 g", "ID #9"), (share.Title, share.Subtitle, share.Footer));
     }
 
@@ -169,7 +169,7 @@ public sealed class StorageEditTests : IDisposable
     [Fact]
     public void AQrCodeReadsBackAsItsLink()
     {
-        const string Link = "https://cupcake.example/storage/2?reagentId=9";
+        const string Link = "https://cupcake.example/#/storage/2?reagentId=9";
         var modules = QrCode.Create(Link);
         var size = modules.GetLength(0);
         var matrix = new ZXing.Common.BitMatrix(size);

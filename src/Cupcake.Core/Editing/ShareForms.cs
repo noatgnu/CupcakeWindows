@@ -116,7 +116,7 @@ internal sealed class ShareForms(BrowseSource source)
     private RowList<FormOption> Links(FormattableString? page, FormattableString compact) =>
     [
         .. page is not null && source.WebAddress is { } origin
-            ? new[] { new FormOption($"{origin}/{Text(page)}", "Web link") }
+            ? new[] { new FormOption($"{origin}/#/{Text(page)}", "Web link") }
             : [],
         new FormOption($"cupcake://{Text(compact)}", "Compact link"),
     ];
