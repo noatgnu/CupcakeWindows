@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Cupcake.Core.Tests.Backend;
 
-public sealed class EditScenario
+public sealed partial class EditScenario
 {
     private static readonly DateTimeOffset Now = new(2027, 3, 10, 12, 0, 0, TimeSpan.Zero);
     private readonly BackendContext backend;
@@ -33,13 +33,15 @@ public sealed class EditScenario
         source = new BrowseSource(notebook, sync, () => false, new FixedClock(Now));
     }
 
-    public static async Task RunAsync(BackendContext backend)
+    public static Task RunAsync(BackendContext backend) => RunAsync(backend, scenario => scenario.RunAsync());
+
+    private static async Task RunAsync(BackendContext backend, Func<EditScenario, Task> run)
     {
         var directory = Directory.CreateTempSubdirectory("cupcake-edits-").FullName;
         try
         {
             await backend.SignInAsync();
-            await new EditScenario(backend, directory).RunAsync();
+            await run(new EditScenario(backend, directory));
         }
         finally
         {
@@ -64,18 +66,20 @@ public sealed class EditScenario
             "instruments/",
             new CreateInstrumentRequest { InstrumentName = "Slide scanner", Enabled = true, AcceptsBookings = true, AllowOverlappingBookings = true });
         await sync.SyncAllAsync();
-        using (var context = notebook.CreateContext())
-        {
-            context.Add(new InstanceMetadata { CurrentUserId = protocol.Owner, IsStaff = true });
-            await context.SaveChangesAsync(backend.CancellationToken);
-        }
-
+        await SignedInAsync(protocol.Owner);
         await SessionAsync(await ProtocolIdAsync(protocol.Id), instrument.Id);
         await ProtocolAsync();
         await StorageAsync();
         await InstrumentAsync();
         await JobAsync(protocol.Owner!.Value, instrument.Id);
         await MetadataAsync();
+    }
+
+    private async Task SignedInAsync(long? user)
+    {
+        using var context = notebook.CreateContext();
+        context.Add(new InstanceMetadata { CurrentUserId = user, IsStaff = true });
+        await context.SaveChangesAsync(backend.CancellationToken);
     }
 
     private async Task InstrumentAsync()
@@ -337,8 +341,8 @@ public sealed class EditScenario
         var create = SectionOf(await RefreshAsync(job), "Metadata Table").Edits.Single().Edit;
         var template = Assert.IsType<ChoiceField>((await FormAsync(create)).Fields[1]).Options
             .Single(option => option.Label == "Digest template (personal, 0 columns)");
-        var link = Assert.IsType<RecordLink.MetadataTable>((await EditAsync(create, ("samples", 3.0), ("template", template.Id))).Opens);
-        Assert.Equal(link, Assert.IsType<LinkItem>(SectionOf(await RefreshAsync(job), "Metadata Table").Items[0]).Link);
+        Assert.Null((await EditAsync(create, ("samples", 3.0), ("template", template.Id))).Opens);
+        var link = Assert.IsType<RecordLink.MetadataTable>(Assert.IsType<LinkItem>(SectionOf(await RefreshAsync(job), "Metadata Table").Items[0]).Link);
 
         var add = SectionOf(await RefreshAsync(link), "Columns (0)").Edits.Single().Edit;
         var search = Assert.IsType<TextField>((await FormAsync(add)).Fields[0]).Search!;

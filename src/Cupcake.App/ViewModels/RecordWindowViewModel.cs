@@ -37,6 +37,12 @@ public sealed partial class RecordWindowViewModel : ObservableObject, IDisposabl
 
     public void OpenLink(RecordLink link)
     {
+        if (link.OnlyHasOwnWindow)
+        {
+            navigator.ShowRecord(link);
+            return;
+        }
+
         history.Push(Detail);
         Detail = Create(link);
         OnPropertyChanged(nameof(CanGoBack));

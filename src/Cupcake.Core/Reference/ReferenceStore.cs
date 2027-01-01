@@ -55,8 +55,7 @@ public sealed class ReferenceStore
         return await ReadAsync<IReadOnlyList<OntologyTerm>>(
             async context =>
             {
-                var terms = context.Terms.Where(term => term.Database == source.Database);
-                return await (source.Kind is { } kind ? terms.Where(term => term.Kind == kind) : terms)
+                return await TermsIn(context, source)
                     .Where(term => term.SearchText.Contains(pattern))
                     .OrderBy(term => term.Id)
                     .Take(limit)
@@ -90,14 +89,14 @@ public sealed class ReferenceStore
         SqliteConnection.ClearPool(connection);
     }
 
-    internal Task<IReadOnlySet<string>> FindAsync(IReadOnlyCollection<string> databases, IReadOnlyCollection<string> values, CancellationToken cancellationToken) =>
+    internal Task<IReadOnlySet<string>> FindAsync(IReadOnlyCollection<OntologySource> sources, IReadOnlyCollection<string> values, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlySet<string>>(
             async context =>
             {
                 var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var some in values.Chunk(ReportedRows))
+                foreach (var (source, some) in sources.SelectMany(source => values.Chunk(ReportedRows).Select(some => (source, some))))
                 {
-                    var terms = context.Terms.Where(term => databases.Contains(term.Database));
+                    var terms = TermsIn(context, source);
                     found.UnionWith(await terms.Where(term => some.Contains(term.Title)).Select(term => term.Title).ToListAsync(cancellationToken).ConfigureAwait(false));
                     found.UnionWith(await terms.Where(term => some.Contains(term.CommonName)).Select(term => term.CommonName!).ToListAsync(cancellationToken).ConfigureAwait(false));
                     found.UnionWith(await terms.Where(term => some.Contains(term.Accession)).Select(term => term.Accession!).ToListAsync(cancellationToken).ConfigureAwait(false));
@@ -129,6 +128,12 @@ public sealed class ReferenceStore
             ],
             [],
             cancellationToken);
+
+    private static IQueryable<OntologyTerm> TermsIn(ReferenceContext context, OntologySource source)
+    {
+        var terms = context.Terms.Where(term => term.Database == source.Database);
+        return source.Kind is { } kind ? terms.Where(term => term.Kind == kind) : terms;
+    }
 
     private Task<T> ReadAsync<T>(Func<ReferenceContext, Task<T>> read, T nothing, CancellationToken cancellationToken) => Task.Run(
         async () =>

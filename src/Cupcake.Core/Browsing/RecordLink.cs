@@ -8,6 +8,8 @@ public abstract record RecordLink
     {
     }
 
+    public bool OnlyHasOwnWindow => this is MetadataTable;
+
     public sealed record Protocol(Guid ClientId) : RecordLink;
 
     public sealed record Session(Guid ClientId) : RecordLink;

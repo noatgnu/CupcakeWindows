@@ -174,6 +174,12 @@ public sealed partial class BrowseViewModel : ObservableObject, IDisposable
 
     public void OpenLink(RecordLink link)
     {
+        if (link.OnlyHasOwnWindow)
+        {
+            OpenWindow(link);
+            return;
+        }
+
         if (Detail is { } current)
         {
             history.Push(current);

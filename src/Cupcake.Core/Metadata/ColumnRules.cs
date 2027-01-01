@@ -43,6 +43,8 @@ public sealed partial class ColumnRules
                 .Distinct(),
         ];
         OntologyFilters = template?.OntologyFilters;
+        TermSources = [.. Ontologies.Select(name => OntologyNames.For(name, column.Name, OntologyFilters))];
+        TermScope = string.Join('/', Ontologies) + string.Concat(TermSources.SelectMany(sources => sources).Select(source => $"|{source.Database}:{source.Kind}"));
         hasOntology = OntologyType.Length > 0
             || options.Count > 0
             || Is(Ontology);
@@ -70,6 +72,10 @@ public sealed partial class ColumnRules
     internal string OntologyType { get; }
 
     internal IReadOnlyList<string> Ontologies { get; }
+
+    internal IReadOnlyList<IReadOnlyList<OntologySource>> TermSources { get; }
+
+    internal string TermScope { get; }
 
     internal string? OntologyFilters { get; }
 

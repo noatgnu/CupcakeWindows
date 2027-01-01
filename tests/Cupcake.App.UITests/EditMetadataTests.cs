@@ -21,6 +21,7 @@ public sealed class EditMetadataTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink("Time course samples");
+        app.SwitchTo("Time course samples");
         app.WaitForDetail("Time course samples");
         app.ChooseItem("DetailPicker", "Grouped");
         app.PressEdit($"Edit Value, {Column}");
@@ -45,6 +46,7 @@ public sealed class EditMetadataTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink("Time course samples");
+        app.SwitchTo("Time course samples");
         app.WaitForText("1 · sample 01");
         app.Toggle("SelectRangeButton");
         app.PressCell(Source, 1);
@@ -98,6 +100,7 @@ public sealed class EditMetadataTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink("Time course samples");
+        app.SwitchTo("Time course samples");
         app.StretchDown("source name", 1);
         app.WaitForText("source name · samples 1 to 2");
         app.PressKeys("source name", 2, VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_D);
@@ -121,6 +124,7 @@ public sealed class EditMetadataTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink("Time course samples");
+        app.SwitchTo("Time course samples");
         app.WaitForText("1 · sample 01");
         app.ChooseEdit("Autofill", "source name");
         app.Enter("textField", "liver {n}");
@@ -163,6 +167,7 @@ public sealed class EditMetadataTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink("Time course samples");
+        app.SwitchTo("Time course samples");
         app.WaitForCell(Column, 1, "homo sapiens");
         var scroll = app.WaitFor("SheetGrid").Patterns.Scroll.Pattern;
         scroll.SetScrollPercent(100, 100);
@@ -198,6 +203,8 @@ public sealed class EditMetadataTests
         app.SelectOption($"{name} (personal, 0 columns)");
         app.EnterNumber("samplesField", 4);
         app.Submit();
+        app.OpenLink($"{name} - Metadata");
+        app.SwitchTo($"{name} - Metadata");
         app.WaitForDetail($"{name} - Metadata");
         app.ChooseItem("DetailPicker", "Grouped");
         app.PressEdit("Add Column, Columns (0)");
@@ -285,6 +292,8 @@ public sealed class EditMetadataTests
         app.SelectOption($"{name} (personal, 0 columns)");
         app.EnterNumber("samplesField", 3);
         app.Submit();
+        app.OpenLink($"{name} - Metadata");
+        app.SwitchTo($"{name} - Metadata");
         app.WaitForDetail($"{name} - Metadata");
         app.ChooseItem("DetailPicker", "Grouped");
         app.PressEdit("Add Column, Columns (0)");
@@ -304,14 +313,18 @@ public sealed class EditMetadataTests
         Capture("share-table", "A metadata table can be shared with a read-only link that opens without signing in.");
         var link = app.WaitFor("TableShareLink").Patterns.Value.Pattern.Value.Value;
         var address = new Uri(server!);
-        Assert.StartsWith($"{address.GetLeftPart(UriPartial.Authority)}/shared/", link, StringComparison.Ordinal);
+        Assert.StartsWith($"{address.GetLeftPart(UriPartial.Authority)}/#/shared/", link, StringComparison.Ordinal);
         using var visitor = new HttpClient { BaseAddress = address };
         var shared = $"shared-tables/{link.Split('/')[^1]}/";
         Assert.Contains("homo sapiens", await visitor.GetStringAsync(shared, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Contains("homo sapiens", await SharedPage.ReadAsync(link, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         app.Press("RevokeLinkButton");
         app.WaitForText("Generate a read-only link anyone can open to view this table, without needing an account.");
         using var revoked = await visitor.GetAsync(shared, TestContext.Current.CancellationToken);
         Assert.Equal(System.Net.HttpStatusCode.NotFound, revoked.StatusCode);
+        var closed = await SharedPage.ReadAsync(link, TestContext.Current.CancellationToken);
+        Assert.Contains("app-root", closed, StringComparison.Ordinal);
+        Assert.DoesNotContain("homo sapiens", closed, StringComparison.Ordinal);
         app.Press("CloseButton");
 
         app.ChooseEdit("Export");
@@ -319,7 +332,7 @@ public sealed class EditMetadataTests
         app.Press("PrimaryButton");
         app.WaitForText("Check Async Tasks for progress and to download the file.");
         app.Press("CloseButton");
-        app.ChooseEdit("Async Tasks");
+        app.ChooseEditStarting("Async Tasks");
         app.PressEdit("Download, Export SDRF File");
         var path = Path.Combine(app.OfflinePaths.Directory, "exported.sdrf.tsv");
         Directory.CreateDirectory(app.OfflinePaths.Directory);
@@ -372,7 +385,14 @@ public sealed class EditMetadataTests
         app.WaitForText("Needs attention");
         app.CloseRecordDialog();
         app.WaitForDetail($"{name} - Metadata");
-        app.ChooseEdit("Async Tasks");
+        app.ChooseEdit("Reorder by Schema");
+        app.Enter("OptionSearch", "missing file");
+        app.SelectOption("Schema with a missing file");
+        app.Press("PrimaryButton");
+        app.WaitForTextStarting("Column reordering failed");
+        app.Press("CloseButton");
+        app.WaitForNoText("Reordering");
+        app.ChooseEditStarting("Async Tasks");
         app.PressFirstEdit("View Report");
         app.WaitForText("Needs attention");
         app.CloseRecordDialog();

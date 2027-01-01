@@ -2,14 +2,14 @@ namespace Cupcake.Core.Metadata;
 
 internal sealed class TermVerdicts
 {
-    private readonly HashSet<(string Ontologies, string Value)> missing = [];
-    private readonly HashSet<(string Ontologies, string Value)> known = [];
+    private readonly HashSet<(string Scope, string Value)> missing = [];
+    private readonly HashSet<(string Scope, string Value)> known = [];
 
     public string? ProblemWith(ColumnRules rules, string value)
     {
         lock (known)
         {
-            return missing.Contains(KeyOf(rules, value)) ? $"Not found in {NameOf(rules)} ontology" : null;
+            return missing.Contains(KeyOf(rules, value)) ? $"Not found in {string.Join('/', rules.Ontologies)} ontology" : null;
         }
     }
 
@@ -33,7 +33,5 @@ internal sealed class TermVerdicts
         }
     }
 
-    private static string NameOf(ColumnRules rules) => string.Join('/', rules.Ontologies);
-
-    private static (string Ontologies, string Value) KeyOf(ColumnRules rules, string value) => (NameOf(rules), value.Trim().ToUpperInvariant());
+    private static (string Scope, string Value) KeyOf(ColumnRules rules, string value) => (rules.TermScope, value.Trim().ToUpperInvariant());
 }

@@ -309,7 +309,6 @@ internal sealed class MetadataForms(BrowseSource source)
             Check = SampleCountProblem,
             Submit = async (values, token) =>
             {
-                RecordLink? created = null;
                 await source.OnServerAsync(
                     async (connection, services, running) =>
                     {
@@ -323,10 +322,9 @@ internal sealed class MetadataForms(BrowseSource source)
                             running).ConfigureAwait(false);
                         await services.Jobs.RefreshAsync(job.ServerId!.Value, running).ConfigureAwait(false);
                         await services.Columns.RefreshTableAsync(reply.MetadataTable.Id, jobClientId, running).ConfigureAwait(false);
-                        created = new RecordLink.MetadataTable(reply.MetadataTable.Id);
                     },
                     token).ConfigureAwait(false);
-                return new EditResult(created);
+                return new EditResult();
             },
         };
     }

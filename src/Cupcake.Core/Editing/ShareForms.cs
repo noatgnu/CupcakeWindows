@@ -45,7 +45,7 @@ internal sealed class ShareForms(BrowseSource source)
             ],
         };
 
-        string LinkTo(string token) => $"{source.WebAddress}/shared/{token}";
+        string LinkTo(string token) => $"{source.WebAddress}/#/shared/{token}";
 
         async Task<string> GenerateAsync(CancellationToken token)
         {

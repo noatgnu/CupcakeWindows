@@ -144,11 +144,11 @@ public sealed class MetadataEditTests : IDisposable
             .On("DELETE metadata-tables/2/revoke_share_token/", (_, _) => new HttpResponseMessage(HttpStatusCode.NoContent));
         var field = Assert.IsType<TableLinkField>(Assert.Single((await OpenAsync(new RecordEdit.ShareTable(2))).Fields));
         Assert.Null(field.Link);
-        Assert.Equal("https://lab.example.org/shared/5b1c", await field.Generate(Cancellation));
+        Assert.Equal("https://lab.example.org/#/shared/5b1c", await field.Generate(Cancellation));
 
         harness.On("GET metadata-tables/2/", TableJson(4).TrimEnd().TrimEnd('}') + ", \"share_token\": \"77aa\"}");
         field = Assert.IsType<TableLinkField>(Assert.Single((await OpenAsync(new RecordEdit.ShareTable(2))).Fields));
-        Assert.Equal("https://lab.example.org/shared/77aa", field.Link);
+        Assert.Equal("https://lab.example.org/#/shared/77aa", field.Link);
         await field.Revoke(Cancellation);
         Assert.Equal("DELETE metadata-tables/2/revoke_share_token/", harness.Requests[^1].Route);
 

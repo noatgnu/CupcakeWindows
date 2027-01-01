@@ -93,18 +93,18 @@ internal sealed class OfflineTerms(ReferenceStore? store)
                 .Select(entry => (entry.Rules, Value: entry.Value.Trim()))
                 .Where(entry => entry.Rules.Ontologies.Count > 0 && entry.Value.Length >= OntologySearch.MinimumLength
                     && !ColumnRules.IsStructured(entry.Value) && !verdicts.Has(entry.Rules, entry.Value))
-                .GroupBy(entry => string.Join('/', entry.Rules.Ontologies));
+                .GroupBy(entry => entry.Rules.TermScope);
             foreach (var group in candidates)
             {
-                var sources = group.First().Rules.Ontologies.Select(name => OntologyNames.For(name, "")).ToList();
-                var databases = sources.SelectMany(source => source).Select(source => source.Database).Where(imported.ContainsKey).Distinct().ToList();
+                var sources = group.First().Rules.TermSources;
+                var searched = sources.SelectMany(source => source).Where(source => imported.ContainsKey(source.Database)).Distinct().ToList();
                 if (sources.Any(source => !source.Any(one => imported.ContainsKey(one.Database))))
                 {
                     continue;
                 }
 
                 var texts = group.Select(entry => entry.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                var found = await store.FindAsync(databases, texts, cancellationToken).ConfigureAwait(false);
+                var found = await store.FindAsync(searched, texts, cancellationToken).ConfigureAwait(false);
                 foreach (var text in texts)
                 {
                     verdicts.Add(group.First().Rules, text, found.Contains(text));

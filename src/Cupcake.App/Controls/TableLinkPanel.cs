@@ -25,7 +25,7 @@ public sealed partial class TableLinkPanel : UserControl
         AutomationProperties.SetAutomationId(address, "TableShareLink");
         AutomationProperties.SetAutomationId(result, "ShareResult");
         AutomationProperties.SetLiveSetting(result, AutomationLiveSetting.Polite);
-        copy.Click += (_, _) => result.Text = ClipboardText.Copy(link!);
+        copy.Click += async (_, _) => result.Text = await ClipboardText.CopyAsync(link!);
         generate.Click += async (_, _) => await RunAsync(async () => link = await field.Generate(CancellationToken.None));
         revoke.Click += async (_, _) => await RunAsync(async () =>
         {

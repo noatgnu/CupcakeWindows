@@ -134,6 +134,7 @@ public sealed class SdrfEditorTests
         app.OpenRow(name);
         app.WaitForDetail(name);
         app.OpenLink($"{name} - Metadata");
+        app.SwitchTo($"{name} - Metadata");
         app.WaitForDetail($"{name} - Metadata");
         app.WaitForCell("characteristics[organism]", 1, "homo sapiens");
 

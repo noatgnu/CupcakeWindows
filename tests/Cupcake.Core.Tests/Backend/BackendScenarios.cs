@@ -20,6 +20,7 @@ public static class BackendScenarios
             ["metadata"] = MetadataAsync,
             ["records"] = RecordScenario.RunAsync,
             ["edits"] = EditScenario.RunAsync,
+            ["overrides"] = EditScenario.RunOverridesAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

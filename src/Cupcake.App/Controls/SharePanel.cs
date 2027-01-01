@@ -54,7 +54,7 @@ public sealed partial class SharePanel : UserControl
 
         copies.SelectedIndex = 0;
         var copy = CreateButton("Copy Link", "CopyLinkButton");
-        copy.Click += (_, _) => Copy();
+        copy.Click += async (_, _) => await CopyAsync();
         var save = CreateButton("Save Label as Picture…", "SaveLabelButton");
         save.Click += async (_, _) => await SaveAsync();
         var print = CreateButton("Print…", "PrintLabelButton");
@@ -200,7 +200,7 @@ public sealed partial class SharePanel : UserControl
         result.Text = "";
     }
 
-    private void Copy() => result.Text = ClipboardText.Copy(Link);
+    private async Task CopyAsync() => result.Text = await ClipboardText.CopyAsync(Link);
 
     private async Task PrintAsync()
     {

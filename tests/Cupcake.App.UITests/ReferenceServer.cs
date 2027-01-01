@@ -21,6 +21,8 @@ public sealed class ReferenceServer : IDisposable
 
     public string Address { get; }
 
+    public bool Stalls { get; set; }
+
     public void Dispose() => listener.Close();
 
     private static int FreePort()
@@ -47,6 +49,14 @@ public sealed class ReferenceServer : IDisposable
             using var request = new HttpRequestMessage(HttpMethod.Get, context.Request.Url);
             using var answer = files.Respond(request);
             context.Response.StatusCode = (int)answer.StatusCode;
+            if (Stalls && context.Request.Url!.AbsolutePath.EndsWith(".gz", StringComparison.Ordinal))
+            {
+                var content = await answer.Content.ReadAsByteArrayAsync();
+                await context.Response.OutputStream.WriteAsync(content.AsMemory(0, content.Length / 2));
+                await context.Response.OutputStream.FlushAsync();
+                continue;
+            }
+
             await using var body = context.Response.OutputStream;
             await answer.Content.CopyToAsync(body);
         }

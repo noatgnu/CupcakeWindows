@@ -30,7 +30,7 @@ public sealed partial class DetailViewModel : ObservableObject, IDisposable
         : this(RecordPage.For(source, link), new SheetEditor(source))
     {
         this.source = source;
-        Window = link is RecordLink.MetadataTable or RecordLink.Protocol or RecordLink.Job or RecordLink.Session ? link : null;
+        Window = link is RecordLink.Protocol or RecordLink.Job or RecordLink.Session ? link : null;
         files = new NoteFileLoader(source);
     }
 

@@ -16,9 +16,8 @@ public sealed class RecordWindowTests
         app.Open(AppSection.Jobs);
         app.OpenRow(SampleNotebook.Job);
         app.OpenLink(Table);
-        app.WaitForDetail(Table);
-        app.Press("OpenWindowButton");
         app.SwitchTo(Table);
+        app.WaitForDetail(Table);
         app.PressCell(Organism, 2);
         app.WaitForText("Only sample 2 gets this value.");
         app.EnterText("valueField", "mus musculus");
@@ -31,14 +30,30 @@ public sealed class RecordWindowTests
         }
 
         app.SwitchTo("Cupcake");
-        app.WaitForCell(Organism, 2, "mus musculus");
-        app.PressCell(Organism, 3);
-        app.EnterText("valueField", "danio rerio");
-        app.Submit();
-        app.Press("OpenWindowButton");
-        Assert.Equal(1, app.CountWindows(Table));
+        app.WaitForDetail(SampleNotebook.Job);
+        app.OpenLink(Table);
         app.SwitchTo(Table);
-        app.WaitForCell(Organism, 3, "danio rerio");
+        app.WaitForCell(Organism, 2, "mus musculus");
+        Assert.Equal(1, app.CountWindows(Table));
+    }
+
+    [Fact]
+    public void AnEditShowsInEveryWindow()
+    {
+        using var app = BrowseTests.OpenSample();
+        app.Open(AppSection.Jobs);
+        app.OpenRow(SampleNotebook.Job);
+        app.Press("OpenWindowButton");
+        app.OpenLink(SampleNotebook.Project);
+        app.WaitForDetail(SampleNotebook.Project);
+        app.SwitchTo(SampleNotebook.Job);
+        app.OpenLink(SampleNotebook.Project);
+        app.PressEdit("Edit Project");
+        app.Enter("nameField", "Renamed");
+        app.Submit();
+        app.WaitForDetail("Renamed");
+        app.SwitchTo("Cupcake");
+        app.WaitForDetail("Renamed");
     }
 
     [Fact]
@@ -66,7 +81,6 @@ public sealed class RecordWindowTests
         app.OpenLink(Table);
         app.SwitchTo(Table);
         app.WaitForDetail(Table);
-        app.Press("BackButton");
         app.SwitchTo(SampleNotebook.Job);
         app.WaitForDetail(SampleNotebook.Job);
 
@@ -76,6 +90,7 @@ public sealed class RecordWindowTests
         app.WaitForNoWindow(SampleNotebook.Protocol);
         app.WaitForNoWindow(SampleNotebook.Session);
         app.WaitForNoWindow(SampleNotebook.Job);
+        app.WaitForNoWindow(Table);
         app.WaitFor("ContinueOfflineButton");
     }
 }

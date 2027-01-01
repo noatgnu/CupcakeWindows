@@ -82,6 +82,42 @@ public sealed class OfflineTermsTests : IDisposable
     }
 
     [Fact]
+    public async Task AValueMustBelongToTheKindOfTermItsColumnHolds()
+    {
+        static CachedMetadataColumn Named(long id, string name, string ontology, string value)
+        {
+            var column = Column(id, name);
+            column.OntologyType = ontology;
+            column.Value = value;
+            return column;
+        }
+
+        await SaveTableAsync(
+            Named(5, "comment[instrument]", "ms", "LTQ Orbitrap"),
+            Named(6, "comment[instrument]", "ms", "Orbitrap attribute"),
+            Named(7, "comment[ms2 mass analyzer]", "ms", "LTQ Orbitrap"),
+            Named(8, "comment[method]", "ms", "Orbitrap attribute"));
+        await reference.LoadAsync("ms_unique_vocabularies");
+        var sheet = (await RecordPage.For(Source, new RecordLink.MetadataTable(2)).LoadAsync([], Cancellation))!.Sheet!;
+        Assert.Equal(
+            [null, "Not found in ms ontology", "Not found in ms ontology", null],
+            sheet.Columns.Select(column => column.Cells[0].Problem));
+    }
+
+    [Fact]
+    public async Task AColumnsOwnFilterLimitsItsTerms()
+    {
+        var wrong = Column(5, "comment[instrument]");
+        wrong.Value = "LTQ Orbitrap";
+        var right = Column(6, "comment[instrument]");
+        right.Value = "Orbitrap attribute";
+        await SaveTableAsync(wrong, right);
+        await reference.LoadAsync("ms_unique_vocabularies", "system");
+        var sheet = (await RecordPage.For(Source, new RecordLink.MetadataTable(2)).LoadAsync([], Cancellation))!.Sheet!;
+        Assert.Equal(["Not found in ms_unique_vocabularies ontology", null], sheet.Columns.Select(column => column.Cells[0].Problem));
+    }
+
+    [Fact]
     public async Task PastedValuesAreChecked()
     {
         await reference.LoadAsync("species");

@@ -108,12 +108,26 @@ public sealed class CupcakeAppDriver : IDisposable
             throwOnTimeout: true,
             timeoutMessage: $"{automationId} did not appear.").Result!;
 
+    public void WaitForNo(string automationId) =>
+        Retry.WhileNotNull(
+            () => Find(automationId),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"{automationId} stayed on screen.");
+
     public void WaitForText(string text) =>
         Retry.WhileNull(
             () => Window.FindFirstDescendant(condition => condition.ByName(text)),
             Timeout,
             throwOnTimeout: true,
             timeoutMessage: $"\"{text}\" did not appear.");
+
+    public void WaitForTextStarting(string start) => Retry.WhileNull(
+        () => Window.FindAllDescendants(condition => condition.ByControlType(ControlType.Text))
+            .FirstOrDefault(text => text.Properties.Name.ValueOrDefault?.StartsWith(start, StringComparison.Ordinal) == true),
+        Timeout,
+        throwOnTimeout: true,
+        timeoutMessage: $"Nothing starting with \"{start}\" appeared.");
 
     public void WaitForNoText(string text) =>
         Retry.WhileNotNull(
@@ -229,6 +243,17 @@ public sealed class CupcakeAppDriver : IDisposable
     {
         PressNamed("MoreEditsButton", subject is null ? "More actions" : $"More actions, {subject}");
         PressNamed("EditMenuItem", label);
+    }
+
+    public void ChooseEditStarting(string start)
+    {
+        PressNamed("MoreEditsButton", "More actions");
+        Retry.WhileNull(
+            () => Window.FindAllDescendants(condition => condition.ByAutomationId("EditMenuItem"))
+                .FirstOrDefault(item => item.Properties.Name.ValueOrDefault?.StartsWith(start, StringComparison.Ordinal) == true),
+            Timeout,
+            throwOnTimeout: true,
+            timeoutMessage: $"\"{start}\" did not appear.").Result!.Patterns.Invoke.Pattern.Invoke();
     }
 
     public void PressKey(string name) => Retry.WhileNull(
