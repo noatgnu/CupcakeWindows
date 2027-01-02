@@ -35,6 +35,12 @@ public sealed partial class EditScenario
         Assert.All(entries, entry => Assert.Equal((OutboxEntryStatus.Conflict, OutboxMessages.MetadataConflict), (entry.Status, entry.LastError)));
         Assert.Equal(["mine", "mine"], await ValuesAsync());
 
+        var compared = await sync.CompareConflictsAsync(isOnline: true);
+        Assert.Equal(
+            new ConflictComparison("characteristics[organism] in Conflict colleague", "Yours: mine · all samples", "Server: theirs · all samples"),
+            compared[entries[0].Id]);
+        Assert.Equal("characteristics[disease] in Conflict colleague", compared[entries[1].Id].Column);
+
         await sync.UseServerAsync(entries[1].Id);
         Assert.Equal(["mine", "theirs"], await ValuesAsync());
         await sync.Changes.KeepMineAsync(entries[0].Id, backend.CancellationToken);

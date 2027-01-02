@@ -62,6 +62,10 @@ public sealed class NotebookSync
     internal Task SaveAsync(Func<NotebookContext, Task> change, CancellationToken cancellationToken) =>
         connection.SaveAsync(change, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, ConflictComparison>> CompareConflictsAsync(bool isOnline) =>
+        await services.Columns.CompareAsync(await Changes.ListAsync(stopping.Token).ConfigureAwait(false), isOnline, stopping.Token)
+            .ConfigureAwait(false);
+
     public async Task UseServerAsync(Guid entryId)
     {
         using var context = connection.Notebook.CreateContext();

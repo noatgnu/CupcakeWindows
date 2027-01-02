@@ -157,6 +157,9 @@ internal sealed class SessionPage(BrowseSource source, Guid clientId, Guid? only
         .. Source.Sync is not null && session.ServerId is not null && session.OwnerServerId is { } owner && owner == viewer.UserId
             ? new[] { new EditOption("Manage Access", new RecordEdit.ManageAccess(new RecordLink.Session(clientId))) }
             : [],
+        .. Source.Sync is not null && session.ServerId is not null
+            ? new[] { new EditOption("Export to protocols.io", new RecordEdit.ExportSessionToProtocolsIo(clientId)) }
+            : [],
         new EditOption("Delete Session", new RecordEdit.DeleteSession(clientId)) { IsDestructive = true },
     ];
 

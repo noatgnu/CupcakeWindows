@@ -67,6 +67,16 @@ public abstract record RecordEdit
 
     public sealed record ExportProtocol(Guid ClientId) : RecordEdit;
 
+    public sealed record ExportProtocolToProtocolsIo(Guid ClientId) : RecordEdit;
+
+    public sealed record ExportSessionToProtocolsIo(Guid ClientId) : RecordEdit;
+
+    public sealed record OpenProtocolsIoResult(string TaskId) : RecordEdit;
+
+    public sealed record ConnectProtocolsIo : RecordEdit;
+
+    public sealed record DisconnectProtocolsIo : RecordEdit;
+
     public sealed record AddSection(Guid ProtocolClientId) : RecordEdit;
 
     public sealed record RenameSection(Guid ClientId) : RecordEdit;

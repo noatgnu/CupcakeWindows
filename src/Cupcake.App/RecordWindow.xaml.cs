@@ -41,6 +41,7 @@ public sealed partial class RecordWindow : Window
     {
         RecordLink.MetadataTable => new SizeInt32(700, 800),
         RecordLink.Favourites or RecordLink.ColumnTemplates or RecordLink.MetadataTables or RecordLink.LabGroups => new SizeInt32(500, 600),
+        RecordLink.ProtocolsIoAccount => new SizeInt32(500, 400),
         RecordLink.Job => new SizeInt32(500, 600),
         RecordLink.ProtocolStep or RecordLink.SessionStep => new SizeInt32(420, 500),
         _ => new SizeInt32(600, 700),

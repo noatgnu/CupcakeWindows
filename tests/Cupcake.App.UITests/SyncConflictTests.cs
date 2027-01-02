@@ -80,6 +80,7 @@ public sealed class SyncConflictTests
             app.SwitchTo("Cupcake");
             app.Toggle("WorkOfflineSwitch");
             app.WaitForText("Conflict with server");
+            app.WaitForText($"{Column} in {name}\nYours: {mine} · all samples\nServer: {theirs} · all samples");
             app.SwitchTo(name);
             app.WaitForText("Not saved on server");
             app.SwitchTo("Cupcake");

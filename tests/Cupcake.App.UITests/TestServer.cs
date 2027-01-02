@@ -35,5 +35,13 @@ internal sealed class TestServer : IDisposable
     public Task<TResponse> GetAsync<TResponse>(string path, string key, string value) =>
         client.GetAsync<TResponse>(path, [new(key, value)], authorization, TestContext.Current.CancellationToken);
 
+    public async Task DeleteAsync(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, new Uri(client.BaseUrl, path));
+        request.Headers.Authorization = authorization;
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public void Dispose() => http.Dispose();
 }

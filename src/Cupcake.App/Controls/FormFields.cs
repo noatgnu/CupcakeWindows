@@ -49,7 +49,7 @@ public sealed class FormFields
         }
     }
 
-    public void FocusFirst() => Views.OfType<Control>().FirstOrDefault(view => view is TextBox or SuggestBox)?.Focus(FocusState.Programmatic);
+    public void FocusFirst() => Views.OfType<Control>().FirstOrDefault(view => view is TextBox or PasswordBox or SuggestBox)?.Focus(FocusState.Programmatic);
 
     public async Task CommitAsync()
     {
@@ -64,6 +64,7 @@ public sealed class FormFields
         FrameworkElement view = field switch
         {
             TextField text when text.Search is not null || text.SearchWith is not null || text.Suggestions.Count > 0 => CreateSuggesting(text),
+            TextField { IsSecret: true } secret => CreateSecret(secret),
             TextField text => CreateText(text),
             SwitchField toggle => CreateSwitch(toggle),
             DurationField duration => CreateDuration(duration),
@@ -135,6 +136,14 @@ public sealed class FormFields
         var picker = new FilePicker(new FileField(field.Key, field.Label, [".png", ".jpg", ".jpeg", ".heic", ".webp", ".bmp"]));
         commits.Add(async () => values[field.Key] = picker.File is { } path ? await Pictures.ShrinkAsync(path) : null);
         return picker;
+    }
+
+    private PasswordBox CreateSecret(TextField field)
+    {
+        var box = new PasswordBox { Header = field.Label };
+        box.PasswordChanged += (_, _) => Changed?.Invoke();
+        Commit(() => values[field.Key] = box.Password);
+        return box;
     }
 
     private TextBox CreateText(TextField field)

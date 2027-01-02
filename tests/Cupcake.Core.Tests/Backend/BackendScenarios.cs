@@ -9,6 +9,8 @@ namespace Cupcake.Core.Tests.Backend;
 
 public static class BackendScenarios
 {
+    public const string ProtocolsIo = "protocolsio";
+
     public static IReadOnlyDictionary<string, Func<BackendContext, Task>> All { get; } =
         new Dictionary<string, Func<BackendContext, Task>>
         {
@@ -28,6 +30,7 @@ public static class BackendScenarios
             ["tables"] = EditScenario.RunTablesAsync,
             ["labgroups"] = EditScenario.RunLabGroupsAsync,
             ["conflicts"] = EditScenario.RunConflictsAsync,
+            [ProtocolsIo] = EditScenario.RunProtocolsIoAsync,
         };
 
     private static async Task AccountAsync(BackendContext backend)

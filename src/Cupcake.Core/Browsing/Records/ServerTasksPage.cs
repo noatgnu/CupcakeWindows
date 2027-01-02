@@ -68,6 +68,8 @@ internal sealed class ServerTasksPage(BrowseSource source) : NotebookPage(source
         [
             .. task.Status == "SUCCESS" && task.TaskType == Validation
                 ? [new EditOption("View Report", new RecordEdit.OpenValidationReport(task.Id)) { IsPrimary = true }]
+                : task.Status == "SUCCESS" && task.TaskType is "EXPORT_PROTOCOLS_IO" or "EXPORT_RUN_PROTOCOLS_IO"
+                    ? [new EditOption("View Result", new RecordEdit.OpenProtocolsIoResult(task.Id)) { IsPrimary = true }]
                 : task.Status == "SUCCESS" && task.TaskType.StartsWith("EXPORT", StringComparison.Ordinal)
                     ? [new EditOption("Download", new RecordEdit.DownloadTaskFile(task.Id)) { IsPrimary = true }]
                     : Array.Empty<EditOption>(),

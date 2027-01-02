@@ -89,6 +89,7 @@ internal sealed class ProtocolPage(BrowseSource source, Guid clientId) : Noteboo
             }
 
             yield return new EditOption("Export as Web Page", new RecordEdit.ExportProtocol(clientId));
+            yield return new EditOption("Export to protocols.io", new RecordEdit.ExportProtocolToProtocolsIo(clientId));
         }
 
         if (canEdit)

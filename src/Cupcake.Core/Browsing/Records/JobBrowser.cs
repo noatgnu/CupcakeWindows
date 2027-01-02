@@ -22,6 +22,7 @@ public sealed class JobBrowser(BrowseSource source) : RecordBrowser(source)
             new EditOption("My Column Templates", new RecordEdit.OpenColumnTemplates()),
             new EditOption("Metadata Tables", new RecordEdit.OpenMetadataTables()),
             new EditOption("Lab Groups", new RecordEdit.OpenLabGroups()),
+            new EditOption("Async Tasks", new RecordEdit.OpenServerTasks()),
         ],
     ];
 

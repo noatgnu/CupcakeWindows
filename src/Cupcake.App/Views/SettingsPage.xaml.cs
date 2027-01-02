@@ -26,6 +26,8 @@ public sealed partial class SettingsPage : Page
 
     private void OnOntologyBrowser(object sender, RoutedEventArgs e) => Frame.Navigate(typeof(OntologyBrowserPage), ViewModel!.CreateOntologyBrowser());
 
+    private void OnProtocolsIo(object sender, RoutedEventArgs e) => ViewModel!.ShowProtocolsIoAccount();
+
     private async void OnRetry(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.RetryAsync(change));
 
     private async void OnKeepMine(object sender, RoutedEventArgs e) => await ActAsync(sender, (sync, change) => sync.KeepMineAsync(change));

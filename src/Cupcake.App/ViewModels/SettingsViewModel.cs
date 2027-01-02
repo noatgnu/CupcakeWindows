@@ -29,6 +29,8 @@ public sealed partial class SettingsViewModel(AccountSession session, IAppNaviga
         ? $"{account.User.Username} on {account.Instance.BaseUrl.AbsoluteUri}"
         : "Your notebook stays on this computer.";
 
+    public void ShowProtocolsIoAccount() => navigator.ShowRecord(new RecordLink.ProtocolsIoAccount());
+
     public OntologyBrowserViewModel CreateOntologyBrowser() => new(new OntologyBrowser(session.Reference, session.Preferences, source));
 
     [RelayCommand]

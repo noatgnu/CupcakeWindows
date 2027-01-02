@@ -89,6 +89,55 @@ public sealed class MetadataEditTests : IDisposable
         Assert.Equal("theirs", columns[1].Value);
     }
 
+    [Theory]
+    [InlineData("""[{"samples": "2", "value": "x"}]""", "before", "Yours: A · all samples", "Server: before · sample 1; x · sample 2")]
+    [InlineData("""[{"samples": "1", "value": "A"}]""", "before", "Yours: A · sample 2", "Server: before · sample 2")]
+    [InlineData("""[{"samples": "1-2", "value": "A"}]""", "before", "", ConflictComparison.Same)]
+    public async Task AConflictShowsOnlyTheSamplesThatDiffer(string modifiers, string value, string mine, string server)
+    {
+        await harness.SaveAsync(Column(5));
+        await BulkAsync("t1", new SampleValue(1, "A"), new SampleValue(2, "A"));
+        harness.On("POST metadata-columns/5/bulk_update_sample_values/", """{"error": "Changed"}""", HttpStatusCode.Conflict)
+            .On("GET metadata-tables/2/", TableJson(2, ColumnJson(5, value, "t9").Replace("\"updated_at\"", $"\"modifiers\": {modifiers}, \"updated_at\"", StringComparison.Ordinal)));
+        await harness.Sync.ReplayOutboxAsync();
+
+        var compared = Assert.Single(await harness.Sync.CompareConflictsAsync(isOnline: true)).Value;
+
+        Assert.Equal(new ConflictComparison("organism in T", mine, server), compared);
+    }
+
+    [Theory]
+    [InlineData(ColumnValueUpdateType.Default, "Yours: mine · default value", "Server: kept · default value")]
+    [InlineData(ColumnValueUpdateType.ReplaceAll, "Yours: mine · all samples", "Server: own · all samples")]
+    public async Task AConflictInTheDefaultIsShownWhenEverySampleHasItsOwnValue(ColumnValueUpdateType type, string mine, string server)
+    {
+        await harness.SaveAsync(Column(5));
+        await ValueAsync("mine", type, "t1");
+        harness.On("POST metadata-columns/5/update_column_value/", """{"error": "Changed"}""", HttpStatusCode.Conflict)
+            .On("GET metadata-tables/2/", TableJson(2, ColumnJson(5, "kept", "t9").Replace(
+                "\"updated_at\"", "\"modifiers\": [{\"samples\": \"1-2\", \"value\": \"own\"}], \"updated_at\"", StringComparison.Ordinal)));
+        await harness.Sync.ReplayOutboxAsync();
+
+        var compared = Assert.Single(await harness.Sync.CompareConflictsAsync(isOnline: true)).Value;
+
+        Assert.Equal((mine, server), (compared.Mine, compared.Server));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AConflictShowsTheLocalValueWhenTheServerCannotBeRead(bool isOnline)
+    {
+        await ConflictAsync();
+        harness.On("GET metadata-tables/2/", (_, _) => SyncHarness.NoConnection());
+        var sent = harness.Requests.Count;
+
+        var compared = Assert.Single(await harness.Sync.CompareConflictsAsync(isOnline)).Value;
+
+        Assert.Equal(new ConflictComparison("organism", "Yours: mine", ConflictComparison.Unreadable), compared);
+        Assert.Equal(isOnline, harness.Requests.Count > sent);
+    }
+
     [Fact]
     public async Task UseServerLeavesOtherUnsentEditsAsTheyAre()
     {

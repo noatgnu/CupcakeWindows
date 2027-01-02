@@ -28,6 +28,7 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
     private readonly AccessForms access = new(source);
     private readonly FolderForms folders = new(source);
     private readonly ProtocolForms protocols = new(source);
+    private readonly ProtocolsIoForms protocolsIo = new(source);
     private readonly ProtocolStepForms protocolSteps = new(source);
     private readonly StorageForms storage = new(source);
     private readonly StoredReagentForms stock = new(source);
@@ -62,6 +63,11 @@ public sealed class RecordEditor(BrowseSource source) : IRecordEditor
         RecordEdit.DeleteProtocol(var id) => protocols.DeleteAsync(id, cancellationToken),
         RecordEdit.RateProtocol(var id) => protocols.RateAsync(id, cancellationToken),
         RecordEdit.ExportProtocol(var id) => Task.FromResult(protocols.Export(id)),
+        RecordEdit.ExportProtocolToProtocolsIo(var id) => protocolsIo.ProtocolAsync(id, cancellationToken),
+        RecordEdit.ExportSessionToProtocolsIo(var id) => protocolsIo.SessionAsync(id, cancellationToken),
+        RecordEdit.OpenProtocolsIoResult(var id) => protocolsIo.ResultAsync(id, cancellationToken),
+        RecordEdit.ConnectProtocolsIo => Task.FromResult(protocolsIo.Connect()),
+        RecordEdit.DisconnectProtocolsIo => Task.FromResult(protocolsIo.Disconnect()),
         RecordEdit.AddSection(var id) => Task.FromResult(protocolSteps.AddSection(id)),
         RecordEdit.RenameSection(var id) => protocolSteps.RenameSectionAsync(id, cancellationToken),
         RecordEdit.DeleteSection(var id) => protocolSteps.DeleteSectionAsync(id, cancellationToken),

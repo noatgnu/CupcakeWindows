@@ -125,7 +125,7 @@ public sealed record ProtocolsIoRunDto
 
     public required string ProtocolTitle { get; init; }
 
-    public ProtocolsIoExportDto? ProtocolExport { get; init; }
+    public long? ProtocolExport { get; init; }
 
     public long? ExportedBy { get; init; }
 
@@ -187,4 +187,39 @@ public sealed record ProtocolsIoExportSessionRequest
     public string? Folder { get; init; }
 
     public string? SessionUrl { get; init; }
+}
+
+public sealed record ProtocolsIoExportTaskDto
+{
+    public required string Status { get; init; }
+
+    public ProtocolsIoExportResultDto? Result { get; init; }
+}
+
+public sealed record ProtocolsIoExportResultDto
+{
+    public string? ProtocolUrl { get; init; }
+
+    public int StepsSaved { get; init; }
+
+    public IReadOnlyList<string> StepsDeleted { get; init; } = [];
+
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    public IReadOnlyList<ProtocolsIoRunResultDto> Runs { get; init; } = [];
+}
+
+public sealed record ProtocolsIoRunResultDto
+{
+    public required string RecordUrl { get; init; }
+
+    public required string Title { get; init; }
+
+    public int CommentsAdded { get; init; }
+
+    public int CommentsUpdated { get; init; }
+
+    public int CommentsDeleted { get; init; }
+
+    public IReadOnlyList<string> Warnings { get; init; } = [];
 }

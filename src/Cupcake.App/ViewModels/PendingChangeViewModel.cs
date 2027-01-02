@@ -1,9 +1,10 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Cupcake.Core.Notebooks.Entities;
 using Cupcake.Core.Sync;
 
 namespace Cupcake.App.ViewModels;
 
-public sealed class PendingChangeViewModel(OutboxEntry entry, string title)
+public sealed partial class PendingChangeViewModel(OutboxEntry entry, string title) : ObservableObject
 {
     public Guid Id { get; } = entry.Id;
 
@@ -21,6 +22,17 @@ public sealed class PendingChangeViewModel(OutboxEntry entry, string title)
     public bool HasError => Error.Length > 0;
 
     public bool IsConflict { get; } = entry.Status == OutboxEntryStatus.Conflict;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ComparedText))]
+    [NotifyPropertyChangedFor(nameof(HasComparison))]
+    public partial ConflictComparison? Comparison { get; set; }
+
+    public string ComparedText => Comparison is null
+        ? ""
+        : string.Join('\n', new[] { Comparison.Column, Comparison.Mine, Comparison.Server }.Where(line => line.Length > 0));
+
+    public bool HasComparison => Comparison is not null;
 
     public bool CanRetry => !IsConflict;
 

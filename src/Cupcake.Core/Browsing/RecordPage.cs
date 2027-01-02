@@ -26,6 +26,7 @@ public abstract class RecordPage
         RecordLink.MaintenanceLog(var id) => new MaintenancePage(source, id),
         RecordLink.MetadataTable(var id) => new MetadataTablePage(source, id),
         RecordLink.MetadataTables => new MetadataTablesPage(source),
+        RecordLink.ProtocolsIoAccount => new ProtocolsIoAccountPage(source),
         RecordLink.LabGroups => new LabGroupsPage(source),
         RecordLink.LabGroup(var id) => new LabGroupPage(source, id),
         RecordLink.LabGroupPermissions(var id) => new LabGroupPermissionsPage(source, id),

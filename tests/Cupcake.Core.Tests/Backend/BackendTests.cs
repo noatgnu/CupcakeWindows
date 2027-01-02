@@ -7,6 +7,7 @@ namespace Cupcake.Core.Tests.Backend;
 public sealed class BackendTests
 {
     private const string ServerVariable = "CUPCAKE_TEST_SERVER";
+    private const string StandInVariable = "CUPCAKE_TEST_PROTOCOLS_IO_STANDIN";
     private const string RecordVariable = "CUPCAKE_RECORD_DIR";
 
     public static TheoryData<string> ScenarioNames => [.. BackendScenarios.All.Keys];
@@ -33,6 +34,9 @@ public sealed class BackendTests
         Assert.SkipWhen(string.IsNullOrEmpty(server), $"{ServerVariable} is not set.");
         var baseUrl = new Uri(server!);
         Assert.True(baseUrl.IsLoopback, "These tests write data, so they only run against a backend on this computer.");
+        Assert.SkipWhen(
+            scenario == BackendScenarios.ProtocolsIo && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(StandInVariable)),
+            $"{StandInVariable} is not set, so the backend could reach the real protocols.io.");
         var handler = new RecordingHandler(baseUrl);
         using var httpClient = new HttpClient(handler);
 

@@ -38,6 +38,8 @@ public sealed record TextField(string Key, string Label, string Value = "") : Fo
 {
     public bool IsMultiline { get; init; }
 
+    public bool IsSecret { get; init; }
+
     public RowList<string> Suggestions { get; init; } = [];
 
     public TextSearch? Search { get; init; }

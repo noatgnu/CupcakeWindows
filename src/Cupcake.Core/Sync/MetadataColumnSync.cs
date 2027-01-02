@@ -105,6 +105,46 @@ internal sealed class MetadataColumnSync(SyncConnection connection)
             cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, ConflictComparison>> CompareAsync(
+        IEnumerable<OutboxEntry> entries, bool isOnline, CancellationToken cancellationToken)
+    {
+        var tables = new Dictionary<long, MetadataTableDto?>();
+        var compared = new Dictionary<Guid, ConflictComparison>();
+        foreach (var edit in entries.Where(entry => entry.Status == OutboxEntryStatus.Conflict && MetadataEdit.IsEdit(entry)).Select(MetadataEdit.From))
+        {
+            var (title, tableId, tableName) = await connection.ReadAsync(async context =>
+            {
+                var column = await context.MetadataColumns.FindAsync([edit.ColumnServerId], cancellationToken).ConfigureAwait(false);
+                var id = edit.TableServerId ?? column?.MetadataTableServerId;
+                var table = id is null ? null : await context.MetadataTables.FindAsync([id], cancellationToken).ConfigureAwait(false);
+                return (column?.Title, id, table?.Name);
+            }).ConfigureAwait(false);
+            if (isOnline && tableId is > 0 && !tables.ContainsKey(tableId.Value))
+            {
+                tables[tableId.Value] = await TryReadTableAsync(tableId.Value, cancellationToken).ConfigureAwait(false);
+            }
+
+            var found = tableId is { } known ? tables.GetValueOrDefault(known) : null;
+            compared[edit.Entry.Id] = found?.Columns.FirstOrDefault(column => column.Id == edit.ColumnServerId) is { } server
+                ? ConflictComparison.Between(edit, server, found.Name, found.SampleCount)
+                : ConflictComparison.WithoutServer(edit, title, tableName);
+        }
+
+        return compared;
+    }
+
+    private async Task<MetadataTableDto?> TryReadTableAsync(long tableServerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadTableAsync(tableServerId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException)
+        {
+            return null;
+        }
+    }
+
     public async Task<PaginatedResponse<MetadataTableDto>> FindTablesAsync(
         MetadataTableSearch search, int limit, CancellationToken cancellationToken)
     {

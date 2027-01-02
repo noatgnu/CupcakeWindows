@@ -198,6 +198,7 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var known = Changes.ToDictionary(change => change.Id, change => change.Comparison);
         try
         {
             Changes = await Task.Run(async () =>
@@ -206,7 +207,7 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
                 var changes = new List<PendingChangeViewModel>();
                 foreach (var entry in await active.Changes.ListAsync())
                 {
-                    changes.Add(new PendingChangeViewModel(entry, await context.TitleAsync(entry)));
+                    changes.Add(new PendingChangeViewModel(entry, await context.TitleAsync(entry)) { Comparison = known.GetValueOrDefault(entry.Id) });
                 }
 
                 return changes;
@@ -215,6 +216,28 @@ public sealed partial class SyncViewModel : ObservableObject, IDisposable
         catch (Exception)
         {
             ErrorMessage = "Cupcake couldn't read the changes waiting in this notebook.";
+            return;
+        }
+
+        if (Changes.Any(change => change.IsConflict))
+        {
+            _ = CompareAsync(active);
+        }
+    }
+
+    private async Task CompareAsync(NotebookSync active)
+    {
+        try
+        {
+            var isOnline = !WorksOffline;
+            var compared = await Task.Run(() => active.CompareConflictsAsync(isOnline));
+            foreach (var change in Changes)
+            {
+                change.Comparison = compared.GetValueOrDefault(change.Id);
+            }
+        }
+        catch (Exception)
+        {
         }
     }
 

@@ -63,6 +63,15 @@
                 <TextBlock
                     AutomationProperties.HeadingLevel="Level2"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="protocols.io" />
+                <Button
+                    Margin="0,0,0,24"
+                    AutomationProperties.AutomationId="ProtocolsIoAccountButton"
+                    Click="OnProtocolsIo"
+                    Content="Account" />
+                <TextBlock
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
                     Text="Sync" />
                 <ToggleSwitch
                     AutomationProperties.AutomationId="WorkOfflineSwitch"
@@ -134,6 +143,11 @@
                                     Text="{x:Bind Error}"
                                     TextWrapping="Wrap"
                                     Visibility="{x:Bind HasError}" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="PendingChangeComparison"
+                                    Text="{x:Bind ComparedText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind HasComparison, Mode=OneWay}" />
                                 <StackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="8">
                                     <Button
                                         AutomationProperties.AutomationId="RetryChangeButton"

@@ -36,6 +36,9 @@ internal sealed class ServerTaskSync(SyncConnection connection, MetadataColumnSy
     public Task<string> StartAsync(long tableId, string? change, StartServerTask start, CancellationToken cancellationToken) =>
         StartAsync(new StartedTask(tableId, change, start, change is not null), cancellationToken);
 
+    public Task<string> StartAsync(StartServerTask start, CancellationToken cancellationToken) =>
+        StartAsync(0, change: null, start, cancellationToken);
+
     public async Task RetryAsync(string taskId, CancellationToken cancellationToken)
     {
         StartedTask? task;
@@ -46,7 +49,7 @@ internal sealed class ServerTaskSync(SyncConnection connection, MetadataColumnSy
 
         if (task is null)
         {
-            throw new SyncException("Cupcake no longer knows what this task did. Start it again from its table.");
+            throw new SyncException("Cupcake no longer knows what this task did. Start it again from where you started it.");
         }
 
         await StartAsync(task with { IsChanging = task.Change is not null }, cancellationToken).ConfigureAwait(false);
